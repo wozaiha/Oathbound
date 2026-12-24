@@ -1,7 +1,5 @@
 using System;
-using System.Linq;
 using System.Numerics;
-using Dalamud.Game;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 using FFXIVClientStructs.FFXIV.Client.UI;
@@ -10,7 +8,6 @@ using KamiToolKit;
 using KamiToolKit.Enums;
 using KamiToolKit.Nodes;
 using KamiToolKit.Overlay.UiOverlay;
-using Lumina.Excel.Sheets;
 using Oathbound.Plugin.Config;
 using Oathbound.Plugin.Safety;
 
@@ -160,16 +157,7 @@ public sealed unsafe class StatusIconOverlay : OverlayNode
                 node.IsVisible = false;
     }
 
-    /// From the Status sheet by English name, so it works in any client language. 0 = not found, not drawn.
-    public static uint[] ResolveIconIds()
-    {
-        var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(ClientLanguage.English);
-        uint Find(string name) => sheet.FirstOrDefault(s => s.Icon != 0 && s.Name.ExtractText() == name).Icon;
-        var ids = new[] { Find("Silence"), Find("Fetters"), Find("Bind") };
-        if (ids.Any(id => id == 0))
-            Plugin.Log.Warning($"Status icons: some icons weren't found in the Status sheet ({string.Join(", ", ids)}).");
-        return ids;
-    }
+    public static uint[] ResolveIconIds() => [StatusIconIds.Silence, StatusIconIds.Fetters, StatusIconIds.Bind];
 }
 
 /// The plugin's one KamiToolKit host: status icons and the blindfold, started separately so one failing doesn't take the
