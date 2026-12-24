@@ -58,29 +58,29 @@ public sealed partial class ModuleWindow
         var config = plugin.Configuration;
         if (!config.ToyControlAcknowledged)
         {
-            Status.Line(StatusKind.Caution, "Needs the Toy Control acknowledgement in Settings > ToS, then its permission in Settings > Permissions.");
+            Status.Line(StatusKind.Caution, "请先在「设置 > 服务条款」中确认玩具控制风险，再到「设置 > 权限」启用。");
             DrawOpenPermissionButton(false, "toyPerm");
         }
 
         if (toyIntifaceAddress.Length == 0)
             toyIntifaceAddress = config.IntifaceAddress;
 
-        var connectionBox = Section.Begin("toyConnection", "Connection");
+        var connectionBox = Section.Begin("toyConnection", "连接");
         var intiface = plugin.IntifaceIpc;
         ItemWidth(260);
         using (ImRaii.Disabled(intiface.IsConnected || intiface.IsConnecting))
-            ImGui.InputText("Intiface address##toyControl", ref toyIntifaceAddress, 128);
-        IconGlyph.HelpMarker("Intiface Central's address. Only change it if you changed it in Intiface.");
+            ImGui.InputText("Intiface 地址##toyControl", ref toyIntifaceAddress, 128);
+        IconGlyph.HelpMarker("Intiface Central 的地址。仅在 Intiface 中更改过地址时才需修改。");
 
         if (intiface.IsConnected)
         {
-            ContinueRowOrWrap(ButtonWidth("Disconnect"));
-            if (ImGui.Button("Disconnect##toyControl"))
+            ContinueRowOrWrap(ButtonWidth("断开连接"));
+            if (ImGui.Button("断开连接##toyControl"))
                 intiface.Disconnect();
         }
         else
         {
-            var connectLabel = intiface.IsConnecting ? "Connecting..." : "Connect";
+            var connectLabel = intiface.IsConnecting ? "连接中…" : "连接";
             ContinueRowOrWrap(ButtonWidth(connectLabel));
             using (ImRaii.Disabled(intiface.IsConnecting || toyIntifaceAddress.Trim().Length == 0))
             if (ImGui.Button($"{connectLabel}##toyControl"))
@@ -91,39 +91,39 @@ public sealed partial class ModuleWindow
             }
         }
 
-        var status = intiface.IsConnected ? $"Connected - {intiface.ConnectedDeviceCount} device(s)" : intiface.IsConnecting ? "Connecting..." : "Not connected";
+        var status = intiface.IsConnected ? $"已连接 {intiface.ConnectedDeviceCount} 台设备" : intiface.IsConnecting ? "连接中…" : "未连接";
         IconGlyph.WrappedDisabled(status);
         if (intiface.LastError is { Length: > 0 } error)
             Status.Line(StatusKind.Error, error);
 
         ImGui.Spacing();
         using (ImRaii.Disabled(!intiface.IsConnected || plugin.CageService.IsCaged))
-        if (ImGui.Button("Stop now##toyControlLocal"))
+        if (ImGui.Button("立即停止##toyControlLocal"))
             plugin.ToyControlCommand.ForceStop();
-        IconGlyph.HelpMarker(plugin.CageService.IsCaged ? "You can't stop it yourself while you're caged - panic still stops everything." : "Stops every device right away.");
+        IconGlyph.HelpMarker(plugin.CageService.IsCaged ? "笼中无法自行停止，但紧急停止仍可停止所有设备。" : "立即停止所有设备。");
         connectionBox.Dispose();
 
-        using (Section.Begin("toyStatus", "Status"))
+        using (Section.Begin("toyStatus", "状态"))
             ToyStatusView.DrawSub(plugin.ToyControlCommand, intiface.IsConnected);
 
-        var limitsBox = Section.Begin("toyLimits", "Limits");
+        var limitsBox = Section.Begin("toyLimits", "限制");
         var defaultMaxDuration = config.DefaultMaxDurationSeconds;
         ItemWidth(160);
-        if (ImGui.SliderInt("Default max duration (s)##toyControlDefaultMax", ref defaultMaxDuration, 1, ToyControlCommand.MaxDurationSeconds))
+        if (ImGui.SliderInt("默认最长时长（秒）##toyControlDefaultMax", ref defaultMaxDuration, 1, ToyControlCommand.MaxDurationSeconds))
         {
             config.DefaultMaxDurationSeconds = defaultMaxDuration;
             config.Save();
         }
-        IconGlyph.HelpMarker($"How long a command runs if it has no duration. Never more than {ToyControlCommand.MaxDurationSeconds}s.");
+        IconGlyph.HelpMarker($"未指定时长时的运行时间，最多 {ToyControlCommand.MaxDurationSeconds} 秒。");
 
         var permanentBackstop = config.PermanentBackstopSeconds;
         ItemWidth(160);
-        if (ImGui.InputInt("Permanent-mode backstop (s)##toyControlPermanentBackstop", ref permanentBackstop))
+        if (ImGui.InputInt("永久模式安全时限（秒）##toyControlPermanentBackstop", ref permanentBackstop))
         {
             config.PermanentBackstopSeconds = Math.Max(1, permanentBackstop);
             config.Save();
         }
-        IconGlyph.HelpMarker("The limit for permanent-mode commands. Default 4 hours.");
+        IconGlyph.HelpMarker("永久模式命令的最长运行时间，默认 4 小时。");
         limitsBox.Dispose();
 
         using (Section.Begin("toyPatterns"))
@@ -140,16 +140,16 @@ public sealed partial class ModuleWindow
     private void DrawToyPatternEditor(bool? ownerCanSend = null)
     {
         var config = plugin.Configuration;
-        Section.SubHeading("Custom patterns");
+        Section.SubHeading("自定义模式");
         var items = config.ToyPatterns.Select(p => new ListDetailItem($"pattern:{p.Id}", p.Name,
-            $"{p.Steps.Count} step{(p.Steps.Count == 1 ? "" : "s")}{(p.Loop ? ", loops" : "")}")).ToList();
+            $"{p.Steps.Count} 步{(p.Loop ? "，循环" : "")}")).ToList();
         if (toyPatternList.Selected == NewPatternKey)
-            items.Add(new ListDetailItem(NewPatternKey, "New pattern"));
+            items.Add(new ListDetailItem(NewPatternKey, "新建模式"));
 
         toyPatternList.Draw("toyPatterns", items,
             () =>
             {
-                if (!ImGui.Button("+ New##toyPattern"))
+                if (!ImGui.Button("+ 新建##toyPattern"))
                     return;
                 ResetToyPatternInput();
                 toyPatternList.Select(NewPatternKey);
@@ -158,7 +158,7 @@ public sealed partial class ModuleWindow
             {
                 if (item is null)
                 {
-                    IconGlyph.WrappedDisabled("Choose a pattern, or use + New to make one.");
+                    IconGlyph.WrappedDisabled("选择模式或点击「+ 新建」。");
                     return;
                 }
                 var pattern = config.ToyPatterns.FirstOrDefault(p => $"pattern:{p.Id}" == item.Key);
@@ -169,7 +169,7 @@ public sealed partial class ModuleWindow
                     ImGui.SameLine();
                     var usedBy = config.ToyTriggerRules.Count(r => string.Equals(r.PatternName, pattern.Name, StringComparison.OrdinalIgnoreCase));
                     if (ConfirmDelete.Button($"deleteToyPattern{pattern.Id}", pattern.Name,
-                            detail: usedBy == 0 ? null : $"{usedBy} automatic trigger{(usedBy == 1 ? "" : "s")} using it will be turned off."))
+                            detail: usedBy == 0 ? null : $"使用此模式的 {usedBy} 个自动触发器将被关闭。"))
                     {
                         config.ToyPatterns.Remove(pattern);
                         // Disable, rather than orphan, triggers that named this pattern.
@@ -183,8 +183,8 @@ public sealed partial class ModuleWindow
                     if (ownerCanSend is { } canSend)
                     {
                         ImGui.SameLine();
-                        SendButton.Draw(plugin, new SendSpec($"toyPatternSend{pattern.Id}", "Send") { Command = ToyControlCommand.BuildCustomSequenceCommand(pattern.Steps, pattern.Loop) });
-                        IconGlyph.HelpMarker("Sends this pattern to your Sub. They don't need it saved.");
+                        SendButton.Draw(plugin, new SendSpec($"toyPatternSend{pattern.Id}", "发送") { Command = ToyControlCommand.BuildCustomSequenceCommand(pattern.Steps, pattern.Loop) });
+                        IconGlyph.HelpMarker("将此模式发送给服从者，对方无需预先保存。");
                     }
                 }
                 DrawToyPatternForm();
@@ -200,7 +200,7 @@ public sealed partial class ModuleWindow
                 if (config.ToyPatterns.FirstOrDefault(p => $"pattern:{p.Id}" == item?.Key) is { } pattern)
                     LoadToyPatternDraft(pattern);
             },
-            "No custom patterns yet. Use + New to make one.");
+            "暂无自定义模式，点击「+ 新建」添加。");
     }
 
     private void LoadToyPatternDraft(ToyPattern pattern)
@@ -216,50 +216,50 @@ public sealed partial class ModuleWindow
     {
         var config = plugin.Configuration;
         ImGui.Spacing();
-        IconGlyph.WrappedDisabled(toyPatternEditingId is null ? "New pattern" : "Editing pattern");
+        IconGlyph.WrappedDisabled(toyPatternEditingId is null ? "新建模式" : "编辑模式");
         ItemWidth(200);
-        ImGui.InputText("Name##toyPatternName", ref toyPatternNameInput, 64);
-        IconGlyph.HelpMarker("Can't match a built-in or another saved pattern.");
-        ImGui.Checkbox("Loop##toyPatternLoop", ref toyPatternLoopInput);
-        IconGlyph.HelpMarker("Repeat the steps until stopped.");
+        ImGui.InputText("名称##toyPatternName", ref toyPatternNameInput, 64);
+        IconGlyph.HelpMarker("不能与内置模式或其他已保存模式重名。");
+        ImGui.Checkbox("循环##toyPatternLoop", ref toyPatternLoopInput);
+        IconGlyph.HelpMarker("循环执行各步骤，直到停止。");
         ImGui.Spacing();
 
         ImGui.Indent();
         for (var i = 0; i < toyPatternStepsInput.Count; i++)
         {
             var step = toyPatternStepsInput[i];
-            IconGlyph.WrappedDisabled($"Step {i + 1}");
+            IconGlyph.WrappedDisabled($"第 {i + 1} 步");
             ItemWidth(140);
             var intensity = step.IntensityPercent;
-            if (ImGui.SliderInt($"Intensity##toyPatternStep{i}", ref intensity, 0, 100, "%d%%"))
+            if (ImGui.SliderInt($"强度##toyPatternStep{i}", ref intensity, 0, 100, "%d%%"))
                 step.IntensityPercent = intensity;
-            IconGlyph.HelpMarker("How strong the vibration is while this step is active.");
+            IconGlyph.HelpMarker("此步骤的振动强度。");
 
             ContinueRowOrWrap(160);
             ItemWidth(120);
             var durationMs = step.DurationMs;
-            if (ImGui.InputInt($"ms##toyPatternStepDuration{i}", ref durationMs))
+            if (ImGui.InputInt($"毫秒##toyPatternStepDuration{i}", ref durationMs))
                 step.DurationMs = Math.Max(0, durationMs);
-            IconGlyph.HelpMarker("Step length in milliseconds. 0 holds until stopped.");
+            IconGlyph.HelpMarker("步骤时长（毫秒）。0 表示保持到停止。");
 
-            ContinueRowOrWrap(ButtonWidth("Up"));
+            ContinueRowOrWrap(ButtonWidth("上移"));
             using (ImRaii.Disabled(i == 0))
-            if (ImGui.Button($"Up##toyPatternStep{i}"))
+            if (ImGui.Button($"上移##toyPatternStep{i}"))
             {
                 (toyPatternStepsInput[i - 1], toyPatternStepsInput[i]) = (toyPatternStepsInput[i], toyPatternStepsInput[i - 1]);
                 break;
             }
 
-            ContinueRowOrWrap(ButtonWidth("Down"));
+            ContinueRowOrWrap(ButtonWidth("下移"));
             using (ImRaii.Disabled(i == toyPatternStepsInput.Count - 1))
-            if (ImGui.Button($"Down##toyPatternStep{i}"))
+            if (ImGui.Button($"下移##toyPatternStep{i}"))
             {
                 (toyPatternStepsInput[i + 1], toyPatternStepsInput[i]) = (toyPatternStepsInput[i], toyPatternStepsInput[i + 1]);
                 break;
             }
 
-            ContinueRowOrWrap(ButtonWidth("Remove"));
-            if (ImGui.Button($"Remove##toyPatternStep{i}"))
+            ContinueRowOrWrap(ButtonWidth("移除"));
+            if (ImGui.Button($"移除##toyPatternStep{i}"))
             {
                 toyPatternStepsInput.RemoveAt(i);
                 break;
@@ -271,23 +271,23 @@ public sealed partial class ModuleWindow
         ImGui.Unindent();
 
         ImGui.Spacing();
-        if (ImGui.Button("Add step##toyPattern"))
+        if (ImGui.Button("添加步骤##toyPattern"))
             toyPatternStepsInput.Add(new PatternStep { IntensityPercent = 50, DurationMs = 500 });
 
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
-        if (ImGui.Button("Save pattern##toyPattern"))
+        if (ImGui.Button("保存模式##toyPattern"))
         {
             var name = toyPatternNameInput.Trim();
             if (name.Length == 0)
-                toyPatternError = "A pattern needs a name.";
+                toyPatternError = "请输入模式名称。";
             else if (toyPatternStepsInput.Count == 0)
-                toyPatternError = "A pattern needs at least one step.";
+                toyPatternError = "模式至少需要一个步骤。";
             else if (ToyControlCommand.IsBuiltInPattern(name))
-                toyPatternError = "That name is reserved for a built-in pattern.";
+                toyPatternError = "此名称已由内置模式使用。";
             else if (config.ToyPatterns.Any(p => p.Id != toyPatternEditingId && string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)))
-                toyPatternError = "Another custom pattern already has that name.";
+                toyPatternError = "已有同名自定义模式。";
             else
             {
                 toyPatternError = null;
@@ -310,7 +310,7 @@ public sealed partial class ModuleWindow
             }
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel##toyPattern"))
+        if (ImGui.Button("取消##toyPattern"))
         {
             if (config.ToyPatterns.FirstOrDefault(p => p.Id == toyPatternEditingId) is { } original)
                 LoadToyPatternDraft(original);
@@ -336,36 +336,36 @@ public sealed partial class ModuleWindow
     /// Gated on ToyTriggersAcknowledged only; ToyControl and its acknowledgement cover Owner commands.
     private void DrawToyTriggerEditor()
     {
-        Section.SubHeading("Automatic triggers");
+        Section.SubHeading("自动触发器");
 
         var config = plugin.Configuration;
 
         if (!config.ToyTriggersAcknowledged)
         {
-            Status.Line(StatusKind.Caution, "Needs the Automatic Triggers acknowledgement in Settings > ToS first.");
-            DrawOpenSettingsButton("Open acknowledgements##toyTriggersAck", SettingsTab.Tos);
+            Status.Line(StatusKind.Caution, "请先在「设置 > 服务条款」确认自动触发风险。");
+            DrawOpenSettingsButton("查看风险确认##toyTriggersAck", SettingsTab.Tos);
             return;
         }
 
         var runtimeState = plugin.RuntimeState;
         if (runtimeState.ToyTriggersSuspended)
         {
-            Status.Line(StatusKind.Caution, "Triggers are suspended (panic was triggered). They will not fire again until you resume them.");
-            if (ImGui.Button("Resume triggers##toyTriggers"))
+            Status.Line(StatusKind.Caution, "紧急停止已暂停触发器。手动恢复之前不会再次触发。");
+            if (ImGui.Button("恢复触发器##toyTriggers"))
                 runtimeState.ToyTriggersSuspended = false;
-            IconGlyph.HelpMarker("Turns triggers back on after a panic.");
+            IconGlyph.HelpMarker("在紧急停止后重新启用触发器。");
             ImGui.Spacing();
         }
 
-        var items = config.ToyTriggerRules.Select(r => new ListDetailItem($"trigger:{r.Id}", DescribeTrigger(r), r.Enabled ? null : "off",
+        var items = config.ToyTriggerRules.Select(r => new ListDetailItem($"trigger:{r.Id}", DescribeTrigger(r), r.Enabled ? null : "已关闭",
             Tooltip: DescribeTrigger(r, full: true))).ToList();
         if (toyTriggerList.Selected == NewTriggerKey)
-            items.Add(new ListDetailItem(NewTriggerKey, "New trigger"));
+            items.Add(new ListDetailItem(NewTriggerKey, "新建触发器"));
 
         toyTriggerList.Draw("toyTriggers", items,
             () =>
             {
-                if (!ImGui.Button("+ New##toyTrigger"))
+                if (!ImGui.Button("+ 新建##toyTrigger"))
                     return;
                 ResetToyTriggerDraft();
                 toyTriggerList.Select(NewTriggerKey);
@@ -374,13 +374,13 @@ public sealed partial class ModuleWindow
             {
                 if (item is null)
                 {
-                    IconGlyph.WrappedDisabled("Choose a trigger, or use + New to make one.");
+                    IconGlyph.WrappedDisabled("选择触发器或点击「+ 新建」。");
                     return;
                 }
                 if (config.ToyTriggerRules.FirstOrDefault(r => $"trigger:{r.Id}" == item.Key) is { } rule)
                 {
                     var enabled = rule.Enabled;
-                    if (ImGui.Checkbox($"On##toyTriggerEnabled{rule.Id}", ref enabled))
+                    if (ImGui.Checkbox($"开启##toyTriggerEnabled{rule.Id}", ref enabled))
                     {
                         rule.Enabled = enabled;
                         config.Save();
@@ -395,7 +395,7 @@ public sealed partial class ModuleWindow
                         return;
                     }
                     if (rule.PatternName is { Length: > 0 } targetPattern && !IsKnownPatternName(config, targetPattern))
-                        Status.Line(StatusKind.Caution, $"\"{targetPattern}\" no longer exists - this trigger needs reconfiguration.");
+                        Status.Line(StatusKind.Caution, $"「{targetPattern}」已不存在，请重新配置此触发器。");
                 }
                 DrawToyTriggerForm();
             },
@@ -406,7 +406,7 @@ public sealed partial class ModuleWindow
                 if (config.ToyTriggerRules.FirstOrDefault(r => $"trigger:{r.Id}" == item?.Key) is { } rule)
                     LoadToyTriggerDraft(rule);
             },
-            "No triggers yet. Use + New to make one.");
+            "暂无触发器，点击「+ 新建」添加。");
     }
 
     private readonly ListDetail toyTriggerList = new();
@@ -429,51 +429,51 @@ public sealed partial class ModuleWindow
         var editingRule = editingToyTriggerId is { } editingId ? config.ToyTriggerRules.FirstOrDefault(r => r.Id == editingId) : null;
         if (editingToyTriggerId is not null && editingRule is null)
             ResetToyTriggerDraft();
-        IconGlyph.WrappedDisabled(editingRule is null ? "New trigger" : "Edit trigger");
+        IconGlyph.WrappedDisabled(editingRule is null ? "新建触发器" : "编辑触发器");
         ImGui.Spacing();
-        var kindNames = new[] { "Health drops below %", "Hit (damage from anything)", "A restriction becomes active", "Spell cast on you", "Emote used on you" };
+        var kindNames = new[] { "生命值低于指定百分比", "受击（任意伤害）", "限制开始生效", "对你施放技能", "对你使用情感动作" };
         var kindIndex = (int)toyTriggerKindInput;
         ItemWidth(220);
-        if (ImGui.Combo("Condition##toyTriggerKind", ref kindIndex, kindNames, kindNames.Length))
+        if (ImGui.Combo("条件##toyTriggerKind", ref kindIndex, kindNames, kindNames.Length))
             toyTriggerKindInput = (ToyTriggerKind)kindIndex;
-        IconGlyph.HelpMarker("What fires this trigger. Runs only on your client.");
+        IconGlyph.HelpMarker("触发条件。仅在你的客户端运行。");
 
         if (toyTriggerKindInput == ToyTriggerKind.HealthPercent)
         {
             ItemWidth(120);
-            ImGui.SliderInt("Threshold %##toyTriggerHealth", ref toyTriggerHealthThresholdInput, 1, 100);
-            IconGlyph.HelpMarker("Fires when your health drops to this percent. It has to rise above it to fire again.");
+            ImGui.SliderInt("阈值 %##toyTriggerHealth", ref toyTriggerHealthThresholdInput, 1, 100);
+            IconGlyph.HelpMarker("生命值降至此比例时触发。需先回升至阈值以上，才能再次触发。");
         }
         else if (toyTriggerKindInput == ToyTriggerKind.RestrictionActive)
         {
             var restrictionNames = Enum.GetValues<RestraintRuleKind>().Select(CommandPresentation.RuleName).ToArray();
             var restrictionIndex = (int)toyTriggerRestrictionKindInput;
             ItemWidth(200);
-            if (ImGui.Combo("Restriction##toyTriggerRestriction", ref restrictionIndex, restrictionNames, restrictionNames.Length))
+            if (ImGui.Combo("限制##toyTriggerRestriction", ref restrictionIndex, restrictionNames, restrictionNames.Length))
                 toyTriggerRestrictionKindInput = (RestraintRuleKind)restrictionIndex;
-            IconGlyph.HelpMarker("Fires when this restriction starts on you.");
+            IconGlyph.HelpMarker("此限制开始对你生效时触发。");
         }
         else if (toyTriggerKindInput == ToyTriggerKind.PlayerDamage)
         {
-            IconGlyph.WrappedDisabled("Fires when you take damage. Add players below to only react to them.");
+            IconGlyph.WrappedDisabled("受到伤害时触发。在下方添加玩家可限制伤害来源。");
             DrawToyTriggerSourcePlayers();
         }
         else if (toyTriggerKindInput == ToyTriggerKind.SpellCastOnYou)
         {
-            IconGlyph.WrappedDisabled("Fires when a player uses an action on you. Narrow it by job or skill below.");
+            IconGlyph.WrappedDisabled("玩家对你使用技能时触发。可在下方限定职业或技能。");
             DrawToySpellJobFilter();
             DrawToySpellActionFilter();
             DrawToyTriggerSourcePlayers();
         }
         else
         {
-            IconGlyph.WrappedDisabled("Fires when a player emotes at you. Narrow it by emote or player below.");
+            IconGlyph.WrappedDisabled("玩家对你使用情感动作时触发。可在下方限定动作或玩家。");
             DrawToyEmoteFilter();
             DrawToyTriggerSourcePlayers();
         }
 
-        ImGui.Checkbox("Named pattern (instead of a fixed intensity)##toyTriggerUsePattern", ref toyTriggerUsePatternInput);
-        IconGlyph.HelpMarker("Off: a plain vibration. On: play a named pattern.");
+        ImGui.Checkbox("使用指定模式（替代固定强度）##toyTriggerUsePattern", ref toyTriggerUsePatternInput);
+        IconGlyph.HelpMarker("关闭时进行普通振动，开启时播放指定模式。");
         var patternMissing = false;
         if (toyTriggerUsePatternInput)
         {
@@ -481,34 +481,34 @@ public sealed partial class ModuleWindow
                 toyTriggerPatternNameInput = ToyControlCommand.BuiltInPatternNames[0];
             patternMissing = !IsKnownPatternName(config, toyTriggerPatternNameInput.Trim());
             DrawToyTriggerPatternCombo(config, patternMissing);
-            IconGlyph.HelpMarker("A built-in pattern (weak, medium, strong, intense, pulse) or one of your saved patterns.");
+            IconGlyph.HelpMarker("选择内置模式（weak、medium、strong、intense、pulse）或自己保存的模式。");
         }
         else
         {
             ItemWidth(140);
-            ImGui.SliderInt("Intensity##toyTriggerIntensity", ref toyTriggerIntensityInput, 0, 100, "%d%%");
-            IconGlyph.HelpMarker("How strong the vibration is when this trigger fires.");
+            ImGui.SliderInt("强度##toyTriggerIntensity", ref toyTriggerIntensityInput, 0, 100, "%d%%");
+            IconGlyph.HelpMarker("触发时的振动强度。");
 
-            ImGui.Checkbox("Duration##toyTriggerHasDuration", ref toyTriggerHasDurationInput);
-            IconGlyph.HelpMarker("How long it vibrates. Unchecked uses the default limit.");
+            ImGui.Checkbox("持续时间##toyTriggerHasDuration", ref toyTriggerHasDurationInput);
+            IconGlyph.HelpMarker("振动持续时间。未勾选时使用默认时限。");
             if (toyTriggerHasDurationInput)
             {
                 ImGui.SameLine();
                 ItemWidth(120);
-                ImGui.SliderInt("seconds##toyTriggerDuration", ref toyTriggerDurationSecondsInput, 1, ToyControlCommand.MaxDurationSeconds);
+                ImGui.SliderInt("秒##toyTriggerDuration", ref toyTriggerDurationSecondsInput, 1, ToyControlCommand.MaxDurationSeconds);
             }
         }
 
         ItemWidth(120);
-        ImGui.SliderInt("Cooldown (s)##toyTriggerCooldown", ref toyTriggerCooldownInput, 2, 300);
-        IconGlyph.HelpMarker("Minimum time between firings (at least 2 seconds).");
+        ImGui.SliderInt("冷却时间（秒）##toyTriggerCooldown", ref toyTriggerCooldownInput, 2, 300);
+        IconGlyph.HelpMarker("两次触发之间的最短间隔，至少 2 秒。");
 
         ImGui.Spacing();
         if (editingRule is not null)
         {
             using (ImRaii.Disabled(patternMissing))
             {
-                if (ImGui.Button("Save trigger##toyTrigger"))
+                if (ImGui.Button("保存触发器##toyTrigger"))
                 {
                     ApplyToyTriggerDraft(editingRule);
                     config.Save();
@@ -516,15 +516,15 @@ public sealed partial class ModuleWindow
                 }
             }
             DrawMissingPatternTooltip(patternMissing);
-            ContinueRowOrWrap(ButtonWidth("Cancel"));
-            if (ImGui.Button("Cancel##toyTrigger"))
+            ContinueRowOrWrap(ButtonWidth("取消"));
+            if (ImGui.Button("取消##toyTrigger"))
                 LoadToyTriggerDraft(editingRule);
         }
         else
         {
             using (ImRaii.Disabled(patternMissing))
             {
-                if (ImGui.Button("Add trigger##toyTrigger"))
+                if (ImGui.Button("添加触发器##toyTrigger"))
                 {
                     var rule = new ToyTriggerRule { Enabled = true };
                     ApplyToyTriggerDraft(rule);
@@ -541,18 +541,18 @@ public sealed partial class ModuleWindow
     private static void DrawMissingPatternTooltip(bool patternMissing)
     {
         if (patternMissing && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Pick a pattern that exists.");
+            ImGui.SetTooltip("请选择已有模式。");
     }
 
     /// Stores the picked name, so a renamed pattern keeps working through the existing rename handling.
     private void DrawToyTriggerPatternCombo(PluginConfig config, bool missing)
     {
         var current = toyTriggerPatternNameInput.Trim();
-        var preview = missing ? $"{current} (missing)" : current;
+        var preview = missing ? $"{current}（缺失）" : current;
         ItemWidth(180);
         if (missing)
             ImGui.PushStyleColor(ImGuiCol.Text, Theme.Caution);
-        var open = ImGui.BeginCombo("Pattern##toyTriggerPattern", preview);
+        var open = ImGui.BeginCombo("模式##toyTriggerPattern", preview);
         if (missing)
             ImGui.PopStyleColor();
         if (!open)
@@ -641,12 +641,12 @@ public sealed partial class ModuleWindow
     private void DrawToyEmoteFilter()
     {
         ItemWidth(200);
-        ImGui.InputTextWithHint("##toyTriggerEmoteSearch", "Filter emotes...", ref toyTriggerEmoteSearch, 32);
-        IconGlyph.HelpMarker("Which emote(s) this trigger reacts to. Leave every emote unchecked to react to any emote aimed at you.");
+        ImGui.InputTextWithHint("##toyTriggerEmoteSearch", "筛选情感动作…", ref toyTriggerEmoteSearch, 32);
+        IconGlyph.HelpMarker("选择能触发此规则的情感动作。全部不选时，任何对你使用的情感动作均可触发。");
         if (toyTriggerEmoteIdsInput.Count > 0)
         {
-            ContinueRowOrWrap(ButtonWidth("Clear"));
-            if (ImGui.Button("Clear##toyTriggerEmotes"))
+            ContinueRowOrWrap(ButtonWidth("清除"));
+            if (ImGui.Button("清除##toyTriggerEmotes"))
                 toyTriggerEmoteIdsInput.Clear();
         }
 
@@ -671,15 +671,15 @@ public sealed partial class ModuleWindow
 
     private void DrawToyTriggerSourcePlayers()
     {
-        Section.SubHeading("Only from these players");
-        IconGlyph.HelpMarker("Empty = anyone. \"Name Surname\" matches any world; add @World for just one.");
+        Section.SubHeading("仅限以下玩家");
+        IconGlyph.HelpMarker("留空表示任何人。「Name Surname」匹配所有服务器，附加 @World 可限定服务器。");
 
         foreach (var entry in toyTriggerSourcePlayersInput.ToList())
         {
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(entry);
-            ContinueRowOrWrap(ButtonWidth("Remove"));
-            if (ImGui.Button($"Remove##toyTriggerSource{entry}"))
+            ContinueRowOrWrap(ButtonWidth("移除"));
+            if (ImGui.Button($"移除##toyTriggerSource{entry}"))
                 toyTriggerSourcePlayersInput.Remove(entry);
         }
 
@@ -692,8 +692,8 @@ public sealed partial class ModuleWindow
 
         ItemWidth(220);
         var submitted = ImGui.InputTextWithHint("##toyTriggerSourceInput", "Name Surname[@World]", ref toyTriggerSourcePlayerInput, 64, ImGuiInputTextFlags.EnterReturnsTrue);
-        ContinueRowOrWrap(ButtonWidth("Add"));
-        if ((ImGui.Button("Add##toyTriggerSource") || submitted) && toyTriggerSourcePlayerInput.Trim().Length > 0)
+        ContinueRowOrWrap(ButtonWidth("添加"));
+        if ((ImGui.Button("添加##toyTriggerSource") || submitted) && toyTriggerSourcePlayerInput.Trim().Length > 0)
         {
             AddPlayer(toyTriggerSourcePlayerInput);
             toyTriggerSourcePlayerInput = "";
@@ -702,17 +702,17 @@ public sealed partial class ModuleWindow
         var target = Plugin.TargetManager.Target as Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter;
         using (ImRaii.Disabled(target is null))
         {
-            if (ImGui.Button("Add my target##toyTriggerSource") && target is not null)
+            if (ImGui.Button("添加当前目标##toyTriggerSource") && target is not null)
                 AddPlayer($"{target.Name.TextValue}@{target.HomeWorld.ValueNullable?.Name.ExtractText()}");
         }
         if (target is null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Target a player character first.");
+            ImGui.SetTooltip("请先选中一名玩家角色。");
 
         foreach (var pairing in plugin.Configuration.ActivePairings)
         {
             var peer = $"{pairing.PeerName}@{pairing.PeerWorld}";
             if (toyTriggerSourcePlayersInput.Contains(peer, StringComparer.OrdinalIgnoreCase)) continue;
-            var label = $"Add {pairing.PeerName}";
+            var label = $"添加 {pairing.PeerName}";
             ContinueRowOrWrap(ButtonWidth(label));
             if (ImGui.Button($"{label}##toyTriggerSourcePeer{pairing.Id}"))
                 AddPlayer(peer);
@@ -723,8 +723,8 @@ public sealed partial class ModuleWindow
     private void DrawToySpellJobFilter()
     {
         ItemWidth(200);
-        ImGui.InputTextWithHint("##toyTriggerSpellJobSearch", "Filter jobs...", ref toyTriggerSpellJobSearch, 32);
-        IconGlyph.HelpMarker("Which caster job(s) this trigger reacts to. Leave every job unchecked to match any job.");
+        ImGui.InputTextWithHint("##toyTriggerSpellJobSearch", "筛选职业…", ref toyTriggerSpellJobSearch, 32);
+        IconGlyph.HelpMarker("选择施放者的职业。全部不选时匹配所有职业。");
 
         using var _ = ImRaii.Child("toyTriggerSpellJobList", new Vector2(0, Scaled(90)), true);
         var search = toyTriggerSpellJobSearch.Trim();
@@ -746,8 +746,8 @@ public sealed partial class ModuleWindow
     private void DrawToySpellActionFilter()
     {
         ItemWidth(200);
-        ImGui.InputTextWithHint("##toyTriggerSpellActionSearch", "Search skill/spell name...", ref toyTriggerSpellActionSearch, 32);
-        IconGlyph.HelpMarker("Which skills fire this trigger. None checked = any. Type to search.");
+        ImGui.InputTextWithHint("##toyTriggerSpellActionSearch", "搜索技能或魔法名称…", ref toyTriggerSpellActionSearch, 32);
+        IconGlyph.HelpMarker("选择触发此规则的技能。全部不选时匹配任意技能。可输入名称搜索。");
 
         var search = toyTriggerSpellActionSearch.Trim();
         if (search.Length == 0)
@@ -755,8 +755,8 @@ public sealed partial class ModuleWindow
             foreach (var actionId in toyTriggerSpellActionIdsInput.ToList())
             {
                 var selectedName = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(actionId)?.Name.ExtractText() ?? actionId.ToString();
-                TextWithActions($"Selected: {selectedName}", ButtonWidth("Remove"));
-                if (ImGui.Button($"Remove##toyTriggerSpellAction{actionId}"))
+                TextWithActions($"已选：{selectedName}", ButtonWidth("移除"));
+                if (ImGui.Button($"移除##toyTriggerSpellAction{actionId}"))
                     toyTriggerSpellActionIdsInput.Remove(actionId);
             }
             return;
@@ -784,26 +784,26 @@ public sealed partial class ModuleWindow
     {
         var condition = rule.Kind switch
         {
-            ToyTriggerKind.HealthPercent => $"Health <= {rule.HealthPercentThreshold}%",
-            ToyTriggerKind.PlayerDamage => "Hit",
-            ToyTriggerKind.RestrictionActive => $"{CommandPresentation.RuleName(rule.RestrictionKind)} active",
+            ToyTriggerKind.HealthPercent => $"生命值 ≤ {rule.HealthPercentThreshold}%",
+            ToyTriggerKind.PlayerDamage => "受击",
+            ToyTriggerKind.RestrictionActive => $"{CommandPresentation.RuleName(rule.RestrictionKind)} 项生效中",
             ToyTriggerKind.SpellCastOnYou => DescribeSpellFilter(rule, full),
             ToyTriggerKind.EmoteOnYou => DescribeEmoteFilter(rule, full),
             _ => rule.Kind.ToString(),
         };
         if ((rule.Kind is ToyTriggerKind.PlayerDamage or ToyTriggerKind.SpellCastOnYou or ToyTriggerKind.EmoteOnYou) && rule.SourcePlayers.Count > 0)
-            condition += $" from {(!full && rule.SourcePlayers.Count > 2 ? $"{rule.SourcePlayers.Count} players" : string.Join(", ", rule.SourcePlayers))}";
-        var action = rule.PatternName is { Length: > 0 } name ? $"pattern \"{name}\"" : $"{rule.IntensityPercent ?? 0}% vibrate{(rule.DurationSeconds is { } d ? $" for {d}s" : "")}";
-        return $"{condition} -> {action} (cooldown {rule.CooldownSeconds}s)";
+            condition += $" 来自 {(!full && rule.SourcePlayers.Count > 2 ? $"{rule.SourcePlayers.Count} 名玩家" : string.Join(", ", rule.SourcePlayers))}";
+        var action = rule.PatternName is { Length: > 0 } name ? $"模式「{name}」" : $"{rule.IntensityPercent ?? 0}% 强度振动{(rule.DurationSeconds is { } d ? $" 持续 {d} 秒" : "")}";
+        return $"{condition} → {action}（冷却 {rule.CooldownSeconds} 秒）";
     }
 
     private static string DescribeEmoteFilter(ToyTriggerRule rule, bool full)
     {
         if (rule.EmoteIds.Count == 0)
-            return "Any emote on you";
+            return "任意对你使用的情感动作";
         if (!full && rule.EmoteIds.Count > 3)
-            return $"Emote on you ({rule.EmoteIds.Count} emotes)";
-        return $"Emote on you ({string.Join(", ", rule.EmoteIds.Select(id => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Emote>().GetRowOrDefault(id)?.Name.ExtractText() ?? id.ToString()))})";
+            return $"对你使用情感动作（{rule.EmoteIds.Count} 个动作）";
+        return $"对你使用情感动作（{string.Join(", ", rule.EmoteIds.Select(id => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Emote>().GetRowOrDefault(id)?.Name.ExtractText() ?? id.ToString()))}）";
     }
 
     /// `full` lists every one, for the hover tooltip.
@@ -811,49 +811,49 @@ public sealed partial class ModuleWindow
     {
         const int maxListed = 3;
         if (rule.SpellJobIds.Count == 0 && rule.SpellActionIds.Count == 0)
-            return "Any spell cast on you";
+            return "任意对你施放的技能";
 
-        var jobs = rule.SpellJobIds.Count == 0 ? "any job" :
-            !full && rule.SpellJobIds.Count > maxListed ? $"{rule.SpellJobIds.Count} jobs" :
+        var jobs = rule.SpellJobIds.Count == 0 ? "任意职业" :
+            !full && rule.SpellJobIds.Count > maxListed ? $"{rule.SpellJobIds.Count} 个职业" :
             string.Join('/', rule.SpellJobIds.Select(id => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>().GetRowOrDefault(id)?.Abbreviation.ExtractText() ?? id.ToString()));
-        var actions = rule.SpellActionIds.Count == 0 ? "any action" :
-            !full && rule.SpellActionIds.Count > maxListed ? $"{rule.SpellActionIds.Count} actions" :
+        var actions = rule.SpellActionIds.Count == 0 ? "任意技能" :
+            !full && rule.SpellActionIds.Count > maxListed ? $"{rule.SpellActionIds.Count} 项操作" :
             string.Join(", ", rule.SpellActionIds.Select(id => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(id)?.Name.ExtractText() ?? id.ToString()));
-        return $"Spell cast on you ({jobs}, {actions})";
+        return $"对你施放技能（{jobs}，{actions}）";
     }
 
     private void DrawToyControlQuickSection(bool canSend)
     {
-        IconGlyph.WrappedDisabled($"Commands stop after at most {ToyControlCommand.MaxDurationSeconds} seconds.");
+        IconGlyph.WrappedDisabled($"命令最长运行 {ToyControlCommand.MaxDurationSeconds} 秒。");
 
-        using (Section.Begin("toyQuickStatus", "Status"))
-            ToyStatusView.DrawOwner(plugin.OwnerToyStatus.ForActivePairing, plugin.OwnerToyStatus.MarkForActivePairing, plugin.Configuration.GetActivePairing()?.PeerName ?? "your Sub");
+        using (Section.Begin("toyQuickStatus", "状态"))
+            ToyStatusView.DrawOwner(plugin.OwnerToyStatus.ForActivePairing, plugin.OwnerToyStatus.MarkForActivePairing, plugin.Configuration.GetActivePairing()?.PeerName ?? "你的服从者");
 
-        var vibrateBox = Section.Begin("toyQuickVibrate", "Vibrate");
+        var vibrateBox = Section.Begin("toyQuickVibrate", "振动");
         ItemWidth(200);
-        ImGui.SliderInt("Intensity##toyControl", ref toyVibrateIntensity, 0, 100, "%d%%");
+        ImGui.SliderInt("强度##toyControl", ref toyVibrateIntensity, 0, 100, "%d%%");
 
-        if (ImGui.Checkbox("Permanent (runs until stopped)##toyControlPermanent", ref toyVibrateIsPermanent) && toyVibrateIsPermanent)
+        if (ImGui.Checkbox("永久（直到停止）##toyControlPermanent", ref toyVibrateIsPermanent) && toyVibrateIsPermanent)
             toyVibrateHasDuration = false;
         if (toyVibrateIsPermanent)
-            IconGlyph.WrappedDisabled("Still capped by the Sub's own configured permanent-mode backstop ceiling, not truly unbounded.");
+            IconGlyph.WrappedDisabled("仍受服从者设置的永久模式安全时限约束。");
         else
         {
-            ImGui.Checkbox("Duration##toyControlHasDuration", ref toyVibrateHasDuration);
+            ImGui.Checkbox("持续时间##toyControlHasDuration", ref toyVibrateHasDuration);
             if (toyVibrateHasDuration)
             {
                 ImGui.SameLine();
                 ItemWidth(120);
-                ImGui.SliderInt("seconds##toyControlDuration", ref toyVibrateDurationSeconds, 1, ToyControlCommand.MaxDurationSeconds);
+                ImGui.SliderInt("秒##toyControlDuration", ref toyVibrateDurationSeconds, 1, ToyControlCommand.MaxDurationSeconds);
             }
         }
 
         var duration = toyVibrateIsPermanent ? ToyDuration.Permanent : toyVibrateHasDuration ? ToyDuration.Bounded(toyVibrateDurationSeconds) : ToyDuration.Unspecified;
         var vibrateCommand = ToyControlCommand.BuildVibrateCommand(toyVibrateIntensity, duration);
-        SendButton.Draw(plugin, new SendSpec("toyControlVibrate", "Send vibrate") { Command = vibrateCommand });
+        SendButton.Draw(plugin, new SendSpec("toyControlVibrate", "发送振动命令") { Command = vibrateCommand });
         vibrateBox.Dispose();
 
-        var patternsBox = Section.Begin("toyQuickPatterns", "Patterns & stop");
+        var patternsBox = Section.Begin("toyQuickPatterns", "模式与停止");
         for (var i = 0; i < ToyControlCommand.BuiltInPatternNames.Count; i++)
         {
             var name = ToyControlCommand.BuiltInPatternNames[i];
@@ -863,7 +863,7 @@ public sealed partial class ModuleWindow
         }
 
         ImGui.Spacing();
-        SendButton.Draw(plugin, new SendSpec("toyControlStop", "Send stop") { Command = ToyControlCommand.BuildStopCommand() });
+        SendButton.Draw(plugin, new SendSpec("toyControlStop", "发送停止命令") { Command = ToyControlCommand.BuildStopCommand() });
         patternsBox.Dispose();
 
         using (Section.Begin("toyQuickCustomPatterns"))

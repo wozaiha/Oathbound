@@ -15,7 +15,7 @@ public static class CageSendAction
     public static (bool Success, string? Error) TryTieOff(Plugin plugin, int radius, int? lockSeconds)
     {
         if (CagePlaces.Capture(out var label, out var error) is not { } here || Plugin.ObjectTable.LocalPlayer is not { } me)
-            return (false, error ?? "Your location can't be read right now.");
+            return (false, error ?? "暂时无法读取你的位置。");
         var post = new SavedCage
         {
             Name = CageLimits.PostName,
@@ -35,9 +35,9 @@ public static class CageSendAction
     private static (bool Success, string? Error) Send(Plugin plugin, string body, SavedCage? cage, bool open)
     {
         if (plugin.Configuration.ActivePairing is not { Direction: PairingDirection.OwnerSide } pairing)
-            return (false, "Select an Owner-side pairing first.");
+            return (false, "请先选择一个主人身份的配对。");
         if (!CommandSelector.Fits(body))
-            return (false, "That cage command is too long to send - try a shorter name.");
+            return (false, "笼子命令过长，无法发送。请缩短名称。");
         var sent = plugin.SendCommand(pairing, body);
         if (sent.Failure is { } failed)
             return (false, OwnerSendFeedback.Explain(failed));

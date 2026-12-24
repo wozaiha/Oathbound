@@ -273,8 +273,8 @@ public sealed class CatalogAutoSync
                 pairing.LastPublishAttemptUnixSeconds = new DateTimeOffset(now).ToUnixTimeSeconds();
                 pairing.LastPublishOutcome = nothingToShare ? MailboxPublishOutcome.NotReady : MailboxPublishOutcome.Failed;
                 pairing.LastPublishError = nothingToShare
-                    ? "Nothing has been scanned yet - scan below and your catalog goes out by itself."
-                    : "Your catalog is too large to share - narrow the scanned folders below.";
+                    ? "尚未扫描。请在下方扫描，目录将自动发送。"
+                    : "目录过大，无法分享。请在下方缩小扫描范围。";
                 pairing.NextPublishRetryUnixSeconds = 0;
                 statuses.SetSenderStatus(pairing, pairing.CatalogDelivery, MailboxNames.Catalog, code, 0, backgroundToken());
                 anyNotReady = true;
@@ -312,7 +312,7 @@ public sealed class CatalogAutoSync
         Plugin.FireAndForget(task.ContinueWith(t =>
         {
             if (t.IsCanceled) return;
-            var result = t.IsFaulted ? new MailboxPublishResult(MailboxPublishOutcome.Failed, Error: "Unexpected error - see /xllog.") : t.Result;
+            var result = t.IsFaulted ? new MailboxPublishResult(MailboxPublishOutcome.Failed, Error: "发生意外错误，详见 /xllog。") : t.Result;
             if (t.IsFaulted)
                 Plugin.Log.Warning(t.Exception!, $"Catalog sync for {pairing.PeerName}: publish failed unexpectedly.");
             var now = DateTime.UtcNow;

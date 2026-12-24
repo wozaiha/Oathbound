@@ -26,30 +26,30 @@ public sealed record PointsSummary(
 
         foreach (var o in doc.Oaths)
         {
-            var name = Name(o.Name, "Oath");
-            Add(name, "each time it's done", o.LedgerPerDone);
-            Add(name, "each time it's missed", o.LedgerPerMissed);
-            Add(name, "per strike", o.LedgerPerStrike);
-            Add(name, $"every {o.StreakEvery} in a row", o.StreakEvery > 0 ? o.StreakLedger : 0);
-            Add(name, "when kept", o.KeptLedger + RuleSentence.PointsIn(o.Kept));
-            Add(name, "when broken", o.BrokenLedger + RuleSentence.PointsIn(o.Broken));
+            var name = Name(o.Name, "誓约");
+            Add(name, "每次完成时", o.LedgerPerDone);
+            Add(name, "每次漏做时", o.LedgerPerMissed);
+            Add(name, "每次警告", o.LedgerPerStrike);
+            Add(name, $"每连续 {o.StreakEvery} 次", o.StreakEvery > 0 ? o.StreakLedger : 0);
+            Add(name, "履约时", o.KeptLedger + RuleSentence.PointsIn(o.Kept));
+            Add(name, "违约时", o.BrokenLedger + RuleSentence.PointsIn(o.Broken));
         }
         foreach (var p in doc.Places)
         {
-            Add(Name(p.Name, "Place rule"), "on entering", RuleSentence.PointsIn(p.Enter));
-            Add(Name(p.Name, "Place rule"), "on leaving", RuleSentence.PointsIn(p.Leave));
+            Add(Name(p.Name, "地点规则"), "进入时", RuleSentence.PointsIn(p.Enter));
+            Add(Name(p.Name, "地点规则"), "离开时", RuleSentence.PointsIn(p.Leave));
         }
         foreach (var p in doc.Presence)
         {
-            Add(Name(p.Name, "Presence rule"), $"when {owner} arrives", RuleSentence.PointsIn(p.Arrive));
-            Add(Name(p.Name, "Presence rule"), $"when {owner} leaves", RuleSentence.PointsIn(p.Depart));
+            Add(Name(p.Name, "在线状态规则"), $"{owner} 到达时", RuleSentence.PointsIn(p.Arrive));
+            Add(Name(p.Name, "在线状态规则"), $"{owner} 离开时", RuleSentence.PointsIn(p.Depart));
         }
         foreach (var t in doc.Times)
-            Add(Name(t.Name, "Schedule"), t.Trigger == TimeTrigger.OnLogin ? "at login" : $"{RuleText.Days(t.Weekdays).ToLowerInvariant()} at {OathText.Clock(t.Minutes)}", RuleSentence.PointsIn(t.Consequence));
+            Add(Name(t.Name, "日程"), t.Trigger == TimeTrigger.OnLogin ? "登录时" : $"{RuleText.Days(t.Weekdays).ToLowerInvariant()} {OathText.Clock(t.Minutes)}", RuleSentence.PointsIn(t.Consequence));
         foreach (var c in doc.Deck)
-            Add(Name(c.Name, "Card"), $"when drawn ({CardPiles.Word(c.Pile)})", RuleSentence.PointsIn(c.Consequence));
+            Add(Name(c.Name, "卡牌"), $"抽中时（{CardPiles.DisplayName(c.Pile)}）", RuleSentence.PointsIn(c.Consequence));
         foreach (var i in doc.Shop)
-            Add(Name(i.Name, "Shop item"), "when bought, besides its price", RuleSentence.PointsIn(i.Consequence));
+            Add(Name(i.Name, "商品"), "购买时，除商品价格外", RuleSentence.PointsIn(i.Consequence));
 
         return new PointsSummary(
             lines.Where(l => l.Points > 0).OrderByDescending(l => l.Points).ToList(),

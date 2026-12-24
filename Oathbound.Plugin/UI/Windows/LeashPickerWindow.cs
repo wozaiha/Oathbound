@@ -23,7 +23,7 @@ public sealed class LeashPickerWindow : Window
     private string handle = LeashPalette.DefaultHandle;
     private bool ask = true;
 
-    public LeashPickerWindow(Plugin plugin) : base("Which leash?###OathboundLeashPicker",
+    public LeashPickerWindow(Plugin plugin) : base("选择牵引绳###OathboundLeashPicker",
         ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings)
     {
         this.plugin = plugin;
@@ -64,8 +64,8 @@ public sealed class LeashPickerWindow : Window
     /// Only an older Sub limits the types: one without types gets the chain, and 0.3.6.0 gated each type separately.
     internal static string? UnavailableReason(PairingState pairing, LeashType type) =>
         pairing.PeerLeashTypes is null
-            ? type == LeashType.Chain ? null : $"{pairing.PeerName}'s version of Oathbound only shows the chain."
-            : pairing.PeerAllowsLeash(type) ? null : $"{pairing.PeerName} needs to update Oathbound for the {LeashPalette.TypeLabel(type).ToLowerInvariant()} leash.";
+            ? type == LeashType.Chain ? null : $"{pairing.PeerName} 的 Oathbound 版本仅显示普通链条。"
+            : pairing.PeerAllowsLeash(type) ? null : $"{pairing.PeerName} 需要更新 Oathbound 才能使用 {LeashPalette.TypeLabel(type).ToLowerInvariant()} 牵引绳。";
 
     internal static LeashLook ToSend(PluginConfig config, PairingState pairing) =>
         Remembered(config, pairing) is var look && pairing.PeerAllowsLeash(look.Type) ? look : look with { Type = LeashType.Chain };
@@ -95,7 +95,7 @@ public sealed class LeashPickerWindow : Window
         }
         var supportsTypes = target.PeerLeashTypes is not null;
 
-        Section.SubHeading("Type");
+        Section.SubHeading("类型");
         for (var i = 0; i < Types.Length; i++)
         {
             var t = Types[i];
@@ -112,22 +112,22 @@ public sealed class LeashPickerWindow : Window
                 ImGui.SetTooltip(reason);
         }
         if (!supportsTypes)
-            Status.Line(StatusKind.Info, $"{target.PeerName}'s version of Oathbound only shows the chain - it's sent as a plain leash.");
+            Status.Line(StatusKind.Info, $"{target.PeerName} 的 Oathbound 版本仅显示普通链条，将按普通牵引绳发送。");
 
         using (ImRaii.Disabled(!supportsTypes))
         {
-            Section.SubHeading("Metal");
+            Section.SubHeading("金属");
             Swatches("metal", LeashPalette.PickerMetals, LeashPalette.Metals, ref metal, LeashPalette.MetalLabel);
-            Section.SubHeading("Handle");
+            Section.SubHeading("手柄");
             Swatches("handle", LeashPalette.Handles.Keys, LeashPalette.Handles, ref handle, LeashPalette.MetalLabel);
         }
 
         ImGui.Spacing();
-        ImGui.Checkbox("Ask every time", ref ask);
+        ImGui.Checkbox("每次询问", ref ask);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Off: Leash sends this choice for this Sub straight away. Change it, or turn this back on, in the Follow / Leash module.");
+            ImGui.SetTooltip("关闭后将直接为此服从者使用所选牵引绳。可在「跟随 / 牵引」模块更改或重新启用询问。");
         ImGui.SameLine(Layout.Scaled(200));
-        if (ImGui.Button("Equip", new Vector2(Layout.Scaled(80), 0)))
+        if (ImGui.Button("装备", new Vector2(Layout.Scaled(80), 0)))
             Equip(target, supportsTypes);
     }
 
@@ -139,7 +139,7 @@ public sealed class LeashPickerWindow : Window
         plugin.Configuration.Save();
         var command = supportsTypes ? LeashLookOption.Insert(pendingCommand, look) : pendingCommand;
         if (plugin.SendCommand(target, command).Failure is { } failure)
-            SendNotice.Failed(OwnerSendFeedback.Explain(failure), "The leash couldn't be sent.");
+            SendNotice.Failed(OwnerSendFeedback.Explain(failure), "牵引命令发送失败。");
         IsOpen = false;
     }
 

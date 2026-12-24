@@ -92,7 +92,7 @@ public sealed class ToyTriggerEvaluator : IDisposable
                     foreach (var h in hitsThisTick)
                     {
                         if (!h.IsDamage || !MatchesSourceFilter(rule, h.SourceName, h.SourceWorld)) continue;
-                        TryFire(rule, h.SourceName.Length > 0 ? $"hit by {h.SourceName}" : "hit");
+                        TryFire(rule, h.SourceName.Length > 0 ? $"受到 {h.SourceName} 攻击" : "hit");
                         break;
                     }
                     break;
@@ -103,7 +103,7 @@ public sealed class ToyTriggerEvaluator : IDisposable
                     foreach (var h in hitsThisTick)
                     {
                         if (!h.FromPlayer || !MatchesSpellFilter(rule, h) || !MatchesSourceFilter(rule, h.SourceName, h.SourceWorld)) continue;
-                        TryFire(rule, $"{ActionName(h.ActionId)} from {h.SourceName}");
+                        TryFire(rule, $"来自 {h.SourceName} 的 {ActionName(h.ActionId)}");
                         break;
                     }
                     break;
@@ -112,7 +112,7 @@ public sealed class ToyTriggerEvaluator : IDisposable
                     {
                         if (rule.EmoteIds.Count > 0 && !rule.EmoteIds.Contains(e.EmoteId)) continue;
                         if (!MatchesSourceFilter(rule, e.SourceName, e.SourceWorld)) continue;
-                        TryFire(rule, $"{EmoteName(e.EmoteId)} from {e.SourceName}");
+                        TryFire(rule, $"来自 {e.SourceName} 的 {EmoteName(e.EmoteId)}");
                         break;
                     }
                     break;
@@ -143,10 +143,10 @@ public sealed class ToyTriggerEvaluator : IDisposable
     }
 
     private static string ActionName(uint actionId) =>
-        Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(actionId)?.Name.ExtractText() is { Length: > 0 } name ? name : "an action";
+        Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(actionId)?.Name.ExtractText() is { Length: > 0 } name ? name : "一个技能";
 
     private static string EmoteName(uint emoteId) =>
-        Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Emote>().GetRowOrDefault(emoteId)?.Name.ExtractText() is { Length: > 0 } name ? name : "an emote";
+        Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Emote>().GetRowOrDefault(emoteId)?.Name.ExtractText() is { Length: > 0 } name ? name : "一个情感动作";
 
     /// Fires on the transition below the threshold, not every tick.
     private void EvaluateHealthPercent(ToyTriggerRule rule, IPlayerCharacter? localPlayer)
@@ -159,7 +159,7 @@ public sealed class ToyTriggerEvaluator : IDisposable
         wasHealthBelowThreshold[rule.Id] = isBelow;
 
         if (isBelow && !wasBelow)
-            TryFire(rule, $"health below {rule.HealthPercentThreshold}%");
+            TryFire(rule, $"生命值低于 {rule.HealthPercentThreshold}%");
     }
 
     /// Fires on the transition into active.
@@ -170,7 +170,7 @@ public sealed class ToyTriggerEvaluator : IDisposable
         wasRestrictionActive[rule.Id] = isActive;
 
         if (isActive && !wasActive)
-            TryFire(rule, $"{rule.RestrictionKind} became active");
+            TryFire(rule, $"{rule.RestrictionKind} 已生效");
     }
 
     /// A rule that fails to start a toy action doesn't consume its cooldown. `reason` only labels the status display.
@@ -181,7 +181,7 @@ public sealed class ToyTriggerEvaluator : IDisposable
         if (lastFiredTicks.TryGetValue(rule.Id, out var last) && now - last < cooldownMs)
             return;
 
-        var source = $"Trigger: {reason}";
+        var source = $"触发器：{reason}";
         var fired = rule.PatternName is { Length: > 0 } patternName
             ? toyControl.ForceApplyPattern(patternName, source)
             : toyControl.ForceApplyVibrate(rule.IntensityPercent ?? 50, rule.DurationSeconds is { } d ? ToyDuration.Bounded(d) : ToyDuration.Unspecified, source);

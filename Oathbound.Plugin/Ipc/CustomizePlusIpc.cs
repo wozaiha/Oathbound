@@ -37,7 +37,7 @@ public sealed class CustomizePlusIpc
         catch (Dalamud.Plugin.Ipc.Exceptions.IpcNotReadyError ex)
         {
             Plugin.Log.Warning(ex, "Customize+ is not available while reading profiles.");
-            return new CustomizePlusScanResult(CustomizePlusScanStatus.Unavailable, [], "Customize+ is not installed or ready.");
+            return new CustomizePlusScanResult(CustomizePlusScanStatus.Unavailable, [], "Customize+ 未安装或尚未就绪。");
         }
         catch (Exception ex)
         {

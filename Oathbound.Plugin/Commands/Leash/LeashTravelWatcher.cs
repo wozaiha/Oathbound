@@ -98,10 +98,10 @@ public sealed class LeashTravelWatcher
             // The Sub's leash pauses on its own and picks back up once they're together again.
             Plugin.NotificationManager.AddNotification(new Notification
             {
-                Title = "Leash paused",
+                Title = "牵引已暂停",
                 Content = leashed.Count == 1
-                    ? $"{leashed[0].PeerName} can't be brought here, so their leash is paused until they join you or you come back out."
-                    : "Your Subs can't be brought here, so their leashes are paused until they join you or you come back out.",
+                    ? $"无法将 {leashed[0].PeerName} 带到这里，已暂停牵引，直到对方到达或你离开。"
+                    : "无法将服从者带到这里，已暂停牵引，直到对方到达或你离开。",
                 Type = NotificationType.Info,
             });
             return;

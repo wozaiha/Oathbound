@@ -140,7 +140,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 continue;
             s.LeaveGrantedUntilUnixSeconds = Now() + terms.LeaveWindowMinutes * 60L;
             var until = DateTimeOffset.FromUnixTimeSeconds(s.LeaveGrantedUntilUnixSeconds).ToLocalTime();
-            Notify("Leave granted", $"{pairing.PeerName} lets you log off until {until:HH:mm}.", NotificationType.Success);
+            Notify("已准许下线", $"{pairing.PeerName} 允许你在 {until:HH:mm} 前下线。", NotificationType.Success);
             config.Save();
         }
     }
@@ -205,7 +205,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             foreach (var pairing in SubPairings().Where(p => p.Rulebook.Accepted is not null))
             {
                 VoidOpenOaths(pairing, "panic");
-                Log(pairing, RulebookEventKind.Suspended, null, "Rulebook suspended by panic.");
+                Log(pairing, RulebookEventKind.Suspended, null, "紧急停止已暂停规则手册。");
             }
             config.SaveNow();
         }
@@ -217,7 +217,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             return;
         config.RulebookSuspended = false;
         foreach (var pairing in SubPairings().Where(p => p.Rulebook.Accepted is not null))
-            Log(pairing, RulebookEventKind.Resumed, null, "Rulebook resumed.");
+            Log(pairing, RulebookEventKind.Resumed, null, "已恢复规则手册。");
         config.SaveNow();
     }
 
@@ -245,7 +245,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             return;
         Queue.DropFor(pairing.Id);
         if (!config.Permissions.Rulebook)
-            VoidOpenOaths(pairing, "the Rulebook permission was turned off");
+            VoidOpenOaths(pairing, "规则手册权限已关闭");
     }
 
     private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -274,7 +274,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     private (bool, string) RunCommand(Guid pairingId, string command)
     {
         if (config.FindPairingById(pairingId) is not { IsPaired: true } pairing)
-            return (false, "The pairing ended.");
+            return (false, "配对已结束。");
         var result = listener.RunRulebookCommand(command, pairing);
         return (result.Success, result.Message);
     }
@@ -286,7 +286,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         if (success)
             Log(pairing, RulebookEventKind.ConsequenceRan, item.RuleId, $"{item.Label}: {ConsequenceText.Describe(command)}.");
         else
-            Log(pairing, RulebookEventKind.ConsequenceSkipped, item.RuleId, $"{item.Label}: skipped \"{ConsequenceText.Describe(command)}\" - {message}");
+            Log(pairing, RulebookEventKind.ConsequenceSkipped, item.RuleId, $"{item.Label}：已跳过「{ConsequenceText.Describe(command)}」，{message}");
     }
 
     /// `cooldownKey` null for a drawn card, which its draw already paid for.
@@ -300,22 +300,22 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         if (outcome is ConsequenceQueue.Outcome.Ran or ConsequenceQueue.Outcome.Held)
             extra?.Invoke();
         if (outcome == ConsequenceQueue.Outcome.CoolingDown)
-            Log(pairing, RulebookEventKind.ConsequenceSkipped, ruleId, $"{label}: skipped - its cooldown ({Math.Max(cooldownSeconds, RulebookLimits.MinCooldownSeconds)}s) hasn't passed yet.");
+            Log(pairing, RulebookEventKind.ConsequenceSkipped, ruleId, $"{label}：已跳过，冷却时间（{Math.Max(cooldownSeconds, RulebookLimits.MinCooldownSeconds)} 秒）尚未结束。");
     }
 
     // ---- Rulebook versions (Sub) ----
 
     private void OnRulebookReceived(PairingState pairing, RulebookDocument doc)
     {
-        Log(pairing, RulebookEventKind.VersionReceived, null, $"Version {doc.Version} received.");
-        Notify("New rulebook", $"{pairing.PeerName} sent rulebook version {doc.Version}. Review it in Rulebook - nothing in it runs until you accept.");
+        Log(pairing, RulebookEventKind.VersionReceived, null, $"已收到版本 {doc.Version}。");
+        Notify("新规则手册", $"{pairing.PeerName} 发送了规则手册版本 {doc.Version}。请在规则手册中查看，接受前不会执行。");
     }
 
     /// Refused before it could be offered; the receipt tells the Owner why, so this isn't recorded as the Sub declining it.
     private void OnRulebookRejected(PairingState pairing, int version, string reason)
     {
-        Log(pairing, RulebookEventKind.VersionDeclined, null, $"Version {version} was refused automatically: {reason}.");
-        Notify("Rulebook refused", $"Rulebook version {version} from {pairing.PeerName} was refused: {reason}.", NotificationType.Warning);
+        Log(pairing, RulebookEventKind.VersionDeclined, null, $"已自动拒绝版本 {version}：{reason}。");
+        Notify("规则手册已被拒绝", $"已拒绝来自 {pairing.PeerName} 的规则手册版本 {version}：{reason}。", NotificationType.Warning);
     }
 
     public void AcceptPending(PairingState pairing)
@@ -336,7 +336,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         state.ThresholdsMet.RemoveWhere(id => doc.Thresholds.All(t => t.Id != id));
         ReconcileLadder(pairing, previous, doc);
         ReconcileOaths(pairing, previous, doc);
-        Log(pairing, RulebookEventKind.VersionAccepted, null, $"Version {doc.Version} accepted.");
+        Log(pairing, RulebookEventKind.VersionAccepted, null, $"已接受版本 {doc.Version}。");
         config.SaveNow();
         SendDecision(pairing, composer.ComposeRulebookDecision(true, doc.Version, null));
     }
@@ -356,7 +356,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         state.ShopLastBought.Clear();
         ResetLadder(pairing);
         state.AppliedResetCount = resetCount;
-        Log(pairing, RulebookEventKind.VersionAccepted, null, $"{pairing.PeerName} started the rulebook over: oaths, points and history cleared.");
+        Log(pairing, RulebookEventKind.VersionAccepted, null, $"{pairing.PeerName} 已重置规则手册，誓约、积分和历史记录已清空。");
     }
 
     /// `reason` is the Sub's optional note for the Owner; it goes only into the decision notice and the activity log.
@@ -368,7 +368,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         state.Pending = null;
         state.LastDeclinedVersion = doc.Version;
         var clean = CommandComposer.CleanDecisionReason(reason);
-        Log(pairing, RulebookEventKind.VersionDeclined, null, clean is null ? $"Version {doc.Version} declined." : $"Version {doc.Version} declined: {clean}");
+        Log(pairing, RulebookEventKind.VersionDeclined, null, clean is null ? $"已拒绝版本 {doc.Version}。" : $"已拒绝版本 {doc.Version}：{clean}");
         config.SaveNow();
         SendDecision(pairing, composer.ComposeRulebookDecision(false, doc.Version, clean));
     }
@@ -389,7 +389,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         var accepted = parts[1].Equals(CommandComposer.DecisionAcceptedWord, StringComparison.OrdinalIgnoreCase);
         if (!accepted && !parts[1].Equals(CommandComposer.DecisionDeclinedWord, StringComparison.OrdinalIgnoreCase))
             return;
-        var who = pairing.PeerName ?? "Your Sub";
+        var who = pairing.PeerName ?? "你的服从者";
         var state = pairing.Rulebook;
 
         if (parts[0].Equals(CommandComposer.DecisionRulebookWord, StringComparison.OrdinalIgnoreCase))
@@ -399,9 +399,9 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             var reason = accepted || parts.Length < 4 ? null : CommandComposer.CleanDecisionReason(parts[3]);
             state.LastDecision = new RulebookDecisionNotice { Version = version, Accepted = accepted, Reason = reason, At = Now() };
             config.Save();
-            var line = accepted ? $"{who} accepted rulebook v{version}." : reason is null ? $"{who} declined rulebook v{version}." : $"{who} declined rulebook v{version}: {reason}";
+            var line = accepted ? $"{who} 已接受规则手册 v{version}。" : reason is null ? $"{who} 已拒绝规则手册 v{version}。" : $"{who} 已拒绝规则手册 v{version}：{reason}";
             OathboundChat.Print(line);
-            Notify(accepted ? "Rulebook accepted" : "Rulebook declined", line, accepted ? NotificationType.Success : NotificationType.Warning);
+            Notify(accepted ? "已接受规则手册" : "已拒绝规则手册", line, accepted ? NotificationType.Success : NotificationType.Warning);
             return;
         }
 
@@ -415,10 +415,10 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 state.OathDecisions.Remove(state.OathDecisions.MinBy(kv => kv.Value.At).Key);
             state.OathDecisions[oathId] = new OathDecisionNotice { Accepted = accepted, At = Now() };
             config.Save();
-            var what = string.IsNullOrWhiteSpace(name) ? "an oath" : $"the oath \"{name}\"";
-            var line = $"{who} {(accepted ? "accepted" : "declined")} {what}.";
+            var what = string.IsNullOrWhiteSpace(name) ? "一项誓约" : $"誓约「{name}」";
+            var line = $"{who} 已{(accepted ? "接受" : "拒绝")}{what}。";
             OathboundChat.Print(line);
-            Notify(accepted ? "Oath accepted" : "Oath declined", line, accepted ? NotificationType.Success : NotificationType.Info);
+            Notify(accepted ? "已接受誓约" : "已拒绝誓约", line, accepted ? NotificationType.Success : NotificationType.Info);
         }
     }
 
@@ -436,7 +436,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         {
             if (doc.Oaths.FirstOrDefault(o => o.Id == id) is not { } oath)
             {
-                ResolveOath(pairing, id, s, OathStatus.Voided, "removed by your Owner");
+                ResolveOath(pairing, id, s, OathStatus.Voided, "已由主人移除");
                 continue;
             }
             var old = s.Terms!;
@@ -453,14 +453,14 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             StartOath(s, oath, now);
             s.PeriodCount = carried;
             // Logged as an acceptance: a new event kind would make an older Owner's report parse fail.
-            Log(pairing, RulebookEventKind.OathAccepted, id, $"Oath \"{oath.Name}\" updated by your Owner: {OathText.Describe(oath)}.");
+            Log(pairing, RulebookEventKind.OathAccepted, id, $"主人已更新誓约「{oath.Name}」：{OathText.Describe(oath)}。");
         }
 
         foreach (var (id, s) in states.Where(kv => kv.Value.Status == OathStatus.Offered && doc.Oaths.All(o => o.Id != kv.Key)).ToList())
         {
             s.Status = OathStatus.Withdrawn;
             s.ChangedUnixSeconds = now;
-            Log(pairing, RulebookEventKind.OathWithdrawn, id, $"Oath \"{previous?.Oaths.FirstOrDefault(o => o.Id == id)?.Name ?? "oath"}\" withdrawn by the Owner.");
+            Log(pairing, RulebookEventKind.OathWithdrawn, id, $"主人已撤回誓约「{previous?.Oaths.FirstOrDefault(o => o.Id == id)?.Name ?? "誓约"}」。");
         }
 
         foreach (var oath in doc.Oaths)
@@ -477,8 +477,8 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             if (offered is null || Normalized(offered) == RulebookJson.Serialize(oath))
                 continue;
             Log(pairing, RulebookEventKind.OathWithdrawn, oath.Id, s.Status == OathStatus.Offered
-                ? $"Oath \"{oath.Name}\" changed by the Owner and offered again."
-                : $"Oath \"{oath.Name}\" offered again with new terms.");
+                ? $"主人已修改誓约「{oath.Name}」并重新发出邀请。"
+                : $"誓约「{oath.Name}」已按新条款重新发出邀请。");
             states[oath.Id] = Offer(oath);
         }
     }
@@ -494,7 +494,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             !state.Oaths.TryGetValue(oathId, out var s) || s.Status != OathStatus.Offered)
             return;
         StartOath(s, terms, Now());
-        Log(pairing, RulebookEventKind.OathAccepted, oathId, $"Oath \"{terms.Name}\" accepted: {OathText.Describe(terms)}.");
+        Log(pairing, RulebookEventKind.OathAccepted, oathId, $"已接受誓约「{terms.Name}」：{OathText.Describe(terms)}。");
         config.SaveNow();
         SendOathDecision(pairing, true, oathId);
     }
@@ -552,7 +552,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             return;
         s.Status = OathStatus.Declined;
         s.ChangedUnixSeconds = Now();
-        Log(pairing, RulebookEventKind.OathDeclined, oathId, $"Oath \"{OathName(pairing, oathId)}\" declined.");
+        Log(pairing, RulebookEventKind.OathDeclined, oathId, $"已拒绝誓约「{OathName(pairing, oathId)}」。");
         config.SaveNow();
         SendOathDecision(pairing, false, oathId);
     }
@@ -585,7 +585,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
 
     private static string OathName(PairingState pairing, string oathId) =>
         (pairing.Rulebook.Oaths.TryGetValue(oathId, out var s) ? s.Terms?.Name : null)
-        ?? pairing.Rulebook.Accepted?.Oaths.FirstOrDefault(o => o.Id == oathId)?.Name ?? "oath";
+        ?? pairing.Rulebook.Accepted?.Oaths.FirstOrDefault(o => o.Id == oathId)?.Name ?? "誓约";
 
     private void ExpireOffers(PairingState pairing)
     {
@@ -594,7 +594,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         {
             s.Status = OathStatus.Expired;
             s.ChangedUnixSeconds = Now();
-            Log(pairing, RulebookEventKind.OathExpired, id, $"Oath \"{OathName(pairing, id)}\" expired without an answer.");
+            Log(pairing, RulebookEventKind.OathExpired, id, $"誓约「{OathName(pairing, id)}」未获答复，已过期。");
         }
     }
 
@@ -613,29 +613,29 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             return;
         s.Status = outcome;
         s.ChangedUnixSeconds = Now();
-        var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
+        var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
         switch (outcome)
         {
             case OathStatus.Kept:
-                Log(pairing, RulebookEventKind.OathKept, id, $"Oath \"{name}\" kept ({why}).");
-                Notify("Oath kept", $"You kept \"{name}\".", NotificationType.Success);
-                Fire(pairing, id, $"Oath \"{name}\" kept", terms.Kept, null, 0);
+                Log(pairing, RulebookEventKind.OathKept, id, $"已履行誓约「{name}」（{why}）。");
+                Notify("履约成功", $"你履行了「{name}」。", NotificationType.Success);
+                Fire(pairing, id, $"已履行誓约「{name}」", terms.Kept, null, 0);
                 if (terms.KeptLedger != 0)
-                    ChangeLedger(pairing, terms.KeptLedger, $"kept \"{name}\"", notify: false);
+                    ChangeLedger(pairing, terms.KeptLedger, $"履行了「{name}」", notify: false);
                 if (pairing.Rulebook.Accepted?.DrawOn.OathKept == true)
-                    DrawForEvent(pairing, CardPile.Reward, $"oath \"{name}\" kept");
+                    DrawForEvent(pairing, CardPile.Reward, $"已履行誓约「{name}」");
                 break;
             case OathStatus.Broken:
-                Log(pairing, RulebookEventKind.OathBroken, id, $"Oath \"{name}\" broken ({why}).");
-                Notify("Oath broken", $"You broke \"{name}\": {why}.", NotificationType.Warning);
-                Fire(pairing, id, $"Oath \"{name}\" broken", terms.Broken, null, 0);
+                Log(pairing, RulebookEventKind.OathBroken, id, $"违反了誓约「{name}」（{why}）。");
+                Notify("已违约", $"你违反了「{name}」：{why}。", NotificationType.Warning);
+                Fire(pairing, id, $"已违反誓约「{name}」", terms.Broken, null, 0);
                 if (terms.BrokenLedger != 0)
-                    ChangeLedger(pairing, terms.BrokenLedger, $"broke \"{name}\"", notify: false);
+                    ChangeLedger(pairing, terms.BrokenLedger, $"违反了「{name}」", notify: false);
                 if (pairing.Rulebook.Accepted?.DrawOn.OathBroken == true)
-                    DrawForEvent(pairing, CardPile.Punishment, $"oath \"{name}\" broken");
+                    DrawForEvent(pairing, CardPile.Punishment, $"已违反誓约「{name}」");
                 break;
             default:
-                Log(pairing, RulebookEventKind.OathVoided, id, $"Oath \"{name}\" voided ({why}).");
+                Log(pairing, RulebookEventKind.OathVoided, id, $"誓约「{name}」已作废（{why}）。");
                 break;
         }
         if (outcome is OathStatus.Kept or OathStatus.Broken)
@@ -661,13 +661,13 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             return;
         }
         s.StrikesUsed++;
-        var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
+        var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
         var left = terms.Strikes - s.StrikesUsed;
         // A ritual-progress line: a new event kind would make an older Owner's report unreadable.
-        Log(pairing, RulebookEventKind.RitualDone, id, $"\"{name}\": strike {s.StrikesUsed} of {terms.Strikes} ({why}).");
+        Log(pairing, RulebookEventKind.RitualDone, id, $"「{name}」：第 {s.StrikesUsed} / {terms.Strikes} 次警告（{why}）。");
         if (terms.LedgerPerStrike != 0)
-            ChangeLedger(pairing, terms.LedgerPerStrike, $"strike on \"{name}\"", notify: false);
-        Notify("Strike", left == 0 ? $"\"{name}\": {why}. The next one breaks it." : $"\"{name}\": {why}. {left} {(left == 1 ? "strike" : "strikes")} left.", NotificationType.Warning);
+            ChangeLedger(pairing, terms.LedgerPerStrike, $"「{name}」收到警告", notify: false);
+        Notify("警告", left == 0 ? $"「{name}」：{why}。再次失误即违约。" : $"「{name}」：{why}。还剩 {left} 次警告。", NotificationType.Warning);
         config.Save();
     }
 
@@ -677,13 +677,13 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         s.Streak++;
         if (terms.StreakEvery <= 0 || s.Streak % terms.StreakEvery != 0)
             return;
-        var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
-        Log(pairing, RulebookEventKind.RitualDone, id, $"\"{name}\": {s.Streak} in a row - streak bonus.");
-        Notify("Streak", $"\"{name}\": {s.Streak} in a row!", NotificationType.Success);
+        var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
+        Log(pairing, RulebookEventKind.RitualDone, id, $"「{name}」：连续达成 {s.Streak} 次，获得连续奖励。");
+        Notify("连续次数", $"「{name}」：已连续达成 {s.Streak} 次！", NotificationType.Success);
         if (terms.StreakLedger != 0)
-            ChangeLedger(pairing, terms.StreakLedger, $"{s.Streak} in a row on \"{name}\"", notify: false);
+            ChangeLedger(pairing, terms.StreakLedger, $"「{name}」连续达成 {s.Streak} 次", notify: false);
         if (terms.StreakDrawReward)
-            DrawForEvent(pairing, CardPile.Reward, $"{s.Streak} in a row on \"{name}\"");
+            DrawForEvent(pairing, CardPile.Reward, $"「{name}」连续达成 {s.Streak} 次");
     }
 
     /// After a kept or broken run, under the latest accepted terms, so the Owner's edits apply to the next one.
@@ -692,21 +692,21 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         if (s.StopRenewing || pairing.Rulebook.Accepted?.Oaths.FirstOrDefault(o => o.Id == id) is not { } latest
             || latest.Recurrence is OathRecurrence.Once or OathRecurrence.Unknown)
             return;
-        var name = string.IsNullOrWhiteSpace(latest.Name) ? "oath" : latest.Name;
+        var name = string.IsNullOrWhiteSpace(latest.Name) ? "誓约" : latest.Name;
         var now = Now();
         if (latest.Recurrence == OathRecurrence.Renew)
         {
             StartOath(s, latest, now);
             // Logged as an acceptance: the Sub swore to the renewals along with the oath.
-            Log(pairing, RulebookEventKind.OathAccepted, id, $"Oath \"{name}\" renewed: {OathText.Describe(latest)}.");
+            Log(pairing, RulebookEventKind.OathAccepted, id, $"誓约「{name}」已续约：{OathText.Describe(latest)}。");
             return;
         }
         s.Status = OathStatus.Offered;
         s.OfferedUnixSeconds = now;
         s.ChangedUnixSeconds = now;
         s.OfferedTermsJson = RulebookJson.Serialize(latest);
-        Log(pairing, RulebookEventKind.OathWithdrawn, id, $"Oath \"{name}\" offered again.");
-        Notify("Oath", $"\"{name}\" is offered to you again. Review it in Rulebook.");
+        Log(pairing, RulebookEventKind.OathWithdrawn, id, $"已再次邀请接受誓约「{name}」。");
+        Notify("誓约", $"你再次收到「{name}」的邀请，请前往规则手册查看。");
     }
 
     /// Lets the current run be the last; it's still judged as usual.
@@ -715,7 +715,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         if (!pairing.Rulebook.Oaths.TryGetValue(oathId, out var s) || s.Status != OathStatus.Open || s.StopRenewing)
             return;
         s.StopRenewing = true;
-        Log(pairing, RulebookEventKind.RitualDone, oathId, $"Oath \"{OathName(pairing, oathId)}\" won't renew after this run.");
+        Log(pairing, RulebookEventKind.RitualDone, oathId, $"本轮结束后「{OathName(pairing, oathId)}」不再续约。");
         config.SaveNow();
     }
 
@@ -739,14 +739,14 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 {
                     // A strike re-arms only once the Sub is seen outside the window again.
                     s.CurfewArmed = false;
-                    Violate(pairing, id, s, terms, "logged in during curfew");
+                    Violate(pairing, id, s, terms, "宵禁期间在线");
                     continue;
                 }
             }
             if (terms.Condition == OathCondition.DutyTimeLimit && s.DutyStartedUnixSeconds is { } started && events.InStartedDuty
                 && now - started > terms.TimeLimitMinutes * 60L)
             {
-                ResolveOath(pairing, id, s, OathStatus.Broken, $"the duty took longer than {terms.TimeLimitMinutes} minutes");
+                ResolveOath(pairing, id, s, OathStatus.Broken, $"副本用时超过 {terms.TimeLimitMinutes} 分钟");
                 continue;
             }
             if (OathConditions.IsRitual(terms.Condition))
@@ -755,14 +755,14 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 CloseMissedPeriods(pairing, id, s, terms, now);
                 var over = s.ScopeEndsUnixSeconds is { } end && now >= end;
                 if (terms.Condition == OathCondition.CheckIn && s.PeriodCount == 0 && !over)
-                    CountRitual(pairing, id, s, terms, "checked in");
+                    CountRitual(pairing, id, s, terms, "已签到");
             }
             if (terms.Scope == OathScope.ForATime && s.ScopeEndsUnixSeconds is { } ends && now >= ends)
             {
                 if (s.MissedPeriods > 0)
-                    ResolveOath(pairing, id, s, OathStatus.Broken, $"missed {s.MissedPeriods} {(s.MissedPeriods == 1 ? "time" : "times")}");
+                    ResolveOath(pairing, id, s, OathStatus.Broken, $"漏做 {s.MissedPeriods} 次");
                 else
-                    ResolveOath(pairing, id, s, OathStatus.Kept, "the time ran out");
+                    ResolveOath(pairing, id, s, OathStatus.Kept, "时间已到");
             }
         }
     }
@@ -775,7 +775,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     private void CloseMissedPeriods(PairingState pairing, string id, OathState s, Oath terms, long now)
     {
         var needed = RitualNeeded(terms);
-        var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
+        var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
         while (RitualCalendar.RepeatEnd(s.PeriodStartUnixSeconds, terms.PeriodDays) is var periodEnd && now >= periodEnd &&
                (s.ScopeEndsUnixSeconds is not { } ends || periodEnd <= ends))
         {
@@ -783,18 +783,18 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             {
                 var missed = terms.Condition switch
                 {
-                    OathCondition.GreetOwner => "didn't greet their Owner in time",
-                    OathCondition.MessageOwner => "didn't message their Owner in time",
-                    OathCondition.DutyQuota => "didn't complete enough duties in time",
-                    _ => "didn't log in in time",
+                    OathCondition.GreetOwner => "未及时向主人问候",
+                    OathCondition.MessageOwner => "未及时给主人发消息",
+                    OathCondition.DutyQuota => "未按时完成足够数量的副本",
+                    _ => "未及时登录",
                 };
                 s.MissedPeriods++;
                 s.Streak = 0;
-                Log(pairing, RulebookEventKind.RitualDone, id, $"\"{name}\": {missed} ({s.PeriodCount}/{needed} this time).");
+                Log(pairing, RulebookEventKind.RitualDone, id, $"「{name}」：{missed}（本次 {s.PeriodCount}/{needed}）。");
                 if (terms.LedgerPerMissed != 0)
-                    ChangeLedger(pairing, (needed - s.PeriodCount) * terms.LedgerPerMissed, $"missed \"{name}\"", notify: true);
+                    ChangeLedger(pairing, (needed - s.PeriodCount) * terms.LedgerPerMissed, $"错过了「{name}」", notify: true);
                 else
-                    Notify("Oath", $"You missed \"{name}\" this time.", NotificationType.Warning);
+                    Notify("誓约", $"你本次错过了「{name}」。", NotificationType.Warning);
             }
             s.PeriodStartUnixSeconds = periodEnd;
             s.PeriodCount = 0;
@@ -807,15 +807,15 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         if (s.PeriodCount >= needed)
             return;
         s.PeriodCount++;
-        var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
-        Log(pairing, RulebookEventKind.RitualDone, id, $"\"{name}\": {what} ({s.PeriodCount}/{needed} this time).");
+        var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
+        Log(pairing, RulebookEventKind.RitualDone, id, $"「{name}」：{what}（本次 {s.PeriodCount}/{needed}）。");
         if (terms.LedgerPerDone != 0)
             ChangeLedger(pairing, terms.LedgerPerDone, $"\"{name}\"", notify: false);
         var ledger = terms.LedgerPerDone == 0 ? "" : $" ({(terms.LedgerPerDone > 0 ? "+" : "")}{terms.LedgerPerDone} {ConsequenceText.Points(terms.LedgerPerDone)})";
         if (s.PeriodCount == needed)
-            Notify("Oath", $"\"{name}\" done for now{ledger}.", NotificationType.Success);
+            Notify("誓约", $"「{name}」本周期已完成{ledger}。", NotificationType.Success);
         else if (ledger.Length > 0)
-            Notify("Oath", $"\"{name}\": {s.PeriodCount}/{needed} done{ledger}.");
+            Notify("誓约", $"「{name}」：已完成 {s.PeriodCount}/{needed}{ledger}。");
         if (s.PeriodCount == needed)
             CountStreak(pairing, id, s, terms);
         config.Save();
@@ -829,7 +829,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 continue;
             foreach (var (id, s, terms) in OpenOaths(pairing))
                 if (terms.Condition == OathCondition.GreetOwner && terms.EmoteId == emoteId && performing != (pairing.Id, id))
-                    CountRitual(pairing, id, s, terms, $"greeted {pairing.PeerName} with {OathText.EmoteName(emoteId)}");
+                    CountRitual(pairing, id, s, terms, $"用 {OathText.EmoteName(emoteId)} 向 {pairing.PeerName} 问候");
         }
     }
 
@@ -841,17 +841,17 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     public string? PerformBlocker(PairingState pairing, string oathId)
     {
         if (!IsRunning(pairing))
-            return "Your rulebooks aren't running.";
+            return "你的规则手册未运行。";
         if (performing is not null)
-            return "You're already performing.";
+            return "你正在执行动作。";
         if (!pairing.Rulebook.Oaths.TryGetValue(oathId, out var s) || s.Status != OathStatus.Open || s.Terms is not { Condition: OathCondition.GreetOwner } terms)
-            return "This oath isn't open.";
+            return "此誓约尚未生效。";
         if (s.PeriodCount >= RitualNeeded(terms))
-            return "Done for now.";
+            return "本周期已完成。";
         if (string.IsNullOrEmpty(terms.AnimationId) && !OathText.EmoteName(terms.EmoteId).StartsWith('/'))
-            return "This gesture can only be done by hand.";
+            return "此动作只能手动执行。";
         if (FindOwner(pairing) is not { } owner || Plugin.TargetManager.Target?.GameObjectId != owner.GameObjectId)
-            return $"Target {pairing.PeerName} first.";
+            return $"请先选中 {pairing.PeerName}。";
         return null;
     }
 
@@ -868,16 +868,16 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         void Ended(bool completed)
         {
             performing = null;
-            var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
+            var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
             if (!completed)
             {
-                Notify("Oath", $"\"{name}\" stopped before the hold ended, so it didn't count.", NotificationType.Warning);
+                Notify("誓约", $"「{name}」未达到保持时间就停止了，本次不计入。", NotificationType.Warning);
                 return;
             }
             if (config.FindPairingById(pairingId) is not { } current || !IsRunning(current) ||
                 !current.Rulebook.Oaths.TryGetValue(oathId, out var st) || st.Status != OathStatus.Open || st.Terms is not { } now)
                 return;
-            CountRitual(current, oathId, st, now, $"greeted {current.PeerName} with {OathText.Greeting(now)}, held {OathText.Hold(now)}");
+            CountRitual(current, oathId, st, now, $"用 {OathText.Greeting(now)} 向 {current.PeerName} 问候，保持 {OathText.Hold(now)}");
         }
 
         if (!string.IsNullOrEmpty(terms.AnimationId))
@@ -887,8 +887,8 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 return null;
             performing = null;
             return result.Status == Commands.GestureCommand.ApplyStatus.Missing
-                ? "That animation isn't in your animation list. Rescan your animations, or ask your Owner to pick it again."
-                : "The animation couldn't play (Penumbra didn't take it).";
+                ? "你的动画列表中没有该动画。请重新扫描动画或让主人重新选择。"
+                : "无法播放动画，Penumbra 未接受设置。";
         }
 
         var command = OathText.EmoteName(terms.EmoteId).TrimStart('/');
@@ -947,20 +947,20 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 switch (terms.Condition)
                 {
                     case OathCondition.MessageOwner when toOwner && hasPhrase:
-                        CountRitual(pairing, id, s, terms, $"messaged {pairing.PeerName}");
+                        CountRitual(pairing, id, s, terms, $"已向 {pairing.PeerName} 发送消息");
                         break;
                     case OathCondition.SayGoodnight when toOwner && hasPhrase:
                         s.LastMatchUnixSeconds = Now();
                         config.Save();
                         break;
                     case OathCondition.AddressOwner when startsConversation && !text.Contains(phrase, StringComparison.OrdinalIgnoreCase):
-                        Violate(pairing, id, s, terms, $"started a conversation with {pairing.PeerName} without calling them \"{phrase}\"");
+                        Violate(pairing, id, s, terms, $"与 {pairing.PeerName} 开始交谈时未称呼对方为「{phrase}」");
                         break;
                     case OathCondition.ForbiddenWord when phrase.Length > 0 && text.Contains(phrase, StringComparison.OrdinalIgnoreCase):
-                        Violate(pairing, id, s, terms, $"said \"{phrase}\"");
+                        Violate(pairing, id, s, terms, $"说出了「{phrase}」");
                         break;
                     case OathCondition.QuietInPublic when Array.IndexOf(PublicChannels, kind) >= 0:
-                        Violate(pairing, id, s, terms, "spoke in public chat");
+                        Violate(pairing, id, s, terms, "在公共频道发言");
                         break;
                 }
             }
@@ -1002,9 +1002,9 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             foreach (var (id, s, terms) in OpenOaths(pairing))
             {
                 if (terms.Condition == OathCondition.SayGoodnight && s.LastMatchUnixSeconds < cutoff)
-                    Violate(pairing, id, s, terms, $"logged off without telling {pairing.PeerName} goodnight");
+                    Violate(pairing, id, s, terms, $"下线前未向 {pairing.PeerName} 道晚安");
                 else if (terms.Condition == OathCondition.AskBeforeLogoff && Now() >= s.LeaveGrantedUntilUnixSeconds)
-                    Violate(pairing, id, s, terms, $"logged off without {pairing.PeerName}'s leave");
+                    Violate(pairing, id, s, terms, $"未经 {pairing.PeerName} 许可就下线");
             }
     }
 
@@ -1039,9 +1039,9 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         {
             foreach (var (id, s, terms) in OpenOaths(pairing))
                 if (terms.Condition == OathCondition.NoWipes && Watching(s, terms))
-                    Violate(pairing, id, s, terms, "the party wiped");
+                    Violate(pairing, id, s, terms, "队伍团灭");
             if (pairing.Rulebook.Accepted?.DrawOn.Wipe == true)
-                DrawForEvent(pairing, CardPile.Punishment, "a wipe");
+                DrawForEvent(pairing, CardPile.Punishment, "团灭");
         }
     }
 
@@ -1059,15 +1059,15 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                     s.DutyStartedUnixSeconds = null;
                     if (now - started > terms.TimeLimitMinutes * 60L)
                     {
-                        ResolveOath(pairing, id, s, OathStatus.Broken, $"the duty took longer than {terms.TimeLimitMinutes} minutes");
+                        ResolveOath(pairing, id, s, OathStatus.Broken, $"副本用时超过 {terms.TimeLimitMinutes} 分钟");
                         continue;
                     }
                 }
                 if (terms.Condition == OathCondition.DutyQuota && (terms.Places.Count == 0 || RulebookPlaces.MatchesAny(terms.Places, events.CurrentTerritory))
                     && !(s.ScopeEndsUnixSeconds is { } ends && now >= ends))
-                    CountRitual(pairing, id, s, terms, $"completed {RulebookPlaces.TerritoryName(events.CurrentTerritory)}");
+                    CountRitual(pairing, id, s, terms, $"完成了 {RulebookPlaces.TerritoryName(events.CurrentTerritory)}");
                 if (terms.Scope == OathScope.NextDuty)
-                    ResolveOath(pairing, id, s, OathStatus.Kept, "the duty was completed");
+                    ResolveOath(pairing, id, s, OathStatus.Kept, "已完成副本");
             }
         }
     }
@@ -1085,7 +1085,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         foreach (var pairing in SubPairings().Where(IsRunning))
             foreach (var (id, s, terms) in OpenOaths(pairing))
                 if (terms.Condition == OathCondition.JobLock && Watching(s, terms) && !Jobs.IsAllowed(terms.JobIds, job))
-                    Violate(pairing, id, s, terms, $"entered a duty as {Jobs.Name(job)}");
+                    Violate(pairing, id, s, terms, $"以 {Jobs.Name(job)} 进入副本");
     }
 
     private void OnDutyAbandoned()
@@ -1094,7 +1094,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             foreach (var (id, s, terms) in OpenOaths(pairing))
             {
                 if (terms.Scope == OathScope.NextDuty && s.DutyEntered)
-                    ResolveOath(pairing, id, s, OathStatus.Voided, "the duty was left before it was completed");
+                    ResolveOath(pairing, id, s, OathStatus.Voided, "未完成就离开副本");
                 else
                     s.DutyStartedUnixSeconds = null;
             }
@@ -1106,9 +1106,9 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         {
             foreach (var (id, s, terms) in OpenOaths(pairing))
                 if (terms.Condition == OathCondition.NoDeaths && Watching(s, terms))
-                    Violate(pairing, id, s, terms, "your character died");
+                    Violate(pairing, id, s, terms, "你的角色死亡");
             if (pairing.Rulebook.Accepted?.DrawOn.Death == true)
-                DrawForEvent(pairing, CardPile.Punishment, "your character dying");
+                DrawForEvent(pairing, CardPile.Punishment, "角色死亡");
         }
     }
 
@@ -1120,27 +1120,27 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         {
             if (from == 0)
                 foreach (var rule in pairing.Rulebook.Accepted!.Times.Where(t => t.Trigger == TimeTrigger.OnLogin))
-                    Fire(pairing, rule.Id, $"{RuleName(rule.Name, "Time rule")} (logged in)", rule.Consequence, rule.Id, rule.CooldownSeconds);
+                    Fire(pairing, rule.Id, $"{RuleName(rule.Name, "时间规则")}（登录）", rule.Consequence, rule.Id, rule.CooldownSeconds);
 
             foreach (var (id, s, terms) in OpenOaths(pairing))
             {
                 if (!Watching(s, terms) || from == 0)
                     continue;
                 if (terms.Condition == OathCondition.StayInPlaces && !RulebookPlaces.MatchesAny(terms.Places, to))
-                    Violate(pairing, id, s, terms, $"entered {RulebookPlaces.TerritoryName(to)}");
+                    Violate(pairing, id, s, terms, $"进入 {RulebookPlaces.TerritoryName(to)}");
                 else if (terms.Condition == OathCondition.AvoidPlaces && RulebookPlaces.MatchesAny(terms.Places, to))
-                    Violate(pairing, id, s, terms, $"entered {RulebookPlaces.TerritoryName(to)}");
+                    Violate(pairing, id, s, terms, $"进入 {RulebookPlaces.TerritoryName(to)}");
             }
 
             foreach (var rule in pairing.Rulebook.Accepted!.Places)
             {
                 var wasIn = from != 0 && RulebookPlaces.MatchesAny(rule.Places, from);
                 var isIn = RulebookPlaces.MatchesAny(rule.Places, to);
-                var name = string.IsNullOrWhiteSpace(rule.Name) ? "Place rule" : rule.Name;
+                var name = string.IsNullOrWhiteSpace(rule.Name) ? "地点规则" : rule.Name;
                 if (!wasIn && isIn)
-                    Fire(pairing, rule.Id, $"{name} (entered)", rule.Enter, rule.Id + ":enter", rule.CooldownSeconds);
+                    Fire(pairing, rule.Id, $"{name}（进入）", rule.Enter, rule.Id + ":enter", rule.CooldownSeconds);
                 else if (wasIn && !isIn)
-                    Fire(pairing, rule.Id, $"{name} (left)", rule.Leave, rule.Id + ":leave", rule.CooldownSeconds);
+                    Fire(pairing, rule.Id, $"{name}（离开）", rule.Leave, rule.Id + ":leave", rule.CooldownSeconds);
             }
         }
     }
@@ -1165,7 +1165,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 || (lastFired.TryGetValue(rule.Id, out var date) && date == today))
                 continue;
             lastFired[rule.Id] = today;
-            Fire(pairing, rule.Id, $"{RuleName(rule.Name, "Time rule")} ({OathText.Clock(rule.Minutes)})", rule.Consequence, rule.Id, rule.CooldownSeconds);
+            Fire(pairing, rule.Id, $"{RuleName(rule.Name, "时间规则")} ({OathText.Clock(rule.Minutes)})", rule.Consequence, rule.Id, rule.CooldownSeconds);
             config.Save();
         }
     }
@@ -1176,14 +1176,14 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     public string? BuyBlocker(PairingState pairing, ShopItem item)
     {
         if (!IsRunning(pairing))
-            return "Your rulebook isn't running.";
+            return "你的规则手册未运行。";
         var state = pairing.Rulebook;
         if (state.LedgerScore < item.Price)
-            return $"{item.Price - state.LedgerScore} more points needed.";
+            return $"还需 {item.Price - state.LedgerScore} 积分。";
         if (ShopCooldownLeft(pairing, item) is { } left)
-            return $"Available again in {RestraintLock.Format(left)}.";
+            return $"{RestraintLock.Format(left)} 后可再次使用。";
         if (item.DrawReward && !HasCards(pairing, CardPile.Reward))
-            return "There are no reward cards left.";
+            return "奖励牌已用完。";
         return null;
     }
 
@@ -1203,17 +1203,17 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     public string? Buy(PairingState pairing, string itemId)
     {
         if (pairing.Rulebook.Accepted?.Shop.FirstOrDefault(i => i.Id == itemId) is not { } item)
-            return "That item isn't in the shop any more.";
+            return "此商品已下架。";
         if (BuyBlocker(pairing, item) is { } blocked)
             return blocked;
-        var name = RuleName(item.Name, "Shop item");
+        var name = RuleName(item.Name, "商品");
         pairing.Rulebook.ShopLastBought[item.Id] = Now();
-        ChangeLedger(pairing, -item.Price, $"bought \"{name}\"", notify: false);
+        ChangeLedger(pairing, -item.Price, $"购买了「{name}」", notify: false);
         if (item.DrawReward)
-            Draw(pairing, CardPile.Reward, $"buying \"{name}\"");
+            Draw(pairing, CardPile.Reward, $"购买「{name}」");
         else
-            Fire(pairing, item.Id, $"Bought \"{name}\"", item.Consequence, null, 0);
-        Notify("Bought", $"\"{name}\" for {item.Price} points.", NotificationType.Success);
+            Fire(pairing, item.Id, $"已购买「{name}」", item.Consequence, null, 0);
+        Notify("已购买", $"花费 {item.Price} 积分购买「{name}」。", NotificationType.Success);
         config.SaveNow();
         Bought?.Invoke();
         return null;
@@ -1242,7 +1242,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             var inRange = distance is { } d && d <= rule.RangeYalms;
             var margin = Math.Max(MinDepartMarginYalms, rule.RangeYalms * DepartMarginFraction);
             var gone = distance is not { } far || far > rule.RangeYalms + margin;
-            var name = string.IsNullOrWhiteSpace(rule.Name) ? "Presence rule" : rule.Name;
+            var name = string.IsNullOrWhiteSpace(rule.Name) ? "在线状态规则" : rule.Name;
             if (inRange)
             {
                 p.OutOfRangeSince = null;
@@ -1250,7 +1250,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 if (!p.Arrived && now - p.InRangeSince >= ArriveAfter)
                 {
                     p.Arrived = true;
-                    var label = $"{name} ({pairing.PeerName} arrived)";
+                    var label = $"{name}（{pairing.PeerName} 到达）";
                     Fire(pairing, rule.Id, label, rule.Arrive, rule.Id + ":arrive", rule.CooldownSeconds,
                         rule.LeashOnArrive || !string.IsNullOrWhiteSpace(rule.ArriveTell) ? () => PresenceExtras(pairing, rule, arrived: true, label) : null);
                 }
@@ -1270,7 +1270,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 {
                     p.Arrived = false;
                     p.OutOfRangeSince = null;
-                    var label = $"{name} ({pairing.PeerName} left)";
+                    var label = $"{name}（{pairing.PeerName} 离开）";
                     Fire(pairing, rule.Id, label, rule.Depart, rule.Id + ":depart", rule.CooldownSeconds,
                         rule.UnleashOnDepart || !string.IsNullOrWhiteSpace(rule.DepartTell) ? () => PresenceExtras(pairing, rule, arrived: false, label) : null);
                 }
@@ -1293,16 +1293,16 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 s.GraceEndsUnixSeconds = null;
                 continue;
             }
-            var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
+            var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
             if (s.GraceEndsUnixSeconds is not { } graceEnds)
             {
                 s.GraceEndsUnixSeconds = now + terms.GraceSeconds;
-                Notify("Oath", $"\"{name}\": get back within {terms.RangeYalms:0} yalms of {pairing.PeerName} within {OathText.Grace(terms)}.", NotificationType.Warning);
+                Notify("誓约", $"「{name}」：请在 {OathText.Grace(terms)} 内回到 {pairing.PeerName} 身边 {terms.RangeYalms:0} 码以内。", NotificationType.Warning);
             }
             else if (now >= graceEnds)
             {
                 s.GraceEndsUnixSeconds = null;
-                Violate(pairing, id, s, terms, $"strayed from {pairing.PeerName}");
+                Violate(pairing, id, s, terms, $"远离了 {pairing.PeerName}");
             }
         }
     }
@@ -1373,17 +1373,17 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 s.GraceEndsUnixSeconds = null;
                 continue;
             }
-            var name = string.IsNullOrWhiteSpace(terms.Name) ? "oath" : terms.Name;
+            var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
             if (s.GraceEndsUnixSeconds is not { } graceEnds)
             {
                 s.GraceEndsUnixSeconds = now + terms.GraceSeconds;
-                Notify("Oath", $"\"{name}\": {snapshot.DesignName} came off. Put it back on within {OathText.Grace(terms)} (Rulebook > Your oaths).", NotificationType.Warning);
+                Notify("誓约", $"「{name}」：{snapshot.DesignName} 已脱下。请在 {OathText.Grace(terms)} 内穿回（规则手册 > 你的誓约）。", NotificationType.Warning);
                 config.Save();
             }
             else if (now >= graceEnds)
             {
                 s.GraceEndsUnixSeconds = null;
-                Violate(pairing, id, s, terms, $"took off {snapshot.DesignName}");
+                Violate(pairing, id, s, terms, $"脱下了 {snapshot.DesignName}");
             }
         }
     }
@@ -1392,8 +1392,8 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     public string? PutBackOn(PairingState pairing)
     {
         if (pairing.Rulebook.OwnerOutfit is not { } snapshot)
-            return "There's no outfit from your Owner to put back on.";
-        return outfit.Reapply(snapshot.DesignId) ? null : "Glamourer couldn't apply it.";
+            return "没有主人指定的套装可穿回。";
+        return outfit.Reapply(snapshot.DesignId) ? null : "Glamourer 无法应用此设计。";
     }
 
     /// Each part needs the Sub's own permission for it, exactly as if the Owner had sent it; a missing one is logged, not run.
@@ -1402,7 +1402,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         if (arrived && rule.LeashOnArrive)
         {
             if (!config.Permissions.Follow)
-                Log(pairing, RulebookEventKind.ConsequenceSkipped, rule.Id, $"{label}: skipped the leash - Follow permission is off.");
+                Log(pairing, RulebookEventKind.ConsequenceSkipped, rule.Id, $"{label}：跟随权限已关闭，跳过牵引。");
             else if (follow.LeashedPairingId == pairing.Id)
             {
                 // Already on: nothing to tell the Owner, but the rule's duty pause still applies to that leash.
@@ -1411,20 +1411,20 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
             }
             else if (follow.Engage(pairing, Math.Clamp(rule.LeashLengthYalms, LengthOption.MinYalms, LengthOption.MaxYalms), pauseInDuties: rule.LeashPauseInDuties))
             {
-                Log(pairing, RulebookEventKind.ConsequenceRan, rule.Id, $"{label}: leashed to {pairing.PeerName} ({rule.LeashLengthYalms} yalms).");
+                Log(pairing, RulebookEventKind.ConsequenceRan, rule.Id, $"{label}：已由 {pairing.PeerName} 牵引（{rule.LeashLengthYalms} 码）。");
                 messenger.SendNotice(pairing, composer.ComposeLeashOnNotice());
             }
             else
-                Log(pairing, RulebookEventKind.ConsequenceSkipped, rule.Id, $"{label}: the leash couldn't start.");
+                Log(pairing, RulebookEventKind.ConsequenceSkipped, rule.Id, $"{label}：无法开始牵引。");
         }
         if (!arrived && rule.UnleashOnDepart && follow.LeashedPairingId == pairing.Id)
         {
             if (!config.Permissions.Follow)
-                Log(pairing, RulebookEventKind.ConsequenceSkipped, rule.Id, $"{label}: skipped the unleash - Follow permission is off.");
+                Log(pairing, RulebookEventKind.ConsequenceSkipped, rule.Id, $"{label}：跟随权限已关闭，跳过解除牵引。");
             else
             {
                 follow.Release(LeashEnd.Rule);
-                Log(pairing, RulebookEventKind.ConsequenceRan, rule.Id, $"{label}: unleashed.");
+                Log(pairing, RulebookEventKind.ConsequenceRan, rule.Id, $"{label}：已解除牵引。");
             }
         }
         var text = (arrived ? rule.ArriveTell : rule.DepartTell).Trim();
@@ -1432,7 +1432,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         {
             // Shown only on the Owner's client, never as game chat.
             messenger.SendNotice(pairing, composer.ComposePresenceMessage(text));
-            Log(pairing, RulebookEventKind.ConsequenceRan, rule.Id, $"{label}: told {pairing.PeerName} \"{text}\".");
+            Log(pairing, RulebookEventKind.ConsequenceRan, rule.Id, $"{label}：已向 {pairing.PeerName} 发送「{text}」。");
         }
     }
 
@@ -1488,7 +1488,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         var cards = doc.Deck.Where(c => c.Pile == pile && !state.RemovedOnceCards.Contains(c.Id)).ToList();
         if (cards.Count == 0)
         {
-            Log(pairing, RulebookEventKind.DeckEmpty, null, $"Tried to draw a {CardPiles.Word(pile)} card for {reason}, but there are none.");
+            Log(pairing, RulebookEventKind.DeckEmpty, null, $"尝试为 {reason} 抽取{CardPiles.DisplayName(pile)}牌，但牌堆为空。");
             return null;
         }
         var roll = Random.Shared.Next(cards.Sum(c => c.Weight));
@@ -1500,9 +1500,9 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         }
         if (card.Once)
             state.RemovedOnceCards.Add(card.Id);
-        Log(pairing, RulebookEventKind.CardDrawn, card.Id, $"Drew \"{card.Name}\" for {reason}: {ConsequenceText.Describe(card.Consequence)}.");
-        Notify("Card drawn", $"\"{card.Name}\": {ConsequenceText.Describe(card.Consequence)}");
-        Fire(pairing, card.Id, $"Card \"{card.Name}\"", card.Consequence, null, 0);
+        Log(pairing, RulebookEventKind.CardDrawn, card.Id, $"已为 {reason} 抽中「{card.Name}」：{ConsequenceText.Describe(card.Consequence)}。");
+        Notify("已抽牌", $"\"{card.Name}\": {ConsequenceText.Describe(card.Consequence)}");
+        Fire(pairing, card.Id, $"卡牌「{card.Name}」", card.Consequence, null, 0);
         config.SaveNow();
         return card;
     }
@@ -1515,9 +1515,9 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
         var before = state.LedgerScore;
         state.LedgerScore = Math.Clamp(before + delta, RulebookLimits.MinLedger, RulebookLimits.MaxLedger);
         var text = $"{(delta > 0 ? "+" : "")}{delta}" + (reason.Length > 0 ? $": {reason}" : "");
-        Log(pairing, RulebookEventKind.LedgerChanged, null, $"Points {text} (now {state.LedgerScore}).");
+        Log(pairing, RulebookEventKind.LedgerChanged, null, $"积分 {text}（当前 {state.LedgerScore}）。");
         if (notify)
-            Notify("Points", $"{text} (now {state.LedgerScore})");
+            Notify("积分", $"{text}（当前 {state.LedgerScore}）");
         EvaluateThresholds(pairing);
         config.SaveNow();
     }
@@ -1542,16 +1542,16 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
                 }
                 if (!state.ThresholdsMet.Add(t.Id))
                     continue;
-                var name = string.IsNullOrWhiteSpace(t.Name) ? $"Points {(t.Direction == ThresholdDirection.AtOrAbove ? "at or above" : "at or below")} {t.Score}" : t.Name;
-                Log(pairing, RulebookEventKind.ThresholdCrossed, t.Id, $"Milestone \"{name}\" reached at {state.LedgerScore} points.");
-                Fire(pairing, t.Id, $"Milestone \"{name}\"", t.Consequence, t.Id, t.CooldownSeconds);
+                var name = string.IsNullOrWhiteSpace(t.Name) ? $"积分 {(t.Direction == ThresholdDirection.AtOrAbove ? "达到或高于" : "达到或低于")} {t.Score}" : t.Name;
+                Log(pairing, RulebookEventKind.ThresholdCrossed, t.Id, $"达到 {state.LedgerScore} 积分，触发里程碑「{name}」。");
+                Fire(pairing, t.Id, $"里程碑「{name}」", t.Consequence, t.Id, t.CooldownSeconds);
                 if (t.DrawCard)
-                    Draw(pairing, t.Pile, $"milestone \"{name}\"");
+                    Draw(pairing, t.Pile, $"里程碑「{name}」");
                 if (t.ResetTo is { } to)
                 {
                     state.LedgerScore = to;
                     state.ThresholdsMet.Remove(t.Id);
-                    Log(pairing, RulebookEventKind.LedgerChanged, t.Id, $"Points reset to {to}.");
+                    Log(pairing, RulebookEventKind.LedgerChanged, t.Id, $"积分已重置为 {to}。");
                     reset = true;
                     break;
                 }
@@ -1566,22 +1566,22 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
     public LocalTestResult DeckDraw(string rest, PairingState? sourcePairing)
     {
         if (!CardPiles.TryParseDraw(rest, out var pile))
-            return LocalTestResult.Fail("Expected \"deck draw reward\" or \"deck draw punishment\".");
+            return LocalTestResult.Fail("请使用「deck draw reward」或「deck draw punishment」。");
         if (sourcePairing is null || !IsRunning(sourcePairing))
-            return LocalTestResult.Fail("No running rulebook for this pairing.");
-        return Draw(sourcePairing, pile, $"{sourcePairing.PeerName}'s draw") is { } card
-            ? LocalTestResult.Ok($"Drew \"{card.Name}\".")
-            : LocalTestResult.Fail($"No {CardPiles.Word(pile)} cards to draw.");
+            return LocalTestResult.Fail("此配对没有正在运行的规则手册。");
+        return Draw(sourcePairing, pile, $"{sourcePairing.PeerName} 抽牌") is { } card
+            ? LocalTestResult.Ok($"抽中「{card.Name}」。")
+            : LocalTestResult.Fail($"没有可抽取的{CardPiles.DisplayName(pile)}牌。");
     }
 
     public LocalTestResult Ledger(string rest, PairingState? sourcePairing)
     {
         if (!LedgerCommand.TryParse(rest, out var delta, out var reason))
-            return LocalTestResult.Fail("Expected \"ledger +n\" or \"ledger -n\" (n 1-99).");
+            return LocalTestResult.Fail("请使用「ledger +n」或「ledger -n」（n 为 1 至 99）。");
         if (sourcePairing is null || !IsRunning(sourcePairing))
-            return LocalTestResult.Fail("No running rulebook for this pairing.");
+            return LocalTestResult.Fail("此配对没有正在运行的规则手册。");
         ChangeLedger(sourcePairing, delta, reason, notify: true);
-        return LocalTestResult.Ok($"Points now {sourcePairing.Rulebook.LedgerScore}.");
+        return LocalTestResult.Ok($"当前积分为 {sourcePairing.Rulebook.LedgerScore}。");
     }
 
     // ---- Owner side actions ----
@@ -1677,7 +1677,7 @@ public sealed partial class RulebookService : IRulebookCommandSink, IDisposable
 
         async System.Threading.Tasks.Task UploadAsync()
         {
-            string? error = "Sending failed unexpectedly - see /xllog.";
+            string? error = "发送时出现意外错误，详见 /xllog。";
             try
             {
                 error = await mailbox.UploadReportAsync(pairing, report, backgroundToken()).ConfigureAwait(false);

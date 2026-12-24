@@ -7,6 +7,7 @@ using Dalamud.Interface.ImGuiNotification;
 using Oathbound.Plugin.Commands;
 using Oathbound.Plugin.Config;
 using Oathbound.Plugin.Relay;
+using Oathbound.Plugin.Safety;
 
 namespace Oathbound.Plugin.Games;
 
@@ -112,13 +113,13 @@ public sealed class GamesService
     public string? SendInvite(GameKind kind, RollChannel channel, LossRule loss, PromptRating rating, int deathrollStart, GameEnd end, GamePenalty penalty)
     {
         if (Session is not null)
-            return "A game is already running.";
+            return "已有游戏正在进行。";
         if (Invite is not null)
-            return "An invite is already waiting for an answer.";
+            return "已有邀请等待答复。";
         if (config.ActivePairing is not { PeerName: { Length: > 0 } name, PeerWorld: { Length: > 0 } world } pairing)
-            return "Pick a pairing first.";
+            return "请先选择配对。";
         if (channel == RollChannel.Party && !InPartyWith(name, world))
-            return $"You and {name} need to be in a party together to roll in party chat.";
+            return $"你和 {name} 必须在同一小队才能在小队频道掷骰。";
         if (!GameWords.DeathrollStarts.Contains(deathrollStart))
             deathrollStart = GameWords.DefaultDeathrollStart;
         end = end.For(loss);
@@ -168,7 +169,7 @@ public sealed class GamesService
 
     private void Start(GameInvite invite, Seat me)
     {
-        var myName = Plugin.ObjectTable.LocalPlayer?.Name.TextValue ?? "You";
+        var myName = Plugin.ObjectTable.LocalPlayer?.Name.TextValue ?? "你";
         var session = new GameSession
         {
             Id = invite.Id, PairingId = invite.PairingId, PeerName = invite.PeerName, PeerWorld = invite.PeerWorld,
@@ -177,8 +178,8 @@ public sealed class GamesService
         };
         session.Rules = GameRules.Create(invite.Kind, session.NameOf, invite.DeathrollStart);
         Session = session;
-        AddLog(session, $"{GameWords.Name(invite.Kind)} started. Loss: {GameWords.Name(invite.Loss).ToLowerInvariant()}. Ends: {invite.End.Describe().ToLowerInvariant()}. Penalty: {invite.Penalty.Describe().ToLowerInvariant()}. {session.NameOf(Seat.Inviter)} goes first.");
-        OathboundChat.Print($"{GameWords.Name(invite.Kind)} with {invite.PeerName} started.");
+        AddLog(session, $"{GameWords.Name(invite.Kind)} 开始。回合失败：{GameWords.Name(invite.Loss).ToLowerInvariant()}。结束条件：{invite.End.Describe().ToLowerInvariant()}。惩罚：{invite.Penalty.Describe().ToLowerInvariant()}。{session.NameOf(Seat.Inviter)} 先手。");
+        OathboundChat.Print($"与 {invite.PeerName} 的{GameWords.Name(invite.Kind)}游戏已开始。");
     }
 
     // ---- This player's moves
@@ -237,7 +238,7 @@ public sealed class GamesService
         if (command is not { Length: > 0 } || !IsOwnerOfPeer(s) || config.FindPairingById(s.PairingId) is not { IsPaired: true } pairing)
             return;
         messenger.SendCommand(pairing, composer.Compose(command));
-        AddLog(s, $"Also sent {s.NameOf(s.Peer)}: {label ?? "a command"}.");
+        AddLog(s, $"同时向 {s.NameOf(s.Peer)} 发送了 {label ?? "一条命令"}。");
     }
 
     public void SendForfeit(string text, string? command = null, string? commandLabel = null)
@@ -249,7 +250,7 @@ public sealed class GamesService
             return;
         s.ForfeitsToGive--;
         Send(s.PairingId, $"forfeit {s.Id} \"{clean}\"");
-        AddLog(s, $"Forfeit for {s.NameOf(s.Peer)}: {clean}");
+        AddLog(s, $"给 {s.NameOf(s.Peer)} 的惩罚：{clean}");
         SendCommand(s, command, commandLabel);
     }
 
@@ -265,14 +266,14 @@ public sealed class GamesService
 
     public bool IsOwnerOfPeer(GameSession s) => config.FindPairingById(s.PairingId) is { Direction: PairingDirection.OwnerSide };
 
-    public void Quit() => End("quit", "You quit the game.", notifyPeer: true);
+    public void Quit() => End("quit", "你退出了游戏。", notifyPeer: true);
 
     /// Panic always ends the game; the panic revert itself puts the pieces back.
     public void EndForPanic()
     {
         Invite = null;
-        End("panic", "The game ended: panic.", notifyPeer: true);
-        EndPenalty("Panic ended your game penalty.");
+        End("panic", "紧急停止，游戏已结束。", notifyPeer: true);
+        EndPenalty("紧急停止已解除游戏惩罚。");
     }
 
     public void OnLogout()
@@ -281,7 +282,7 @@ public sealed class GamesService
         if (Session is not { } s)
             return;
         Send(s.PairingId, $"quit {s.Id} logout");
-        End("logout", "The game ended: you logged out.", notifyPeer: false);
+        End("logout", "你已下线，游戏结束。", notifyPeer: false);
     }
 
     public void OnLogin()
@@ -320,7 +321,7 @@ public sealed class GamesService
                     break;
                 case "decline" when Invite is { Outgoing: true } mine && mine.Id == id && mine.PairingId == pairing.Id:
                     Invite = null;
-                    OathboundChat.Print($"{name} declined the game.");
+                    OathboundChat.Print($"{name} 拒绝了游戏邀请。");
                     break;
                 case "withdraw" when Invite is { Outgoing: false } theirs && theirs.Id == id && theirs.PairingId == pairing.Id:
                     Invite = null;
@@ -372,11 +373,11 @@ public sealed class GamesService
         };
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Game invite",
-            Content = $"{name} invites you to {GameWords.Name(kind)} ({GameWords.Name(loss).ToLowerInvariant()}{(Invite.Penalty.IsOff ? "" : ", " + Invite.Penalty.Describe().ToLowerInvariant())}). Answer in Games.",
+            Title = "游戏邀请",
+            Content = $"{name} 邀请你玩{GameWords.Name(kind)}（{GameWords.Name(loss).ToLowerInvariant()}{(Invite.Penalty.IsOff ? "" : ", " + Invite.Penalty.Describe().ToLowerInvariant())}）。请在游戏模块回复。",
             Type = NotificationType.Info,
         });
-        OathboundChat.Print($"{name} invites you to {GameWords.Name(kind)}. Open Games to accept or decline.");
+        OathboundChat.Print($"{name} 邀请你玩{GameWords.Name(kind)}。请打开游戏模块接受或拒绝。");
     }
 
     private void OnSessionTell(GameSession s, string verb, string args)
@@ -392,31 +393,31 @@ public sealed class GamesService
                 ApplyPeer(s, s.Rules.Call(s.Peer, word.Equals("higher", StringComparison.OrdinalIgnoreCase)), "a call");
                 break;
             case "stand":
-                ApplyPeer(s, s.Rules.Stand(s.Peer), "a stand");
+                ApplyPeer(s, s.Rules.Stand(s.Peer), "停牌");
                 break;
             case "pick":
                 ApplyPeer(s, s.Rules.Pick(s.Peer, word.Equals("dare", StringComparison.OrdinalIgnoreCase)), "a pick");
                 break;
             case "prompt" when Quoted(args) is { } prompt:
-                ApplyPeer(s, s.Rules.Prompt(s.Peer, prompt), "a prompt");
+                ApplyPeer(s, s.Rules.Prompt(s.Peer, prompt), "题目");
                 if (s.Rules is TruthOrDareRules { PromptText: not null } tod && tod.Answerer == s.Me)
-                    OathboundChat.Print($"{s.PeerName}'s {(tod.Dare ? "dare" : "truth")} for you: {prompt}");
+                    OathboundChat.Print($"{s.PeerName} 给你的{(tod.Dare ? "大冒险" : "真心话")}：{prompt}");
                 break;
             case "done":
             case "refuse":
-                ApplyPeer(s, s.Rules.Answer(s.Peer, verb == "done"), "an answer");
+                ApplyPeer(s, s.Rules.Answer(s.Peer, verb == "done"), "答复");
                 break;
             case "forfeit" when Quoted(args) is { } forfeit:
                 s.ForfeitsOwed = Math.Max(0, s.ForfeitsOwed - 1);
-                AddLog(s, $"Forfeit for {s.NameOf(s.Me)}: {forfeit}");
-                OathboundChat.Print($"Your forfeit from {s.PeerName}: {forfeit}");
-                Plugin.NotificationManager.AddNotification(new Notification { Title = "Forfeit", Content = forfeit, Type = NotificationType.Warning });
+                AddLog(s, $"给 {s.NameOf(s.Me)} 的惩罚：{forfeit}");
+                OathboundChat.Print($"{s.PeerName} 给你的惩罚：{forfeit}");
+                Plugin.NotificationManager.AddNotification(new Notification { Title = "惩罚", Content = forfeit, Type = NotificationType.Warning });
                 break;
             case "stripped":
                 OnPeerStripped(s, word);
                 break;
             case "quit":
-                End(word, $"{s.PeerName} ended the game ({ReasonText(word)}).", notifyPeer: false);
+                End(word, $"{s.PeerName} 结束了游戏（{ReasonText(word)}）。", notifyPeer: false);
                 break;
         }
     }
@@ -437,12 +438,12 @@ public sealed class GamesService
         var who = s.NameOf(seat);
         if (s.Rules.ExpectedMax(seat) is not { } expected)
         {
-            AddLog(s, $"{who}'s roll of {roll.Value} didn't count: {s.Rules.WhyNoRoll(seat)}.");
+            AddLog(s, $"{who} 掷出的 {roll.Value} 点未计入：{s.Rules.WhyNoRoll(seat)}。");
             return;
         }
         if (roll.Max != expected)
         {
-            AddLog(s, $"{who}'s roll of {roll.Value} didn't count: it needed a maximum of {expected}.");
+            AddLog(s, $"{who} 掷出的 {roll.Value} 点未计入，掷骰上限应为 {expected}。");
             return;
         }
 
@@ -453,7 +454,7 @@ public sealed class GamesService
     {
         if (!outcome.Accepted)
         {
-            MarkOutOfStep(s, $"{s.PeerName} sent {what}, but {outcome.Note}");
+            MarkOutOfStep(s, $"{s.PeerName} 发送了 {what}，但{outcome.Note}");
             return;
         }
         Apply(s, outcome);
@@ -472,7 +473,7 @@ public sealed class GamesService
     {
         s.Losses[(int)loser]++;
         s.LastLoser = loser;
-        AddLog(s, $"{s.NameOf(loser)} lost the round.");
+        AddLog(s, $"{s.NameOf(loser)} 输掉了本轮。");
         if (s.End.Kind == GameEndKind.Rounds && s.Losses[(int)loser] >= s.End.Rounds)
             GameOver(s, loser);
         if (loser == s.Peer)
@@ -482,19 +483,19 @@ public sealed class GamesService
             return;
         }
 
-        OathboundChat.Print($"You lost a round of {GameWords.Name(s.Kind)}.");
+        OathboundChat.Print($"你在{GameWords.Name(s.Kind)}中输了一轮。");
         if (s.Loss != LossRule.Forfeit)
         {
             var slot = strip.StripNext(s.Id, out var skipped);
-            Send(s.PairingId, $"stripped {s.Id} {(slot is { } taken ? StripService.SlotName(taken).Replace(' ', '-') : "none")}");
+            Send(s.PairingId, $"stripped {s.Id} {(slot is { } taken ? GearSlots.GameSlotName(taken).Replace(' ', '-') : "none")}");
             if (slot is { } piece)
             {
                 s.Stripped[(int)s.Me].Add(StripService.SlotName(piece));
-                AddLog(s, $"Your {StripService.SlotName(piece)} came off.");
+                AddLog(s, $"已脱下你的{StripService.SlotName(piece)}装备。");
             }
             else
             {
-                AddLog(s, skipped.Length > 0 ? $"Nothing could come off ({skipped}) - a forfeit instead." : "Nothing left to take off - a forfeit instead.");
+                AddLog(s, skipped.Length > 0 ? $"无法脱下装备（{skipped}），改为接受惩罚。" : "已无装备可脱，改为接受惩罚。");
                 if (s.Loss == LossRule.Strip)
                     s.ForfeitsOwed++;
                 if (s.End.Kind == GameEndKind.OutOfClothes)
@@ -512,7 +513,7 @@ public sealed class GamesService
     {
         if (word.Equals("none", StringComparison.OrdinalIgnoreCase))
         {
-            AddLog(s, $"{s.NameOf(s.Peer)} has nothing left to take off.");
+            AddLog(s, $"{s.NameOf(s.Peer)} 已无装备可脱。");
             if (s.Loss == LossRule.Strip)
                 s.ForfeitsToGive++;
             if (s.End.Kind == GameEndKind.OutOfClothes)
@@ -520,8 +521,16 @@ public sealed class GamesService
             return;
         }
         var piece = word.Replace('-', ' ');
+        foreach (var slot in GearSlots.Strippable)
+        {
+            if (GearSlots.GameSlotName(slot) == piece)
+            {
+                piece = GearSlots.SlotName(slot);
+                break;
+            }
+        }
         s.Stripped[(int)s.Peer].Add(piece);
-        AddLog(s, $"{s.NameOf(s.Peer)}'s {piece} came off.");
+        AddLog(s, $"{s.NameOf(s.Peer)} 脱下了{piece}装备。");
     }
 
     /// Lost, and lost by running out of clothes. Static because GameOver is.
@@ -533,17 +542,17 @@ public sealed class GamesService
             return;
         s.GameLoser = loser;
         GameEnded?.Invoke(loser == s.Me, loser == s.Me && s.End.Kind == GameEndKind.OutOfClothes);
-        var who = loser == s.Me ? "You" : s.PeerName;
-        AddLog(s, $"Game over: {s.NameOf(loser)} lost the game.");
+        var who = loser == s.Me ? "你" : s.PeerName;
+        AddLog(s, $"游戏结束，{s.NameOf(loser)} 输了。");
         if (!s.Penalty.IsOff)
-            AddLog(s, $"{s.NameOf(loser)} is locked naked for {s.Penalty.DescribeLength()}, until {DateTime.Now + s.Penalty.Length:HH:mm}.");
+            AddLog(s, $"{s.NameOf(loser)} 被锁定为裸装 {s.Penalty.DescribeLength()}，直到 {DateTime.Now + s.Penalty.Length:HH:mm}。");
         OathboundChat.Print(s.Penalty.IsOff
-            ? $"{GameWords.Name(s.Kind)} is over: {who} lost the game. End it in Games to get everything back."
-            : $"{GameWords.Name(s.Kind)} is over: {who} lost the game, locked naked for {s.Penalty.DescribeLength()}.");
+            ? $"{GameWords.Name(s.Kind)} 已结束，{who} 输了。请在游戏模块结束本局以还原装备。"
+            : $"{GameWords.Name(s.Kind)} 已结束，{who} 输了，锁定裸装 {s.Penalty.DescribeLength()}。");
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Game over",
-            Content = $"{who} lost the game of {GameWords.Name(s.Kind)}.",
+            Title = "游戏结束",
+            Content = $"{who} 输掉了{GameWords.Name(s.Kind)}。",
             Type = NotificationType.Info,
         });
     }
@@ -569,7 +578,7 @@ public sealed class GamesService
         var locked = strip.LockNaked(s.Id);
         s.Stripped[(int)s.Me].Clear();
         s.Stripped[(int)s.Me].AddRange(locked.Select(StripService.SlotName));
-        OathboundChat.Print($"You lost the game: you're locked naked until {record.EndsAtUtc.ToLocalTime():HH:mm}. Panic ends it early.");
+        OathboundChat.Print($"你输了，裸装状态将锁定至 {record.EndsAtUtc.ToLocalTime():HH:mm}。紧急停止可提前结束。");
         Plugin.Log.Information($"Game {s.Id} penalty started: {locked.Count} slot(s) held until {record.EndsAtUtc:O}.");
     }
 
@@ -579,9 +588,9 @@ public sealed class GamesService
         if (config.Games.Penalty is not { } record)
             return;
         if (config.FindPairingById(record.PairingId) is not { IsPaired: true })
-            EndPenalty("Your game penalty ended: the pairing ended.");
+            EndPenalty("配对已结束，游戏惩罚已解除。");
         else if (now >= record.EndsAtUtc && Plugin.ObjectTable.LocalPlayer is not null && strip.IsAvailable)
-            EndPenalty("Your game penalty is over.");
+            EndPenalty("游戏惩罚已结束。");
     }
 
     private void EndPenalty(string? message)
@@ -599,7 +608,7 @@ public sealed class GamesService
     private void MarkOutOfStep(GameSession s, string why)
     {
         s.OutOfStep = true;
-        AddLog(s, $"Out of step: {why}. Quit to end the game and get everything back.");
+        AddLog(s, $"不同步：{why}。退出游戏即可还原装备。");
     }
 
     // ---- Every frame
@@ -613,7 +622,7 @@ public sealed class GamesService
         {
             Invite = null;
             if (now >= invite.ExpiresAtUtc)
-                OathboundChat.Print(invite.Outgoing ? $"{invite.PeerName} didn't answer your game invite." : $"The game invite from {invite.PeerName} expired.");
+                OathboundChat.Print(invite.Outgoing ? $"{invite.PeerName} 没有回应你的游戏邀请。" : $"来自 {invite.PeerName} 的游戏邀请已过期。");
         }
 
         CheckPenalty(now);
@@ -622,12 +631,12 @@ public sealed class GamesService
             return;
         if (config.FindPairingById(s.PairingId) is not { IsPaired: true })
         {
-            End("unpair", "The game ended: the pairing ended.", notifyPeer: false);
+            End("unpair", "配对结束，游戏已结束。", notifyPeer: false);
             return;
         }
         if (now - s.LastActivityUtc >= IdleLimit)
         {
-            End("idle", "The game ended after 15 minutes without a move.", notifyPeer: true);
+            End("idle", "连续 15 分钟没有操作，游戏已结束。", notifyPeer: true);
             return;
         }
     }
@@ -647,11 +656,11 @@ public sealed class GamesService
 
     private static string ReasonText(string reason) => reason switch
     {
-        "quit" => "they quit",
-        "idle" => "no move for 15 minutes",
+        "quit" => "对方退出",
+        "idle" => "15 分钟无操作",
         "panic" => "panic",
-        "logout" => "they logged out",
-        "unpair" => "the pairing ended",
+        "logout" => "对方下线",
+        "unpair" => "配对结束",
         _ => reason,
     };
 
@@ -671,18 +680,18 @@ public sealed class GamesService
             return;
         var why = result.Delivery switch
         {
-            PeerDelivery.Offline or PeerDelivery.Held => $"{invite.PeerName} is offline.",
-            PeerDelivery.NeedsUpdate => $"{invite.PeerName} needs to update Oathbound first.",
-            PeerDelivery.RelayUnreachable => "Couldn't reach the Oathbound relay.",
-            PeerDelivery.OverLimit or PeerDelivery.OverBudget => "The Oathbound relay is busy - try again in a bit.",
+            PeerDelivery.Offline or PeerDelivery.Held => $"{invite.PeerName} 已离线。",
+            PeerDelivery.NeedsUpdate => $"{invite.PeerName} 需要先更新 Oathbound。",
+            PeerDelivery.RelayUnreachable => "无法连接 Oathbound 中继服务器。",
+            PeerDelivery.OverLimit or PeerDelivery.OverBudget => "Oathbound 中继服务器繁忙，请稍后重试。",
             PeerDelivery.Delivered => null,
-            _ => "The invite couldn't be sent.",
+            _ => "无法发送邀请。",
         };
         if (why is null)
             return;
         Invite = null;
         InviteFailure = why;
-        OathboundChat.Print($"Your game invite wasn't sent: {why}");
+        OathboundChat.Print($"游戏邀请发送失败：{why}");
     }
 
     private void DrainOutbox(DateTime now)

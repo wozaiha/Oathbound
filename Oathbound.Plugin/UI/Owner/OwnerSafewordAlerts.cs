@@ -37,10 +37,10 @@ public sealed class OwnerSafewordAlerts
         config.Save();
         estimates.Clear(pairing.Id);
 
-        var text = $"{pairing.PeerName ?? "Your Sub"} used their safeword {TimeText.Ago(at)}.";
+        var text = $"{pairing.PeerName ?? "你的服从者"} 使用了安全词 {TimeText.Ago(at)}。";
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Safeword used",
+            Title = "已使用安全词",
             Content = text,
             Type = NotificationType.Error,
             InitialDuration = TimeSpan.FromSeconds(30),

@@ -99,8 +99,8 @@ public sealed class TeleportCommand
         if (IsInProgress)
         {
             if (origin != JourneyOrigin.Leash || sourcePairingId != source.Id)
-                return (false, "Refused: a Teleport is already in progress.", TeleportRefusal.Busy);
-            StopCore("replaced by a newer leash travel", LeashJourneyOutcome.Cancelled, TeleportRefusal.Other, notifyLeash: false);
+                return (false, "已拒绝，正在传送。", TeleportRefusal.Busy);
+            StopCore("已被新的牵引移动替代", LeashJourneyOutcome.Cancelled, TeleportRefusal.Other, notifyLeash: false);
         }
 
         return Apply(destination, source, JourneyOrigin.Leash);
@@ -121,30 +121,30 @@ public sealed class TeleportCommand
     public (bool Success, string? Reason, TeleportRefusal Code) Apply(TeleportTarget destination, PairingState? source, JourneyOrigin journeyOrigin)
     {
         if (IsCaged())
-            return Refuse(TeleportRefusal.Caged, "Refused: you're caged.");
+            return Refuse(TeleportRefusal.Caged, "已拒绝，你正在笼中。");
         if (!config.Permissions.Teleport)
-            return Refuse(TeleportRefusal.Permission, "Teleport permission is not enabled.");
+            return Refuse(TeleportRefusal.Permission, "未启用传送权限。");
         if (!config.TosAcknowledged)
-            return Refuse(TeleportRefusal.Permission, "The automation-risk acknowledgement has not been given.");
+            return Refuse(TeleportRefusal.Permission, "尚未确认自动化风险。");
         if (Plugin.Condition[ConditionFlag.BoundByDuty] || Plugin.Condition[ConditionFlag.BoundByDuty56] || Plugin.Condition[ConditionFlag.BoundByDuty95])
-            return Refuse(TeleportRefusal.Busy, "Refused: currently bound by a duty.");
+            return Refuse(TeleportRefusal.Busy, "已拒绝，当前处于副本中。");
         if (Plugin.Condition[ConditionFlag.InCombat])
-            return Refuse(TeleportRefusal.Busy, "Refused: currently in combat.");
+            return Refuse(TeleportRefusal.Busy, "已拒绝，当前处于战斗中。");
         if (IsInProgress)
-            return Refuse(TeleportRefusal.Busy, "Refused: a Teleport is already in progress.");
+            return Refuse(TeleportRefusal.Busy, "已拒绝，正在传送。");
         if (!lifestream.IsAvailable)
-            return Refuse(TeleportRefusal.Setup, "Lifestream is not installed or not responding.");
+            return Refuse(TeleportRefusal.Setup, "Lifestream 未安装或无响应。");
         if (!vnavmesh.IsAvailable)
-            return Refuse(TeleportRefusal.Setup, "vnavmesh is not installed or not responding.");
+            return Refuse(TeleportRefusal.Setup, "vnavmesh 未安装或无响应。");
         if (!movementLock.IsImmobilizeAvailable)
-            return Refuse(TeleportRefusal.Setup, "Refused: the movement lock can't be enforced on this game version.");
+            return Refuse(TeleportRefusal.Setup, "已拒绝，当前游戏版本无法锁定移动。");
         if (TeleportDestinations.IsHousingInterior(destination.Territory))
-            return Refuse(TeleportRefusal.Interior, "Refused: housing interiors are not supported.");
+            return Refuse(TeleportRefusal.Interior, "已拒绝，不支持住宅室内。");
 
         var player = Plugin.ObjectTable.LocalPlayer;
         var currentWorld = player?.CurrentWorld.Value.Name.ExtractText();
         if (player is null || currentWorld is null)
-            return Refuse(TeleportRefusal.Busy, "Refused: your character can't be read right now.");
+            return Refuse(TeleportRefusal.Busy, "已拒绝，暂时无法读取角色信息。");
 
         var sameWorld = string.Equals(currentWorld, destination.World, StringComparison.OrdinalIgnoreCase);
         var sameTerritory = sameWorld && Plugin.ClientState.TerritoryType == destination.Territory;
@@ -161,9 +161,9 @@ public sealed class TeleportCommand
             {
                 districtName = TeleportDestinations.FindDistrictName(lifestream, destination.Territory);
                 if (districtName is null)
-                    return Refuse(TeleportRefusal.Setup, "Refused: Lifestream doesn't recognize your Owner's residential district.");
+                    return Refuse(TeleportRefusal.Setup, "已拒绝，Lifestream 无法识别主人所在的住宅区。");
                 if (TeleportDestinations.FindNearestPlot(lifestream, destination.Territory, destination.Subdivision, destination.Position) is not { } plot)
-                    return Refuse(TeleportRefusal.Setup, "Refused: Lifestream has no plot data for your Owner's ward.");
+                    return Refuse(TeleportRefusal.Setup, "已拒绝，Lifestream 缺少主人所在小区的地块数据。");
                 housingPlot = plot;
             }
         }
@@ -175,7 +175,7 @@ public sealed class TeleportCommand
             var ownDistance = Vector2.Distance(new Vector2(player.Position.X, player.Position.Z), new Vector2(destination.Position.X, destination.Position.Z));
             skipTravel = sameTerritory && sameInstance && (aetheryte is null || ownDistance < aetheryte.Value.Distance);
             if (!skipTravel && aetheryte is null)
-                return Refuse(TeleportRefusal.NoAetheryte, "Refused: you have no attuned aetheryte in your Owner's zone.");
+                return Refuse(TeleportRefusal.NoAetheryte, "已拒绝，你在主人所在区域没有激活的以太之光。");
             aetheryteId = aetheryte?.AetheryteId ?? 0;
         }
 
@@ -196,7 +196,7 @@ public sealed class TeleportCommand
             BeginTravelInWorld();
 
         if (!IsInProgress)
-            return (false, lastFailure ?? "Teleport failed to start.", lastFailureCode);
+            return (false, lastFailure ?? "无法开始传送。", lastFailureCode);
 
         origin = journeyOrigin;
         if (source is not null)
@@ -216,7 +216,7 @@ public sealed class TeleportCommand
 
         if (IsLifestreamTravelStage(stage) && HasTravelStalled())
         {
-            Fail(TeleportRefusal.Travel, $"Travel stalled while {StageLabel(stage)}.");
+            Fail(TeleportRefusal.Travel, $"{StageLabel(stage)}时移动停滞。");
             return;
         }
 
@@ -224,18 +224,18 @@ public sealed class TeleportCommand
         {
             case TeleportStage.ChangingWorld:
                 if (WaitForTravel() is not { } worldDone) return;
-                if (!worldDone) { Fail(TeleportRefusal.Travel, "Lifestream didn't start the world change."); return; }
+                if (!worldDone) { Fail(TeleportRefusal.Travel, "Lifestream 未能开始跨服。"); return; }
                 var world = Plugin.ObjectTable.LocalPlayer?.CurrentWorld.Value.Name.ExtractText();
-                if (!string.Equals(world, target.World, StringComparison.OrdinalIgnoreCase)) { Fail(TeleportRefusal.Travel, $"World change didn't reach \"{target.World}\"."); return; }
+                if (!string.Equals(world, target.World, StringComparison.OrdinalIgnoreCase)) { Fail(TeleportRefusal.Travel, $"跨服未能到达 \"{target.World}\"."); return; }
                 BeginTravelInWorld();
                 return;
 
             case TeleportStage.TravelingToWard:
                 if (WaitForTravel() is not { } wardDone) return;
-                if (!wardDone) { Fail(TeleportRefusal.Travel, "Lifestream didn't start traveling to your Owner's ward."); return; }
+                if (!wardDone) { Fail(TeleportRefusal.Travel, "Lifestream 未能开始前往主人所在的小区。"); return; }
                 if (Plugin.ClientState.TerritoryType != target.Territory || TeleportDestinations.CurrentWard() != (target.Ward, target.Subdivision))
                 {
-                    Fail(TeleportRefusal.Travel, $"Ward travel didn't reach ward {target.Ward}{(target.Subdivision ? " (subdivision)" : "")}.");
+                    Fail(TeleportRefusal.Travel, $"未能到达第 {target.Ward} 区{(target.Subdivision ? "（扩建区）" : "")}。");
                     return;
                 }
                 BeginNav();
@@ -244,13 +244,13 @@ public sealed class TeleportCommand
             case TeleportStage.Teleporting:
                 if (WaitForTravel() is not { } teleportDone) return;
                 movementLock.ReleaseImmobilize(LockOwner);
-                if (!teleportDone) { Fail(TeleportRefusal.Travel, "The teleport didn't start."); return; }
-                if (Plugin.ClientState.TerritoryType != target.Territory) { Fail(TeleportRefusal.Travel, "The teleport didn't arrive in your Owner's zone."); return; }
+                if (!teleportDone) { Fail(TeleportRefusal.Travel, "未能开始传送。"); return; }
+                if (Plugin.ClientState.TerritoryType != target.Territory) { Fail(TeleportRefusal.Travel, "未能传送至主人所在区域。"); return; }
                 if (estateTravel)
                 {
                     if (TeleportDestinations.CurrentWard() != (target.Ward, target.Subdivision))
                     {
-                        Fail(TeleportRefusal.Travel, $"The estate teleport didn't reach ward {target.Ward}{(target.Subdivision ? " (subdivision)" : "")}.");
+                        Fail(TeleportRefusal.Travel, $"住宅传送未能到达第 {target.Ward} 区{(target.Subdivision ? "（扩建区）" : "")}。");
                         return;
                     }
                     BeginNav();
@@ -316,7 +316,7 @@ public sealed class TeleportCommand
         if (!IsInProgress || sourcePairingId is not { } id)
             return;
         if (config.FindPairingById(id) is not { IsPaired: true })
-            Stop("the pairing that sent it ended");
+            Stop("发送此命令的配对已结束");
     }
 
     /// Before navigation began: lock released, Sub told why.
@@ -327,7 +327,7 @@ public sealed class TeleportCommand
         StopCore(reason, LeashJourneyOutcome.Failed, code, notifyLeash: true);
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Teleport stopped",
+            Title = "传送已停止",
             Content = reason,
             Type = NotificationType.Warning,
         });
@@ -373,9 +373,9 @@ public sealed class TeleportCommand
 
     private static string StageLabel(TeleportStage s) => s switch
     {
-        TeleportStage.ChangingWorld => "changing world",
-        TeleportStage.TravelingToWard => "traveling to ward",
-        TeleportStage.ChangingInstance => "changing instance",
+        TeleportStage.ChangingWorld => "跨服",
+        TeleportStage.TravelingToWard => "前往住宅区",
+        TeleportStage.ChangingInstance => "切换分区",
         _ => s.ToString(),
     };
 
@@ -383,7 +383,7 @@ public sealed class TeleportCommand
     {
         EnterStage(TeleportStage.ChangingWorld);
         if (!lifestream.TryChangeWorld(target!.World))
-            Fail(TeleportRefusal.Travel, $"Failed to change world to \"{target.World}\".");
+            Fail(TeleportRefusal.Travel, $"无法切换到服务器「{target.World}」。");
     }
 
     private void BeginTravelInWorld()
@@ -399,7 +399,7 @@ public sealed class TeleportCommand
             if (!lifestream.TryTeleport(estate.AetheryteId, estate.SubIndex))
             {
                 movementLock.ReleaseImmobilize(LockOwner);
-                Fail(TeleportRefusal.Travel, "Lifestream failed to teleport to your estate in your Owner's ward.");
+                Fail(TeleportRefusal.Travel, "Lifestream 未能传送到你在主人所在小区的住宅。");
             }
             return;
         }
@@ -409,11 +409,11 @@ public sealed class TeleportCommand
             EnterStage(TeleportStage.TravelingToWard);
             if (lifestream.TryBuildAddressBookEntry(target.World, districtName!, target.Ward, housingPlot) is not { } entry)
             {
-                Fail(TeleportRefusal.Travel, "Lifestream couldn't build an address for your Owner's ward.");
+                Fail(TeleportRefusal.Travel, "Lifestream 无法生成主人所在小区的地址。");
                 return;
             }
             if (!lifestream.TryGoToHousingAddress(entry))
-                Fail(TeleportRefusal.Travel, "Lifestream failed to start traveling to your Owner's ward.");
+                Fail(TeleportRefusal.Travel, "Lifestream 无法开始前往主人所在的小区。");
             return;
         }
 
@@ -423,7 +423,7 @@ public sealed class TeleportCommand
         if (!lifestream.TryTeleport(aetheryteId, 0))
         {
             movementLock.ReleaseImmobilize(LockOwner);
-            Fail(TeleportRefusal.Travel, "Lifestream failed to teleport to the chosen aetheryte.");
+            Fail(TeleportRefusal.Travel, "Lifestream 未能传送到所选以太之光。");
         }
     }
 
@@ -471,7 +471,7 @@ public sealed class TeleportCommand
             case NavStatus.Stuck: stage = TeleportStage.Stuck; break;
             case NavStatus.Landing: stage = TeleportStage.Arriving; break;
             case NavStatus.Arrived: Finish(); break;
-            default: Fail(TeleportRefusal.NoPath, "No path to your Owner could be found."); break;
+            default: Fail(TeleportRefusal.NoPath, "找不到通往主人所在位置的路径。"); break;
         }
     }
 

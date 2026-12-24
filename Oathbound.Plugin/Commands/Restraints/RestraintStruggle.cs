@@ -26,7 +26,7 @@ public static class RestraintStruggle
     private const string RulesToken = "rules:";
     public const int MaxPenaltyMinutes = 30;
 
-    public static readonly string[] LevelNames = ["No struggling", "Easy", "Medium", "Hard"];
+    public static readonly string[] LevelNames = ["禁止挣扎", "简单", "中等", "困难"];
 
     public static double Chance(StruggleLevel level) => level switch
     {
@@ -43,9 +43,9 @@ public static class RestraintStruggle
         _ => TimeSpan.FromMinutes(10),
     };
 
-    public static string Describe(StruggleSetting s) => !s.Allowed ? "can't be struggled"
-        : $"{LevelNames[(int)s.Level]} struggle ({Chance(s.Level):P0}, every {RestraintLock.Format(Wait(s.Level))})"
-          + (s.PenaltyMinutes > 0 ? $", +{s.PenaltyMinutes}m per failed try" : "");
+    public static string Describe(StruggleSetting s) => !s.Allowed ? "无法挣脱"
+        : $"挣扎难度：{LevelNames[(int)s.Level]}（{Chance(s.Level):P0}，每 {RestraintLock.Format(Wait(s.Level))} 一次）"
+          + (s.PenaltyMinutes > 0 ? $"，每次失败增加 {s.PenaltyMinutes} 分钟" : "");
 
     public static IEnumerable<string> Tokens(StruggleSetting s)
     {

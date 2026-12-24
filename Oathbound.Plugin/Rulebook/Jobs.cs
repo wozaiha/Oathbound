@@ -44,11 +44,11 @@ public static class Jobs
 
     public static string RoleName(JobRole role) => role switch
     {
-        JobRole.Tank => "tank",
-        JobRole.Healer => "healer",
-        JobRole.Melee => "melee",
-        JobRole.Ranged => "physical ranged",
-        _ => "caster",
+        JobRole.Tank => "防护",
+        JobRole.Healer => "治疗",
+        JobRole.Melee => "近战",
+        JobRole.Ranged => "远程物理",
+        _ => "远程魔法",
     };
 
     /// A base class is allowed when a job it becomes is (Conjurer for White Mage).
@@ -63,7 +63,7 @@ public static class Jobs
     public static string Name(uint id) =>
         Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>().GetRowOrDefault(id)?.Abbreviation.ExtractText() is { Length: > 0 } abbr
             ? abbr
-            : $"job {id}";
+            : $"职业 {id}";
 
     /// Whole roles by name, the rest by abbreviation: "healers, DRK".
     public static string Describe(IReadOnlyCollection<uint> ids)
@@ -75,11 +75,11 @@ public static class Jobs
             var members = OfRole(role).ToList();
             if (members.Count > 0 && members.All(rest.Contains))
             {
-                parts.Add(RoleName(role) + "s");
+                parts.Add(RoleName(role));
                 rest.ExceptWith(members);
             }
         }
         parts.AddRange(rest.Select(Name).OrderBy(n => n));
-        return parts.Count == 0 ? "(no jobs)" : string.Join(", ", parts);
+        return parts.Count == 0 ? "（无职业）" : string.Join(", ", parts);
     }
 }

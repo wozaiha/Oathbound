@@ -219,7 +219,7 @@ public sealed class MoodlesCommand
             activeBeforeLoad.Add(moodle.Id);
             DropLock(moodle.Id);
         }
-        return LocalTestResult.Ok($"Custom moodle \"{MoodlesTextFormat.StripMarkup(moodle.Title)}\" applied.");
+        return LocalTestResult.Ok($"已应用自定义状态「{MoodlesTextFormat.StripMarkup(moodle.Title)}」。");
     }
 
     public bool RemoveCustom(Guid id)

@@ -11,7 +11,7 @@ namespace Oathbound.Plugin.UI;
 
 public sealed partial class ModuleWindow
 {
-    private static readonly string[] LadderFailedStruggleNames = ["Off", "Every failed struggle", "Every 2", "Every 3", "Every 4", "Every 5", "Every 6", "Every 7", "Every 8", "Every 9"];
+    private static readonly string[] LadderFailedStruggleNames = ["关闭", "每次挣扎失败", "每 2 次", "每 3 次", "每 4 次", "每 5 次", "每 6 次", "每 7 次", "每 8 次", "每 9 次"];
 
     /// A saved restraint as a stage puts it on: the ladder is its lock, so any timer or key comes off.
     private static string StageCommand(string command)
@@ -25,13 +25,13 @@ public sealed partial class ModuleWindow
         var config = plugin.Configuration;
         var ladder = draft.Ladder;
         var count = ladder?.Stages.Count ?? 0;
-        using var section = Section.Begin("rbLadder", $"Ladder ({count}/{RulebookLimits.MaxLadderStages} stages)");
-        IconGlyph.WrappedDisabled("Restraints that tighten and loosen a stage at a time. Each stage is one restraint, locked until the ladder moves. Once there's a stage, every outcome can Tighten or Loosen it.");
+        using var section = Section.Begin("rbLadder", $"阶梯（{count}/{RulebookLimits.MaxLadderStages} 级）");
+        IconGlyph.WrappedDisabled("束缚可逐级收紧或放宽。每级对应一种束缚，锁定至阶梯变化。设置至少一级后，任何规则结果都能收紧或放宽阶梯。");
         if (count > 0)
             Status.Line(StatusKind.Caution, NewSubNote);
 
         var changed = false;
-        var restraintChoices = SavedConsequenceChoices().Where(c => c.Kind == "Restraints")
+        var restraintChoices = SavedConsequenceChoices().Where(c => c.Kind == "束缚")
             .Select(c => (c.Display, Command: StageCommand(OwnerMoodleOverride.ForSend(config, c.Cmd))))
             .Where(c => ConsequenceValidator.CheckStageCommand(c.Command) is null)
             .ToList();
@@ -40,15 +40,15 @@ public sealed partial class ModuleWindow
         {
             var stage = ladder.Stages[i];
             ImGui.PushID(stage.Id);
-            Section.SubHeading($"Stage {i + 1}");
+            Section.SubHeading($"第 {i + 1} 级");
             if (DrawName(stage.Name, out var name)) { stage.Name = name; changed = true; }
 
             ItemWidth(260);
-            var preview = stage.Command.Length == 0 ? "Pick a restraint" : RuleText.Cap(ConsequenceText.Describe(stage.Command));
+            var preview = stage.Command.Length == 0 ? "选择束缚" : RuleText.Cap(ConsequenceText.Describe(stage.Command));
             if (ImGui.BeginCombo("##stageRestraint", preview))
             {
                 if (restraintChoices.Count == 0)
-                    ImGui.TextDisabled("No saved restraints yet. Save some in the Restraints module.");
+                    ImGui.TextDisabled("请先在束缚模块保存束缚。");
                 foreach (var (display, command) in restraintChoices)
                     if (ImGui.Selectable($"{display}##{command}", command == stage.Command))
                     {
@@ -65,16 +65,16 @@ public sealed partial class ModuleWindow
                 stage.Struggle = (StruggleLevel)struggle;
                 changed = true;
             }
-            IconGlyph.HelpMarker("Double or nothing: escaping loosens the ladder a stage, failing tightens it a stage.");
+            IconGlyph.HelpMarker("孤注一掷：挣脱则放宽一级，失败则收紧一级。");
 
             if (stage.Command.Length > 0 && ConsequenceValidator.CheckStageCommand(stage.Command) is { } problem)
                 Status.Line(StatusKind.Caution, RuleText.Cap(problem));
             else if (stage.Struggle != StruggleLevel.None && stage.Command.Length > 0 && !RestraintStruggle.Accepts(stage.Command))
-                Status.Line(StatusKind.Caution, "This restraint can't carry a struggle setting, so it can't be struggled.");
+                Status.Line(StatusKind.Caution, "该束缚不支持挣扎设置，无法挣脱。");
 
             using (ImRaii.Disabled(i == 0))
             {
-                if (ImGui.Button("Up"))
+                if (ImGui.Button("上移"))
                 {
                     (ladder.Stages[i - 1], ladder.Stages[i]) = (ladder.Stages[i], ladder.Stages[i - 1]);
                     changed = true;
@@ -83,14 +83,14 @@ public sealed partial class ModuleWindow
             ImGui.SameLine();
             using (ImRaii.Disabled(i == ladder.Stages.Count - 1))
             {
-                if (ImGui.Button("Down"))
+                if (ImGui.Button("下移"))
                 {
                     (ladder.Stages[i + 1], ladder.Stages[i]) = (ladder.Stages[i], ladder.Stages[i + 1]);
                     changed = true;
                 }
             }
             ImGui.SameLine();
-            if (ImGui.Button("Remove"))
+            if (ImGui.Button("移除"))
             {
                 ladder.Stages.RemoveAt(i);
                 changed = true;
@@ -102,29 +102,29 @@ public sealed partial class ModuleWindow
 
         using (ImRaii.Disabled(count >= RulebookLimits.MaxLadderStages))
         {
-            if (ImGui.Button("+ Add stage"))
+            if (ImGui.Button("+ 添加一级"))
             {
                 draft.Ladder ??= new Ladder();
-                draft.Ladder.Stages.Add(new LadderStage { Name = $"Stage {draft.Ladder.Stages.Count + 1}", Struggle = StruggleLevel.Medium });
+                draft.Ladder.Stages.Add(new LadderStage { Name = $"第 {draft.Ladder.Stages.Count + 1} 级", Struggle = StruggleLevel.Medium });
                 changed = true;
             }
         }
 
         if (draft.Ladder is { Stages.Count: > 0 } l)
         {
-            Section.SubHeading("What moves it");
-            IconGlyph.WrappedDisabled("Tighten and Loosen in any outcome, your Tighten / Loosen buttons on the Overview, and:");
+            Section.SubHeading("调整条件");
+            IconGlyph.WrappedDisabled("任意结果中的收紧或放宽、概览页中的收紧与放宽按钮，以及：");
             ItemWidth(200);
             var failed = Math.Clamp(l.FailedStruggles, 0, RulebookLimits.MaxLadderFailedStruggles);
-            if (ImGui.Combo("failed struggles tighten it##ladderFailed", ref failed, LadderFailedStruggleNames, LadderFailedStruggleNames.Length))
+            if (ImGui.Combo("挣扎失败时收紧##ladderFailed", ref failed, LadderFailedStruggleNames, LadderFailedStruggleNames.Length))
             {
                 l.FailedStruggles = failed;
                 changed = true;
             }
-            IconGlyph.HelpMarker("Counts failed struggles against your other locks on them, not the ladder's own stages.");
+            IconGlyph.HelpMarker("仅统计对方尝试挣脱你设置的其他锁时的失败次数，不含阶梯自身的束缚。");
 
             var decays = l.DecayHours > 0;
-            if (ImGui.Checkbox("Loosens by itself##ladderDecay", ref decays))
+            if (ImGui.Checkbox("自动放宽##ladderDecay", ref decays))
             {
                 l.DecayHours = decays ? 8 : 0;
                 changed = true;
@@ -134,7 +134,7 @@ public sealed partial class ModuleWindow
                 ImGui.SameLine();
                 ItemWidth(100);
                 var hours = l.DecayHours;
-                if (ImGui.InputInt("hour(s) with nothing tightening it##ladderDecayHours", ref hours, 1, 8))
+                if (ImGui.InputInt("小时内未收紧##ladderDecayHours", ref hours, 1, 8))
                 {
                     l.DecayHours = Math.Clamp(hours, 1, RulebookLimits.MaxLadderDecayHours);
                     changed = true;
@@ -154,26 +154,26 @@ public sealed partial class ModuleWindow
             return;
         var service = plugin.RulebookService;
         var state = pairing.Rulebook.Ladder;
-        using var section = Section.Begin("rbSubLadder", "Your ladder");
+        using var section = Section.Begin("rbSubLadder", "你的阶梯");
         for (var i = 0; i < ladder.Stages.Count; i++)
         {
             var stage = ladder.Stages[i];
             var here = state.Stage == i + 1;
-            var text = $"{(here ? "> " : "  ")}Stage {i + 1}: {RulebookService.LadderStageName(ladder, i + 1)} - {ConsequenceText.Describe(stage.Command)}" +
-                (stage.Struggle == StruggleLevel.None ? "" : $", {RestraintStruggle.LevelNames[(int)stage.Struggle].ToLowerInvariant()} struggle");
+            var text = $"{(here ? "> " : "  ")}第 {i + 1} 级：{RulebookService.LadderStageName(ladder, i + 1)} · {ConsequenceText.Describe(stage.Command)}" +
+                (stage.Struggle == StruggleLevel.None ? "" : $"，挣扎难度 {RestraintStruggle.LevelNames[(int)stage.Struggle].ToLowerInvariant()}");
             IconGlyph.WrappedColored(here ? Theme.Caution : Theme.Muted, text);
         }
         if (state.Stage == 0)
-            Status.Line(StatusKind.Ok, "You're free of the ladder.");
+            Status.Line(StatusKind.Ok, "你未受阶梯束缚。");
         else if (!service.IsRunning(pairing))
-            IconGlyph.WrappedDisabled("Paused: its restraint is off, and comes back on when your rulebook runs again.");
+            IconGlyph.WrappedDisabled("已暂停，当前束缚已解除。规则手册恢复运行时将重新施加。");
         else if (state.Released)
-            IconGlyph.WrappedDisabled("This stage's restraint is off until the ladder next moves.");
+            IconGlyph.WrappedDisabled("此级束缚已解除，直到下次调整阶梯。");
         if (ladder.FailedStruggles > 1)
-            IconGlyph.WrappedDisabled($"{state.FailedStruggles} of {ladder.FailedStruggles} failed struggles before it tightens.");
+            IconGlyph.WrappedDisabled($"挣扎已失败 {state.FailedStruggles} / {ladder.FailedStruggles} 次，达到上限时收紧。");
         if (service.LadderDecayLeft(pairing) is { } decay)
-            IconGlyph.WrappedDisabled($"Loosens by itself {TimeText.Until(decay)} if nothing tightens it.");
+            IconGlyph.WrappedDisabled($"若未收紧，将在 {TimeText.Until(decay)} 自动放宽。");
         if (state.StruggleNextTryUtc is { } next && next > DateTime.UtcNow)
-            IconGlyph.WrappedDisabled($"Next struggle {TimeText.Until(next)}.");
+            IconGlyph.WrappedDisabled($"下次可挣扎时间：{TimeText.Until(next)}。");
     }
 }

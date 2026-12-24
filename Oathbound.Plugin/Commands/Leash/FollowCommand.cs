@@ -224,7 +224,7 @@ public sealed class FollowCommand
             var wasTraveling = state == LeashState.Traveling;
             TryReattach();
             if (wasTraveling)
-                teleport.StopLeashJourney("re-leashed in person");
+                teleport.StopLeashJourney("已当面重新牵引");
         }
 
         runtimeState.MovementLockActive = true;
@@ -264,7 +264,7 @@ public sealed class FollowCommand
         runtimeState.MovementLockActive = false;
         // State is already Released, so the journey's end event is ignored.
         if (wasTraveling)
-            teleport.StopLeashJourney("the leash was released");
+            teleport.StopLeashJourney("已解除牵引");
         ownerPairingId = Guid.Empty;
         if (wasLeashed)
             LeashEnded?.Invoke(pairingId, reason);
@@ -274,9 +274,9 @@ public sealed class FollowCommand
     public (bool Success, string? Reason) TravelTo(TeleportTarget destination, PairingState? source)
     {
         if (state == LeashState.Released)
-            return (false, "Not leashed - leash travel ignored.");
+            return (false, "未被牵引，已忽略牵引移动。");
         if (source is null || source.Id != ownerPairingId || !source.HasConfirmedName(ownerName))
-            return (false, "Not leashed to the sender - leash travel ignored.");
+            return (false, "未被发送者牵引，已忽略牵引移动。");
 
         keptTrip = (destination, source.Id);
         if (FindOwner() is { } owner && Plugin.ObjectTable.LocalPlayer is { } player &&
@@ -288,7 +288,7 @@ public sealed class FollowCommand
                 TryReattach();
             keptTrip = null;
             if (wasTraveling)
-                teleport.StopLeashJourney("the Owner is already here");
+                teleport.StopLeashJourney("主人已在此处");
             return (true, null);
         }
 
@@ -302,8 +302,8 @@ public sealed class FollowCommand
         ReportPause(code);
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Leash paused",
-            Content = $"You couldn't follow {ownerName}: {reason} Your leash stays on and picks back up when you're together again.",
+            Title = "牵引已暂停",
+            Content = $"无法跟随 {ownerName}：{reason} 牵引绳仍在，重聚时将恢复牵引。",
             Type = NotificationType.Info,
         });
         return (false, reason);
@@ -387,8 +387,8 @@ public sealed class FollowCommand
         pauseNotified = true;
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Leash paused",
-            Content = $"Your leash stays on while you're apart from {ownerName}. You can move freely, and it picks back up when you're together again.",
+            Title = "牵引已暂停",
+            Content = $"你与 {ownerName} 分开时，牵引绳仍在，你可以自由移动。重聚时将恢复牵引。",
             Type = NotificationType.Info,
         });
     }
@@ -480,8 +480,8 @@ public sealed class FollowCommand
                 pauseNotified = true;
                 Plugin.NotificationManager.AddNotification(new Notification
                 {
-                    Title = "Leash paused",
-                    Content = $"{ownerName} pauses your leash in duties. You can move freely, and it picks back up when you leave.",
+                    Title = "牵引已暂停",
+                    Content = $"{ownerName} 设置了副本内暂停牵引。你可自由移动，离开副本后恢复牵引。",
                     Type = NotificationType.Info,
                 });
             }
@@ -699,8 +699,8 @@ public sealed class FollowCommand
         zeroNextFrame = true;
         Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "Leash went slack",
-            Content = "You were stuck, so your leash went slack. Walk back toward your Owner and it tightens again.",
+            Title = "牵引绳已放松",
+            Content = "由于你被卡住，牵引绳已放松。向主人走近即可重新收紧。",
             Type = NotificationType.Info,
         });
     }

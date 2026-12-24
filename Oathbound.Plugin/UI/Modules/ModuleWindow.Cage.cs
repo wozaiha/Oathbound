@@ -12,7 +12,7 @@ namespace Oathbound.Plugin.UI;
 /// The Owner's saved cages and what their Sub's client last reported; the Sub's own cage.
 public sealed partial class ModuleWindow
 {
-    private static readonly string[] CageLockModes = ["Until opened", "Timed"];
+    private static readonly string[] CageLockModes = ["直到开笼", "定时"];
     private const int DefaultCageLockMinutes = 60;
 
     private string newCageName = "";
@@ -36,7 +36,7 @@ public sealed partial class ModuleWindow
             DrawOwnerCage(canSend);
         else
         {
-            using (Section.Begin("cageSub", "Your cage"))
+            using (Section.Begin("cageSub", "你的笼子"))
                 DrawSubCage();
         }
     }
@@ -45,7 +45,7 @@ public sealed partial class ModuleWindow
     {
         var config = plugin.Configuration;
         cagePreviewUntil = DateTime.UtcNow.AddSeconds(0.5);
-        IconGlyph.WrappedDisabled("Save a cage where you stand, then send it. If your Sub is there it closes now and walks them to the spot; otherwise it waits for them to arrive. While caged they can't leave or change their permissions - only what they allow applies. Panic always opens it.");
+        IconGlyph.WrappedDisabled("在脚下保存笼子后发送。若服从者在场，会立即关笼并自动走到指定位置，否则会等待其到达。笼中无法离开或更改权限。仅已授权的操作生效，紧急停止始终可以开笼。");
 
         if (config.ActivePairing is { Direction: PairingDirection.OwnerSide } pairing)
         {
@@ -55,20 +55,20 @@ public sealed partial class ModuleWindow
                 cageViewedPairingId = pairing.Id;
                 plugin.OwnerCageStatus.RequestRefresh();
             }
-            using (Section.Begin("cageStatus", "Status"))
+            using (Section.Begin("cageStatus", "状态"))
                 DrawOwnerCageStatus(pairing, canSend);
         }
 
-        using (Section.Begin("cageSave", "Save a cage here"))
+        using (Section.Begin("cageSave", "在此保存笼子"))
         {
             DrawCageSaveForm();
-            IconGlyph.WrappedDisabled("While this module is open, your saved cages here are outlined on the ground. A cage you sent stays outlined while your Sub is in it or it's waiting for them.");
+            IconGlyph.WrappedDisabled("模块打开时，地面上会标出本区域已保存的笼子。已发送的笼子在等待或关押期间会持续显示边界。");
         }
 
-        using (Section.Begin("cageSaved", "Saved cages"))
+        using (Section.Begin("cageSaved", "已保存的笼子"))
         {
             if (config.SavedCages.Count == 0)
-                IconGlyph.WrappedDisabled("No cages yet. Stand where it should be and save one above.");
+                IconGlyph.WrappedDisabled("暂无笼子。请站在目标位置，在上方保存。");
             foreach (var cage in config.SavedCages.ToList())
             {
                 ImGui.PushID($"cage_{cage.Id}");
@@ -82,11 +82,11 @@ public sealed partial class ModuleWindow
     {
         var status = plugin.OwnerCageStatus.For(pairing);
         var sent = plugin.OwnerCageStatus.LastSent(pairing);
-        var name = pairing.PeerName ?? "Your Sub";
+        var name = pairing.PeerName ?? "你的服从者";
         if (status is null)
             IconGlyph.WrappedDisabled(sent is { Open: false }
-                ? $"You sent \"{sent.Name}\" {TimeText.Ago(sent.At)}. Waiting for {name}'s client to report it."
-                : $"{name}'s client hasn't reported a cage.");
+                ? $"你已于 {TimeText.Ago(sent.At)} 发送「{sent.Name}」，正在等待 {name} 的客户端上报。"
+                : $"{name} 的客户端尚未上报笼子状态。");
         else
         {
             var since = TimeText.Ago(status.StateAt);
@@ -94,42 +94,42 @@ public sealed partial class ModuleWindow
             {
                 case CageStatusReporter.Caged:
                     Status.Line(StatusKind.Caution, status.EndsAt is { } end
-                        ? $"{name} is caged ({TimeText.Left(end - DateTimeOffset.UtcNow)}), since {since}."
-                        : $"{name} is caged until you open it, since {since}.");
+                        ? $"{name} 自 {since} 起已入笼（{TimeText.Left(end - DateTimeOffset.UtcNow)}）。"
+                        : $"{name} 自 {since} 起已入笼，直到你开笼。");
                     break;
                 case CageStatusReporter.Armed:
                     IconGlyph.WrappedDisabled(status.EndsAt is { } wait
-                        ? $"The cage is waiting for {name} to arrive (for {TimeText.Duration(wait - DateTimeOffset.UtcNow)} more), since {since}."
-                        : $"The cage is waiting for {name} to arrive, since {since}.");
+                        ? $"自 {since} 起等待 {name} 入笼，还将等待 {TimeText.Duration(wait - DateTimeOffset.UtcNow)}。"
+                        : $"自 {since} 起等待 {name} 入笼。");
                     break;
                 default:
-                    IconGlyph.WrappedDisabled($"{name} isn't caged (as of {since}).");
+                    IconGlyph.WrappedDisabled($"截至 {since}，{name} 不在笼中。");
                     break;
             }
             if (sent is { Open: false } s && s.At > status.StateAt.AddSeconds(5))
-                IconGlyph.WrappedDisabled($"You sent \"{s.Name}\" {TimeText.Ago(s.At)} - checking every few minutes until it's reported.");
+                IconGlyph.WrappedDisabled($"已于 {TimeText.Ago(s.At)} 发送「{s.Name}」，上报前每隔几分钟检查一次。");
         }
 
         if (plugin.OwnerCageStatus.RefusalFor(pairing) is { } refused)
             Status.Line(StatusKind.Error, refused.Open
-                ? $"{name}'s client refused to open the cage {TimeText.Ago(refused.At)}: {refused.Code.ToOwnerText()}."
-                : $"{name}'s client refused \"{refused.Name}\" {TimeText.Ago(refused.At)}: {refused.Code.ToOwnerText()}.");
+                ? $"{name} 的客户端拒绝开笼（{TimeText.Ago(refused.At)}）：{refused.Code.ToOwnerText()}。"
+                : $"{name} 的客户端拒绝「{refused.Name}」（{TimeText.Ago(refused.At)}）：{refused.Code.ToOwnerText()}。");
 
-        SendButton.Draw(plugin, new SendSpec("cageOpen", "Open cage") { Custom = SendNotice.Cage(() => CageSendAction.TryOpen(plugin)) });
-        IconGlyph.HelpMarker("Opens the cage you put your Sub in, or calls off one that's still waiting for them. Only the Owner who caged them can open it.");
+        SendButton.Draw(plugin, new SendSpec("cageOpen", "开笼") { Custom = SendNotice.Cage(() => CageSendAction.TryOpen(plugin)) });
+        IconGlyph.HelpMarker("打开你关押服从者的笼子，或取消等待中的笼子。只有设置笼子的主人可以开笼。");
     }
 
     private void DrawCageSaveForm()
     {
         Layout.ItemWidth(200);
-        ImGui.InputTextWithHint("##newCageName", "Name, e.g. Pet Corner", ref newCageName, CageLimits.MaxNameLength);
+        ImGui.InputTextWithHint("##newCageName", "名称，例如宠物角", ref newCageName, CageLimits.MaxNameLength);
         Layout.ContinueRowOrWrap(Layout.Scaled(260));
         DrawRadiusFields("newCage", ref newCageRadius, ref newCageRadiusZ, ref newCagePinned);
 
         var valid = CageLimits.IsValidName(newCageName);
         using (ImRaii.Disabled(!valid))
         {
-            if (ImGui.Button("Save cage here"))
+            if (ImGui.Button("在此保存笼子"))
             {
                 if (CagePlaces.Capture(out var label, out var error) is { } place && Plugin.ObjectTable.LocalPlayer is { } player)
                 {
@@ -147,10 +147,10 @@ public sealed partial class ModuleWindow
                     cageSaveError = null;
                 }
                 else
-                    cageSaveError = error ?? "Could not read your current location.";
+                    cageSaveError = error ?? "无法读取当前位置。";
             }
         }
-        IconGlyph.HelpMarker("Saves where you're standing. Inside a house it's that exact house or apartment, never another one of the same size. Names can't contain quotes.");
+        IconGlyph.HelpMarker("保存脚下位置。室内会精确记录房屋或公寓，不会匹配其他同尺寸房屋。名称不能含引号。");
         ImGui.SameLine();
         DrawShowCageBounds();
         if (cageSaveError is not null)
@@ -194,38 +194,38 @@ public sealed partial class ModuleWindow
             Layout.ContinueRowOrWrap(Layout.Scaled(110));
             var minutes = seconds / 60;
             Layout.ItemWidth(80);
-            if (ImGui.InputInt("min##lockMinutes", ref minutes, 5, 60))
+            if (ImGui.InputInt("分钟##lockMinutes", ref minutes, 5, 60))
             {
                 cage.LockSeconds = (int)RestraintLock.Timed(TimeSpan.FromMinutes(Math.Max(1, minutes))).Duration!.Value.TotalSeconds;
                 config.Save();
             }
         }
-        IconGlyph.HelpMarker("Until opened: they stay caged until you open it (or they panic). Timed: it opens by itself this long after it closes - the time starts when they're actually caged, not when you send it, and keeps counting while they're logged out.");
+        IconGlyph.HelpMarker("直到开笼：由你开笼或对方紧急停止。定时：从实际入笼时开始计时，到期自动开笼，离线期间也会计时。");
 
         var armHours = CageLimits.ClampArmSeconds(cage.ArmSeconds) / 3600;
         Layout.ItemWidth(80);
-        if (ImGui.InputInt("h waiting##armHours", ref armHours, 1, 24))
+        if (ImGui.InputInt("小时等待时间##armHours", ref armHours, 1, 24))
         {
             cage.ArmSeconds = CageLimits.ClampArmSeconds(Math.Max(1, armHours) * 3600);
             config.Save();
         }
-        IconGlyph.HelpMarker("If your Sub isn't there when you send it, the cage waits this long (1 hour to 7 days) for them to arrive, then gives up.");
+        IconGlyph.HelpMarker("服从者不在场时等待其到达的时间（1 小时至 7 天），超时后取消。");
 
-        SendButton.Draw(plugin, new SendSpec($"cageSend_{cage.Id}", "Send")
+        SendButton.Draw(plugin, new SendSpec($"cageSend_{cage.Id}", "发送")
         {
-            Help = "Cages your Sub here: it closes now if they're there, otherwise when they arrive.",
+            Help = "将服从者关在此处。在场时立即关笼，否则等对方到达。",
             Custom = SendNotice.Cage(() => CageSendAction.TrySend(plugin, cage)),
         });
         ImGui.SameLine();
         var apartment = CagePlaces.IsApartment(cage.Place);
-        SendButton.Draw(plugin, new SendSpec($"cageBring_{cage.Id}", "Bring & lock")
+        SendButton.Draw(plugin, new SendSpec($"cageBring_{cage.Id}", "带来并锁入")
         {
-            Help = "Like Send, but if your Sub is elsewhere their character travels here by itself (world, teleport, then walking) and is locked in on arrival. Needs their Teleport permission. For a house, they're also taken through the door and walked to the cage.",
-            BlockedReason = apartment ? "Apartments can't be travelled to. Send it instead; it closes when your Sub walks in." : null,
+            Help = "需要传送权限。服从者会自动跨服、传送并走到此处，到达后锁入笼中。若在房屋内，还会自动进门走到笼边。",
+            BlockedReason = apartment ? "无法自动前往公寓。请直接发送，服从者走入后会自动关笼。" : null,
             Custom = SendNotice.Cage(() => CageSendAction.TrySend(plugin, cage, bring: true)),
         });
         ImGui.SameLine();
-        if (ImGui.Button("Move here"))
+        if (ImGui.Button("移至此处"))
         {
             if (CagePlaces.Capture(out var label, out var error) is { } place && Plugin.ObjectTable.LocalPlayer is { } player)
             {
@@ -239,7 +239,7 @@ public sealed partial class ModuleWindow
                 cageSaveError = error;
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Moves this cage to where you're standing now.");
+            ImGui.SetTooltip("将此笼子移动到你脚下。");
         ImGui.SameLine();
         if (ConfirmDelete.Button("delete", cage.Name))
         {
@@ -252,9 +252,9 @@ public sealed partial class ModuleWindow
     /// Returns whether any changed.
     private static bool DrawRadiusFields(string id, ref float radius, ref float radiusZ, ref bool pinned)
     {
-        var changed = ImGui.Checkbox($"Pinned##{id}Pinned", ref pinned);
+        var changed = ImGui.Checkbox($"固定在原地##{id}Pinned", ref pinned);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Pinned: they can't move at all. Otherwise they can move freely inside the rectangle.");
+            ImGui.SetTooltip("固定时完全无法移动，否则可在矩形范围内自由移动。");
         if (pinned)
             return changed;
         ImGui.SameLine();
@@ -265,16 +265,16 @@ public sealed partial class ModuleWindow
             changed = true;
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("How far they can go from the spot along X (east-west), in yalms. Ctrl+click to type an exact value.");
+            ImGui.SetTooltip("沿 X 轴（东西）可偏离中心的距离，单位为码。按住 Ctrl 点击可输入精确值。");
         ImGui.SameLine();
         Layout.ItemWidth(80);
-        if (ImGui.SliderFloat($"Z yalms##{id}RadiusZ", ref radiusZ, CageLimits.MinRadius, CageLimits.MaxRadius, "%.1f"))
+        if (ImGui.SliderFloat($"Z 轴（码）##{id}RadiusZ", ref radiusZ, CageLimits.MinRadius, CageLimits.MaxRadius, "%.1f"))
         {
             radiusZ = CageLimits.RoundSize(radiusZ);
             changed = true;
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("How far they can go from the spot along Z (north-south), in yalms. Set both the same for a square. Ctrl+click to type an exact value.");
+            ImGui.SetTooltip("沿 Z 轴（南北）可偏离中心的距离，单位为码。两轴相同时为正方形。按住 Ctrl 点击可输入精确值。");
         return changed;
     }
 
@@ -282,12 +282,12 @@ public sealed partial class ModuleWindow
     {
         var config = plugin.Configuration;
         var show = config.ShowCageBounds;
-        if (ImGui.Checkbox("Show cage bounds", ref show))
+        if (ImGui.Checkbox("显示笼子边界", ref show))
         {
             config.ShowCageBounds = show;
             config.Save();
         }
-        IconGlyph.HelpMarker("Draws the cage you're making around where you stand, at the size you've set, so you can see it before saving. It follows you until you save.");
+        IconGlyph.HelpMarker("在脚下预览所设尺寸的笼子，保存前会随你移动。");
     }
 
     private void DrawSubCage()
@@ -295,26 +295,26 @@ public sealed partial class ModuleWindow
         var config = plugin.Configuration;
         if (!config.Permissions.Cage || !config.CageAcknowledged)
         {
-            Status.Line(StatusKind.Caution, "Your Cage permission is off, so no Owner can cage you. Turn it on in Settings > Permissions once you've read its acknowledgement in Settings > ToS.");
+            Status.Line(StatusKind.Caution, "笼子权限已关闭，主人无法将你关入笼中。请先在「设置 > 服务条款」中确认风险，再前往「设置 > 权限」启用。");
             DrawOpenPermissionButton(config.CageAcknowledged, "cagePerm");
         }
 
         if (plugin.CageService.Cage is not { } cage)
         {
-            IconGlyph.WrappedDisabled("You're not in a cage.");
+            IconGlyph.WrappedDisabled("你目前不在笼中。");
             return;
         }
 
         var caged = cage.Phase == CagePhase.Caged;
         IconGlyph.WrappedColored(caged ? Theme.Caution : Theme.Muted,
-            caged ? $"{cage.OwnerName} has you in \"{cage.Name}\"." : $"{cage.OwnerName} set \"{cage.Name}\" - it closes when you're at {CagePlaces.Describe(cage.Place)}.");
+            caged ? $"{cage.OwnerName} 将你关在「{cage.Name}」中。" : $"{cage.OwnerName} 设置了「{cage.Name}」，到达 {CagePlaces.Describe(cage.Place)} 时会自动关笼。");
         if (caged)
-            IconGlyph.WrappedDisabled(cage.EndsAtUtc is { } end ? $"{TimeText.Left(end)}." : "Until they open it.");
+            IconGlyph.WrappedDisabled(cage.EndsAtUtc is { } end ? $"{TimeText.Left(end)}." : "直到对方开笼。");
         else if (!cage.HasClosed)
-            IconGlyph.WrappedDisabled($"It waits {TimeText.Duration(cage.ArmExpiresAtUtc - DateTime.UtcNow)} more for you to arrive. Turning your Cage permission off calls it off.");
-        IconGlyph.WrappedDisabled(cage.Post ? $"You're tied to a post: you can move within {cage.Radius:0} yalms of it." : cage.IsPinned ? "Pinned: you can't move while it's closed." : CageLimits.HalfExtents(cage.Radius, cage.RadiusZ) is var half && half.X == half.Y
-            ? $"You can move within {half.X:0.#} yalms of its spot."
-            : $"You can move within {half.X:0.#} yalms of its spot along X (east-west) and {half.Y:0.#} along Z (north-south).");
-        IconGlyph.WrappedDisabled("While caged you can't leave, change your permissions, struggle, use keys or take restraints off. Panic always opens it.");
+            IconGlyph.WrappedDisabled($"还会等待你 {TimeText.Duration(cage.ArmExpiresAtUtc - DateTime.UtcNow)}。关闭笼子权限即可取消。");
+        IconGlyph.WrappedDisabled(cage.Post ? $"你被拴在柱子上，可在 {cage.Radius:0} 码内移动。" : cage.IsPinned ? "已固定，关笼期间无法移动。" : CageLimits.HalfExtents(cage.Radius, cage.RadiusZ) is var half && half.X == half.Y
+            ? $"可在中心点 {half.X:0.#} 码内移动。"
+            : $"沿 X 轴（东西）可移动 {half.X:0.#} 码，沿 Z 轴（南北）可移动 {half.Y:0.#} 码。");
+        IconGlyph.WrappedDisabled("笼中无法离开、更改权限、挣扎、使用钥匙或解除束缚。紧急停止始终可以开笼。");
     }
 }

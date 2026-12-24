@@ -34,7 +34,7 @@ public static class RestraintPieces
         var picked = Picked.TryGetValue(cmd.Label, out var p) ? p : cmd.RestraintLastPick ?? 0;
         var current = pieces.FirstOrDefault(x => x.ItemId == picked);
         ImGui.SetNextItemWidth(width);
-        if (ImGui.BeginCombo($"##piece_{id}", current.Name ?? (pieces.Count == 0 ? "No pieces shared" : "Choose a piece...")))
+        if (ImGui.BeginCombo($"##piece_{id}", current.Name ?? (pieces.Count == 0 ? "没有共享部件" : "选择部件…")))
         {
             foreach (var piece in pieces)
             {

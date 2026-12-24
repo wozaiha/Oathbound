@@ -10,7 +10,7 @@ public static class TimeText
 
     public static string Duration(long seconds) => RestraintLock.Format(TimeSpan.FromSeconds(Math.Max(0, seconds)));
 
-    public static string Left(TimeSpan span) => $"{Duration(span)} left";
+    public static string Left(TimeSpan span) => $"剩余 {Duration(span)}";
 
     public static string Left(DateTime endsAtUtc) => Left(endsAtUtc - DateTime.UtcNow);
 
@@ -19,7 +19,7 @@ public static class TimeText
 
     public static string Left(long endsAtUnixSeconds) => Left(DateTimeOffset.FromUnixTimeSeconds(endsAtUnixSeconds) - DateTimeOffset.UtcNow);
 
-    public static string Until(TimeSpan span) => span <= TimeSpan.Zero ? "now" : $"in {Duration(span)}";
+    public static string Until(TimeSpan span) => span <= TimeSpan.Zero ? "现在" : $"{Duration(span)} 后";
 
     public static string Until(DateTime atUtc) => Until(atUtc - DateTime.UtcNow);
 
@@ -27,14 +27,14 @@ public static class TimeText
 
     /// Whole minutes: seconds only add noise to something in the past.
     public static string Ago(TimeSpan span) =>
-        span < TimeSpan.FromMinutes(1) ? "just now" : $"{Duration(TimeSpan.FromMinutes(Math.Floor(span.TotalMinutes)))} ago";
+        span < TimeSpan.FromMinutes(1) ? "刚刚" : $"{Duration(TimeSpan.FromMinutes(Math.Floor(span.TotalMinutes)))} 前";
 
     public static string Ago(DateTimeOffset at) => Ago(DateTimeOffset.UtcNow - at);
 
     public static string Ago(DateTime atUtc) => Ago(DateTime.UtcNow - atUtc);
 
     /// 0 is the unset value.
-    public static string Ago(long unixSeconds) => unixSeconds <= 0 ? "never" : Ago(DateTimeOffset.FromUnixTimeSeconds(unixSeconds));
+    public static string Ago(long unixSeconds) => unixSeconds <= 0 ? "从未" : Ago(DateTimeOffset.FromUnixTimeSeconds(unixSeconds));
 
     public static string Date(DateTimeOffset at) => at.ToLocalTime().ToString("g");
 

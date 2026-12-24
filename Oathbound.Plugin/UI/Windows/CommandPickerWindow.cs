@@ -12,7 +12,7 @@ namespace Oathbound.Plugin.UI;
 /// The Owner's saved commands, searchable and grouped by category, for attaching one to something else.
 public sealed class CommandPickerWindow : Window, IDisposable
 {
-    private const string AllCategories = "All";
+    private const string AllCategories = "全部";
 
     private readonly Plugin plugin;
     private string search = "";
@@ -20,7 +20,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
     private string purpose = "";
     private Action<QuickCommand>? onSelected;
 
-    public CommandPickerWindow(Plugin plugin) : base("Choose a command###CollarCommandPicker")
+    public CommandPickerWindow(Plugin plugin) : base("选择命令###CollarCommandPicker")
     {
         this.plugin = plugin;
         Flags = ImGuiWindowFlags.NoCollapse;
@@ -46,7 +46,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
 
     public override void Draw()
     {
-        IconGlyph.Text(FontAwesomeIcon.Terminal, "Your commands");
+        IconGlyph.Text(FontAwesomeIcon.Terminal, "你的命令");
         if (purpose.Length > 0)
             IconGlyph.WrappedDisabled(purpose);
         using var card = Card.Begin("commandPickerCard", noScroll: true);
@@ -58,7 +58,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
             .Where(g => g.Commands.Count > 0).ToList();
         if (groups.Count == 0)
         {
-            IconGlyph.WrappedDisabled("No saved commands yet. Save some in the modules first.");
+            IconGlyph.WrappedDisabled("暂无已保存的命令，请先在模块中保存。");
             return;
         }
 
@@ -69,7 +69,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
             category = categories[index];
         ImGui.SameLine();
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##commandPickerSearch", "Search commands...", ref search, 128);
+        ImGui.InputTextWithHint("##commandPickerSearch", "搜索命令…", ref search, 128);
 
         var filter = search.Trim();
         var visible = groups
@@ -78,7 +78,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
             .Where(g => g.Commands.Count > 0)
             .ToList();
         var total = groups.Sum(g => g.Commands.Count);
-        IconGlyph.WrappedDisabled($"{visible.Sum(g => g.Commands.Count)} shown / {total} commands");
+        IconGlyph.WrappedDisabled($"显示 {visible.Sum(g => g.Commands.Count)} / 共 {total} 条命令");
         ImGui.Separator();
 
         using var list = ImRaii.Child("##commandPickerList", new Vector2(-1, -1));
@@ -86,7 +86,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
             return;
         if (visible.Count == 0)
         {
-            IconGlyph.WrappedDisabled("No commands match this search.");
+            IconGlyph.WrappedDisabled("没有匹配的命令。");
             return;
         }
         foreach (var (label, commands) in visible)
@@ -94,7 +94,7 @@ public sealed class CommandPickerWindow : Window, IDisposable
             Section.SubHeading(label);
             foreach (var cmd in commands)
             {
-                if (ImGui.Button($"Choose##commandPicker_{label}_{cmd.Label}_{cmd.Command}"))
+                if (ImGui.Button($"选择##commandPicker_{label}_{cmd.Label}_{cmd.Command}"))
                 {
                     onSelected?.Invoke(cmd);
                     IsOpen = false;

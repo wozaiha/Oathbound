@@ -32,7 +32,7 @@ public static class RuleSentence
         foreach (var t in doc.Times) map[t.Id] = For(t);
         foreach (var i in doc.Shop) map[i.Id] = For(i);
         if (doc.Ladder is { Stages.Count: > 0 } ladder)
-            map[Ladder.RuleId] = $"{ladder.Stages.Count} stage{(ladder.Stages.Count == 1 ? "" : "s")} of restraints that tighten and loosen a stage at a time.";
+            map[Ladder.RuleId] = $"共 {ladder.Stages.Count} 级束缚，每次收紧或放宽一级。";
         return map;
     }
 
@@ -41,59 +41,59 @@ public static class RuleSentence
         var parts = new List<string> { RuleText.Cap(OathText.Describe(oath)) + "." };
         if (OathConditions.IsRitual(oath.Condition))
         {
-            Add(parts, "Done", Points(oath.LedgerPerDone));
-            Add(parts, "Missed", Points(oath.LedgerPerMissed));
+            Add(parts, "已完成", Points(oath.LedgerPerDone));
+            Add(parts, "已错过", Points(oath.LedgerPerMissed));
         }
-        Add(parts, "Kept", Outcome(oath.Kept, oath.KeptLedger));
-        Add(parts, "Broken", Outcome(oath.Broken, oath.BrokenLedger));
+        Add(parts, "履约时", Outcome(oath.Kept, oath.KeptLedger));
+        Add(parts, "违约时", Outcome(oath.Broken, oath.BrokenLedger));
         return string.Join(" ", parts);
     }
 
     public static string For(PlaceRule rule)
     {
-        var places = rule.Places.Count == 0 ? "(no places)" : string.Join(", ", rule.Places.Select(RulebookPlaces.Describe));
+        var places = rule.Places.Count == 0 ? "（未设置地点）" : string.Join(", ", rule.Places.Select(RulebookPlaces.Describe));
         var parts = new List<string>();
-        Add(parts, $"When you enter {places}", Outcome(rule.Enter));
-        Add(parts, "When you leave", Outcome(rule.Leave));
-        return parts.Count == 0 ? $"Watches {places}, but does nothing yet." : string.Join(" ", parts);
+        Add(parts, $"进入 {places} 时", Outcome(rule.Enter));
+        Add(parts, "离开时", Outcome(rule.Leave));
+        return parts.Count == 0 ? $"正在监测 {places}，尚未设置操作。" : string.Join(" ", parts);
     }
 
     public static string For(PresenceRule rule, string owner)
     {
         var arrive = Outcome(rule.Arrive);
-        if (rule.LeashOnArrive) arrive = Join(arrive, $"leash you to {owner}");
-        if (!string.IsNullOrWhiteSpace(rule.ArriveTell)) arrive = Join(arrive, $"you send {owner} \"{rule.ArriveTell.Trim()}\"");
+        if (rule.LeashOnArrive) arrive = Join(arrive, $"由 {owner} 牵引你");
+        if (!string.IsNullOrWhiteSpace(rule.ArriveTell)) arrive = Join(arrive, $"你向 {owner} 发送「{rule.ArriveTell.Trim()}」");
         var depart = Outcome(rule.Depart);
-        if (rule.UnleashOnDepart) depart = Join(depart, "take the leash off");
-        if (!string.IsNullOrWhiteSpace(rule.DepartTell)) depart = Join(depart, $"you send {owner} \"{rule.DepartTell.Trim()}\"");
+        if (rule.UnleashOnDepart) depart = Join(depart, "解除牵引");
+        if (!string.IsNullOrWhiteSpace(rule.DepartTell)) depart = Join(depart, $"你向 {owner} 发送「{rule.DepartTell.Trim()}」");
         var parts = new List<string>();
-        Add(parts, $"When {owner} comes within {rule.RangeYalms:0} yalms", arrive);
-        Add(parts, "When they leave", depart);
-        return parts.Count == 0 ? $"Watches for {owner} nearby, but does nothing yet." : string.Join(" ", parts);
+        Add(parts, $"{owner} 进入 {rule.RangeYalms:0} 码范围内时", arrive);
+        Add(parts, "对方离开时", depart);
+        return parts.Count == 0 ? $"正在监测 {owner} 是否在附近，尚未设置操作。" : string.Join(" ", parts);
     }
 
     public static string For(TimeRule rule)
     {
-        var when = rule.Trigger == TimeTrigger.OnLogin ? "Each time you log in" : $"{RuleText.Days(rule.Weekdays)} at {OathText.Clock(rule.Minutes)}";
-        return $"{when}: {Outcome(rule.Consequence) ?? "nothing yet"}.";
+        var when = rule.Trigger == TimeTrigger.OnLogin ? "每次你登录时" : $"{RuleText.Days(rule.Weekdays)} {OathText.Clock(rule.Minutes)}";
+        return $"{when}: {Outcome(rule.Consequence) ?? "暂无"}.";
     }
 
     public static string For(LedgerThreshold t)
     {
         var does = Outcome(t.Consequence);
-        if (t.DrawCard) does = Join(does, $"draw a {CardPiles.Word(t.Pile)}");
-        if (t.ResetTo is { } to) does = Join(does, $"reset points to {to}");
-        return $"When points reach {t.Score} or {(t.Direction == ThresholdDirection.AtOrAbove ? "more" : "less")}: {does ?? "nothing yet"}.";
+        if (t.DrawCard) does = Join(does, $"抽取{CardPiles.DisplayName(t.Pile)}");
+        if (t.ResetTo is { } to) does = Join(does, $"将积分重置为 {to}");
+        return $"积分达到 {t.Score} 或{(t.Direction == ThresholdDirection.AtOrAbove ? "更高" : "更低")}时：{does ?? "暂无"}。";
     }
 
     public static string For(DeckCard card) =>
-        $"{(card.Pile == CardPile.Reward ? "Reward" : "Punishment")} card: {Outcome(card.Consequence) ?? "nothing yet"}.";
+        $"{(card.Pile == CardPile.Reward ? "奖励" : "惩罚")}牌：{Outcome(card.Consequence) ?? "暂无"}。";
 
     public static string For(ShopItem item)
     {
         var what = !string.IsNullOrWhiteSpace(item.Name) ? item.Name.Trim()
-            : item.DrawReward ? "draw a reward" : Outcome(item.Consequence) ?? "nothing yet";
-        return $"Spend {item.Price} points: {what}.";
+            : item.DrawReward ? "抽取奖励" : Outcome(item.Consequence) ?? "暂无";
+        return $"花费 {item.Price} 积分：{what}。";
     }
 
     /// "+5 points" / "draw a punishment" / the command's own description, joined; null when there's nothing.
@@ -116,7 +116,7 @@ public static class RuleSentence
         if (word.Equals(ConsequenceValidator.LedgerWord, StringComparison.OrdinalIgnoreCase) && LedgerCommand.TryParse(rest, out var delta, out _))
             return Points(delta)!;
         if (word.Equals(ConsequenceValidator.DeckWord, StringComparison.OrdinalIgnoreCase) && CardPiles.TryParseDraw(rest, out var pile))
-            return $"draw a {CardPiles.Word(pile)}";
+            return $"抽取{CardPiles.DisplayName(pile)}";
         return ConsequenceText.Describe(trimmed);
     }
 
@@ -135,7 +135,7 @@ public static class RuleSentence
         return total;
     }
 
-    private static string? Points(int n) => n == 0 ? null : $"{(n > 0 ? "+" : "")}{n} points";
+    private static string? Points(int n) => n == 0 ? null : $"{(n > 0 ? "+" : "")}{n} 积分";
 
     private static string? Join(string? a, string b) => a is null ? b : $"{a}, {b}";
 

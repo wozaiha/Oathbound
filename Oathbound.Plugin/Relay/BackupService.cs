@@ -144,17 +144,17 @@ public sealed class BackupService
         catch (RelayException ex) when (ex.Code == "not_found")
         {
             // The relay predates backups - not the player's fault, so say so and check back rarely.
-            LastError = "Backups aren't available on the relay yet - your recovery code will be used once they are.";
+            LastError = "中继服务器暂不支持备份，支持后将使用你的恢复码。";
             retryNotBeforeUtc = DateTime.UtcNow + UnsupportedRetryDelay;
         }
         catch (RelayException ex)
         {
-            LastError = ex.Code == "network" ? "Couldn't reach the relay to update your backup - it will retry." : $"Backup update failed ({ex.Code}) - it will retry.";
+            LastError = ex.Code == "network" ? "无法连接中继服务器更新备份，将自动重试。" : $"备份更新失败（{ex.Code}），将自动重试。";
             retryNotBeforeUtc = DateTime.UtcNow + RetryDelay;
         }
         catch (Exception ex) when (ex is CryptographicException or InvalidOperationException or DeviceIdentityUnavailableException)
         {
-            LastError = "Your backup couldn't be prepared on this machine.";
+            LastError = "无法在此电脑上准备备份。";
             Plugin.Log.Warning(ex, "Backup preparation failed.");
             retryNotBeforeUtc = DateTime.UtcNow + RetryDelay;
         }
@@ -204,7 +204,7 @@ public sealed class BackupService
         }
         catch (RelayException ex)
         {
-            LastError = ex.Code == "rate_limited" ? "Too many attempts - try again later." : "Couldn't reach the relay - try again.";
+            LastError = ex.Code == "rate_limited" ? "尝试次数过多，请稍后再试。" : "无法连接中继服务器，请重试。";
             return (RestoreOutcome.Failed, 0, 0);
         }
 
@@ -221,14 +221,14 @@ public sealed class BackupService
         }
         if (payload is not { SchemaVersion: 1, Identity: { } restoredIdentity })
         {
-            LastError = "That backup couldn't be read.";
+            LastError = "无法读取备份。";
             return (RestoreOutcome.Failed, 0, 0);
         }
 
         var restoredKeyId = RelayCrypto.DeviceKeyId(new EcPublicKeyJwk { X = restoredIdentity.PublicKeyX, Y = restoredIdentity.PublicKeyY });
         if (restoredKeyId != stored.DeviceKeyId)
         {
-            LastError = "That backup doesn't match the identity it was stored for.";
+            LastError = "备份与保存时的身份不符。";
             return (RestoreOutcome.Failed, 0, 0);
         }
 
@@ -242,7 +242,7 @@ public sealed class BackupService
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException or ArgumentException)
         {
-            LastError = "The identity in that backup is invalid.";
+            LastError = "备份中的身份无效。";
             Plugin.Log.Warning(ex, "Restore: identity import failed.");
             return (RestoreOutcome.Failed, 0, 0);
         }

@@ -45,7 +45,7 @@ public sealed class ChatWindow : Window, IDisposable
     private string? viewerPath;
     private bool viewerOpening;
 
-    public ChatWindow(Plugin plugin) : base("Chat###OathboundChatWindow")
+    public ChatWindow(Plugin plugin) : base("聊天###OathboundChatWindow")
     {
         this.plugin = plugin;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(360, 380), MaximumSize = new Vector2(float.MaxValue, float.MaxValue) };
@@ -55,7 +55,7 @@ public sealed class ChatWindow : Window, IDisposable
         {
             Icon = FontAwesomeIcon.QuestionCircle,
             Click = _ => plugin.Tutorial.Start("chat", plugin.Configuration.ResolveActiveDirection() == PairingDirection.OwnerSide),
-            ShowTooltip = () => ImGui.SetTooltip("Tour of Chat"),
+            ShowTooltip = () => ImGui.SetTooltip("聊天教程"),
         });
         plugin.Chat.OpenRequested += Open;
     }
@@ -101,8 +101,8 @@ public sealed class ChatWindow : Window, IDisposable
         if (conversations.Count == 0)
         {
             Chat.FocusedPairingId = null;
-            Pane("empty", Vector2.Zero, PaneBg, Layout.Scaled(16f), () => Centered(FontAwesomeIcon.Comments, "No one to chat with yet",
-                "Chat is for paired Owners and Subs. Pair from Settings, then talk here - even across worlds and data centers."));
+            Pane("empty", Vector2.Zero, PaneBg, Layout.Scaled(16f), () => Centered(FontAwesomeIcon.Comments, "暂无聊天对象",
+                "聊天功能供配对的主人和服从者使用。前往设置配对后即可在这里跨服、跨数据中心聊天。"));
             return;
         }
 
@@ -148,7 +148,7 @@ public sealed class ChatWindow : Window, IDisposable
         }
         else
         {
-            ImGui.TextUnformatted("This picture couldn't be loaded.");
+            ImGui.TextUnformatted("无法加载图片。");
         }
         if (ImGui.IsItemClicked() || ImGui.IsKeyPressed(ImGuiKey.Escape) || (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !ImGui.IsWindowHovered()))
         {
@@ -180,8 +180,8 @@ public sealed class ChatWindow : Window, IDisposable
     /// Every chat is closed: offer them back.
     private void DrawClosedList()
     {
-        ImGui.TextUnformatted("All your chats are closed.");
-        IconGlyph.WrappedDisabled("A chat opens again by itself when a new message arrives. Open one now:");
+        ImGui.TextUnformatted("所有对话已关闭。");
+        IconGlyph.WrappedDisabled("收到新消息时对话会自动重新打开。也可立即打开：");
         ImGui.Spacing();
         foreach (var (conversation, _) in Chat.ClosedConversations())
         {
@@ -222,7 +222,7 @@ public sealed class ChatWindow : Window, IDisposable
             if (conversation.Unread > 0)
                 Badge(draw, center + new Vector2(size * 0.36f, -size * 0.36f), conversation.Unread);
             if (hovered)
-                Tip(Ended(conversation, pairings) ? $"{Name(conversation)} (ended)" : $"{Name(conversation)} - {Role(conversation, pairings)}");
+                Tip(Ended(conversation, pairings) ? $"{Name(conversation)}（已结束）" : $"{Name(conversation)} - {Role(conversation, pairings)}");
             ImGui.Dummy(new Vector2(0, Layout.Scaled(4f)));
         }
     }
@@ -269,9 +269,9 @@ public sealed class ChatWindow : Window, IDisposable
         var textX = padX + radius * 2 + Layout.Scaled(10f);
         var lineHeight = ImGui.GetTextLineHeight();
         var subtitle = conversation.IsMatch
-            ? Ended(conversation, pairings) ? "match ended" : string.IsNullOrWhiteSpace(conversation.PeerWorld) ? "Looking for pair match" : $"{conversation.PeerWorld}  ·  match"
+            ? Ended(conversation, pairings) ? "匹配已结束" : string.IsNullOrWhiteSpace(conversation.PeerWorld) ? "寻找伙伴中的匹配" : $"{conversation.PeerWorld} · 匹配"
             : pairings.Count == 0
-            ? "pairing ended"
+            ? "配对已结束"
             : string.IsNullOrWhiteSpace(conversation.PeerWorld) ? Role(conversation, pairings) : $"{conversation.PeerWorld}  ·  {Role(conversation, pairings)}";
         var small = ImGui.GetFontSize() * 0.86f;
         var top = (height - lineHeight - small - Layout.Scaled(2f)) / 2;
@@ -283,7 +283,7 @@ public sealed class ChatWindow : Window, IDisposable
         if (GhostIcon("closeChat", FontAwesomeIcon.Times, closeSize, Theme.TextMuted, false))
             CloseConversation(conversation);
         if (ImGui.IsItemHovered())
-            Tip("Close this chat. It comes back when a new message arrives, or when you open it again. Nothing is deleted.");
+            Tip("关闭此对话。收到新消息或手动打开时会重新显示，不会删除任何内容。");
         var trailing = closeSize + Layout.Scaled(4f);
 
         if (Chat.ClosedConversations() is { Count: > 0 } closed)
@@ -292,7 +292,7 @@ public sealed class ChatWindow : Window, IDisposable
             ImGui.SetCursorScreenPos(start + new Vector2(width - padX - trailing - size, (height - size) / 2));
             if (GhostIcon("closedChats", FontAwesomeIcon.FolderOpen, size, Theme.TextMuted, false))
                 ImGui.OpenPopup("closedChatsMenu");
-            if (ImGui.IsItemHovered()) Tip($"Closed chats ({closed.Count})");
+            if (ImGui.IsItemHovered()) Tip($"已关闭的对话（{closed.Count}）");
             ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, PopupPadding);
             var menu = ImGui.BeginPopup("closedChatsMenu");
             ImGui.PopStyleVar();
@@ -325,8 +325,8 @@ public sealed class ChatWindow : Window, IDisposable
             }
             if (ImGui.IsItemHovered())
                 Tip(armed
-                    ? "Click again to delete this conversation from this computer."
-                    : "Clear history - deletes this conversation from this computer only. Your partner keeps their copy.");
+                    ? "再次点击从本机删除此对话。"
+                    : "清除记录仅删除本机上的对话，对方仍保留记录。");
         }
 
         TutorialService.AnchorRect(TutorialAnchors.ChatHeader, start, start + new Vector2(width, height));
@@ -338,10 +338,10 @@ public sealed class ChatWindow : Window, IDisposable
     private void DrawNotice(ChatConversation conversation, PairingState? pairing, LfpMatchState? match)
     {
         (Vector4 Color, FontAwesomeIcon Icon, string Text)? notice =
-            conversation.IsMatch && match is not { IsActive: true } ? (Theme.TextMuted, FontAwesomeIcon.Lock, "This match has ended - this chat is read-only.")
-            : !conversation.IsMatch && pairing is null ? (Theme.TextMuted, FontAwesomeIcon.Lock, "Your pairing has ended - this chat is read-only.")
-            : conversation.PeerNeedsUpdate ? (Theme.Caution, FontAwesomeIcon.ExclamationTriangle, $"{Name(conversation)} needs to update Oathbound before they can chat.")
-            : !plugin.PeerMessenger.Connected ? (Theme.Caution, FontAwesomeIcon.Wifi, "Reconnecting to the relay - messages can't be sent until it's back.")
+            conversation.IsMatch && match is not { IsActive: true } ? (Theme.TextMuted, FontAwesomeIcon.Lock, "匹配已结束，此对话为只读。")
+            : !conversation.IsMatch && pairing is null ? (Theme.TextMuted, FontAwesomeIcon.Lock, "配对已结束，此对话为只读。")
+            : conversation.PeerNeedsUpdate ? (Theme.Caution, FontAwesomeIcon.ExclamationTriangle, $"{Name(conversation)} 需要更新 Oathbound 才能聊天。")
+            : !plugin.PeerMessenger.Connected ? (Theme.Caution, FontAwesomeIcon.Wifi, "正在重新连接中继服务器，连接恢复前无法发送消息。")
             : null;
         if (notice is not { } n) return;
 
@@ -364,10 +364,10 @@ public sealed class ChatWindow : Window, IDisposable
         var messages = conversation.Messages;
         if (messages.Count == 0)
         {
-            Centered(conversation.IsMatch ? FontAwesomeIcon.Heart : FontAwesomeIcon.Lock, conversation.IsMatch ? "It's a match - say hi!" : "Say hi!",
+            Centered(conversation.IsMatch ? FontAwesomeIcon.Heart : FontAwesomeIcon.Lock, conversation.IsMatch ? "匹配成功，打个招呼吧！" : "打个招呼吧！",
                 conversation.IsMatch
-                    ? $"Messages are end-to-end encrypted. Your character stays private until you share it with the + button."
-                    : $"Messages are end-to-end encrypted. If {Name(conversation)} is offline, yours wait on the relay for up to 7 days.");
+                    ? $"消息采用端到端加密。点击 + 主动分享前，你的角色信息将保持私密。"
+                    : $"消息采用端到端加密。如果 {Name(conversation)} 离线，消息会在中继服务器上保留最多 7 天。");
             lastMessageCount = 0;
             return;
         }
@@ -408,7 +408,7 @@ public sealed class ChatWindow : Window, IDisposable
     private static void DayPill(DateTime day)
     {
         var today = DateTime.Now.Date;
-        var label = day == today ? "Today" : day == today.AddDays(-1) ? "Yesterday" : day.ToString(day.Year == today.Year ? "dddd, MMM d" : "MMM d, yyyy");
+        var label = day == today ? "今天" : day == today.AddDays(-1) ? "昨天" : day.ToString(day.Year == today.Year ? "dddd, MMM d" : "MMM d, yyyy");
         var small = ImGui.GetFontSize() * 0.86f;
         var textSize = ImGui.CalcTextSize(label) * 0.86f;
         var pad = new Vector2(Layout.Scaled(10f), Layout.Scaled(3f));
@@ -481,9 +481,9 @@ public sealed class ChatWindow : Window, IDisposable
         ImGui.PopStyleVar();
         if (menuOpen)
         {
-            if (ImGui.Selectable("Copy text"))
+            if (ImGui.Selectable("复制文本"))
                 ImGui.SetClipboardText(entry.Text);
-            if (retry is not null && ImGui.Selectable("Retry"))
+            if (retry is not null && ImGui.Selectable("重试"))
                 retry();
             ImGui.EndPopup();
         }
@@ -496,7 +496,7 @@ public sealed class ChatWindow : Window, IDisposable
     {
         if (entry is { State: ChatEntryState.NotDelivered, Reason: { } reason })
         {
-            var text = $"Not delivered - {reason}.";
+            var text = $"未送达：{reason}。";
             var size = ImGui.CalcTextSize(text, false, avail * BubbleWidthShare) * 0.86f;
             ImGui.Dummy(new Vector2(0, Layout.Scaled(2f)));
             var pos = ImGui.GetCursorScreenPos() + new Vector2(entry.Outgoing ? avail - size.X : 0, 0);
@@ -580,11 +580,11 @@ public sealed class ChatWindow : Window, IDisposable
             draw.AddRectFilled(imageMin, imageMax, ImGui.GetColorU32(new Vector4(0, 0, 0, 0.25f)), rounding - pad);
             var (icon, label) = entry.Image switch
             {
-                ChatImageState.Preparing => (FontAwesomeIcon.CloudUploadAlt, "Sending picture…"),
-                ChatImageState.Downloading => (FontAwesomeIcon.CloudDownloadAlt, "Loading picture…"),
-                ChatImageState.Unavailable when entry.Outgoing => (FontAwesomeIcon.EyeSlash, "Picture not sent"),
-                ChatImageState.Unavailable => (FontAwesomeIcon.EyeSlash, "Picture no longer available"),
-                _ => (FontAwesomeIcon.Image, "Loading…"),
+                ChatImageState.Preparing => (FontAwesomeIcon.CloudUploadAlt, "正在发送图片…"),
+                ChatImageState.Downloading => (FontAwesomeIcon.CloudDownloadAlt, "正在加载图片…"),
+                ChatImageState.Unavailable when entry.Outgoing => (FontAwesomeIcon.EyeSlash, "图片未发送"),
+                ChatImageState.Unavailable => (FontAwesomeIcon.EyeSlash, "图片已失效"),
+                _ => (FontAwesomeIcon.Image, "加载中…"),
             };
             var iconSize = ImGui.GetFontSize() * 1.6f;
             var small = ImGui.GetFontSize() * 0.86f;
@@ -620,34 +620,34 @@ public sealed class ChatWindow : Window, IDisposable
         if (ImGui.IsItemHovered())
         {
             if (ready) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-            if (TickFor(entry.State) is { } tick && entry.Outgoing) Tip(ready ? $"{tick.Tooltip}\nClick to view full size." : tick.Tooltip);
-            else if (ready) Tip("Click to view full size.");
+            if (TickFor(entry.State) is { } tick && entry.Outgoing) Tip(ready ? $"{tick.Tooltip}\n点击查看原图。" : tick.Tooltip);
+            else if (ready) Tip("点击查看原图。");
         }
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, PopupPadding);
         var menuOpen = ImGui.BeginPopupContextItem("pictureMenu");
         ImGui.PopStyleVar();
         if (menuOpen)
         {
-            if (ready && ImGui.Selectable("View full size"))
+            if (ready && ImGui.Selectable("查看原图"))
             {
                 viewerPath = path;
                 viewerOpening = true;
             }
-            if (ready && ImGui.Selectable("Save picture..."))
+            if (ready && ImGui.Selectable("保存图片…"))
             {
                 var extension = Path.GetExtension(path!);
-                plugin.FileDialogManager.SaveFileDialog("Save picture", $"Picture{{{extension}}}", $"oathbound-{when:yyyyMMdd-HHmm}", extension, (ok, target) =>
+                plugin.FileDialogManager.SaveFileDialog("保存图片", $"图片{{{extension}}}", $"oathbound-{when:yyyyMMdd-HHmm}", extension, (ok, target) =>
                 {
                     if (!ok) return;
                     try { File.Copy(path!, target, overwrite: true); }
                     catch (Exception ex) { Plugin.Log.Warning(ex, "Chat picture couldn't be saved."); }
                 });
             }
-            if (hasCaption && ImGui.Selectable("Copy caption"))
+            if (hasCaption && ImGui.Selectable("复制图片说明"))
                 ImGui.SetClipboardText(entry.Text);
-            if (entry is { Image: ChatImageState.Downloading } && ImGui.Selectable("Try loading again"))
+            if (entry is { Image: ChatImageState.Downloading } && ImGui.Selectable("重新加载"))
                 Chat.RetryImage(entry);
-            if (retry is not null && ImGui.Selectable("Retry"))
+            if (retry is not null && ImGui.Selectable("重试"))
                 retry();
             ImGui.EndPopup();
         }
@@ -658,22 +658,22 @@ public sealed class ChatWindow : Window, IDisposable
     /// Opening an invite runs the normal code pairing: they see who it's from and accept, then the inviter confirms.
     private void InviteActions(string code)
     {
-        if (ImGui.SmallButton("Open invite"))
+        if (ImGui.SmallButton("打开邀请"))
         {
             plugin.SettingsWindow.ShowTab(SettingsTab.Identity);
             Plugin.FireAndForget(plugin.CodePairingService.LookupAsync(code, System.Threading.CancellationToken.None));
         }
         if (ImGui.IsItemHovered())
-            Tip("Opens it in Settings > Identity & Pairing. You'll see the inviting character and choose to accept or decline.");
+            Tip("在「设置 > 身份与配对」中查看发出邀请的角色，并选择接受或拒绝。");
         ImGui.Dummy(new Vector2(0, Layout.Scaled(2f)));
     }
 
     private static (FontAwesomeIcon Icon, Vector4 Color, string Tooltip)? TickFor(ChatEntryState state) => state switch
     {
-        ChatEntryState.Sending => (FontAwesomeIcon.Clock, MetaText, "Sending…"),
-        ChatEntryState.Waiting => (FontAwesomeIcon.Check, MetaText, "Waiting on the relay - they'll get it when they're online."),
-        ChatEntryState.Delivered => (FontAwesomeIcon.CheckDouble, Read, "Delivered"),
-        ChatEntryState.NotDelivered => (FontAwesomeIcon.ExclamationCircle, Theme.Error, "Not delivered"),
+        ChatEntryState.Sending => (FontAwesomeIcon.Clock, MetaText, "发送中…"),
+        ChatEntryState.Waiting => (FontAwesomeIcon.Check, MetaText, "消息已暂存于中继服务器，对方上线后会收到。"),
+        ChatEntryState.Delivered => (FontAwesomeIcon.CheckDouble, Read, "已送达"),
+        ChatEntryState.NotDelivered => (FontAwesomeIcon.ExclamationCircle, Theme.Error, "未送达"),
         _ => null,
     };
 
@@ -682,7 +682,7 @@ public sealed class ChatWindow : Window, IDisposable
     private string? InputHint()
     {
         var count = draft.Trim().Length;
-        return sendError ?? (count > PeerMessageCrypto.MaxChatChars - 200 ? $"{count}/{PeerMessageCrypto.MaxChatChars} characters" : null);
+        return sendError ?? (count > PeerMessageCrypto.MaxChatChars - 200 ? $"{count}/{PeerMessageCrypto.MaxChatChars} 个字符" : null);
     }
 
     /// The pill and send button, plus a line under them for the counter or a send error when there is one.
@@ -725,7 +725,7 @@ public sealed class ChatWindow : Window, IDisposable
             }
             ImGui.SetNextItemWidth(width - fieldX - pad * 2 - button);
             // The buffer is in bytes; the character limit is checked on send so multi-byte text isn't cut early.
-            var entered = ImGui.InputTextWithHint("##chatInput", $"Message {Name(conversation)}", ref draft, 4096, ImGuiInputTextFlags.EnterReturnsTrue);
+            var entered = ImGui.InputTextWithHint("##chatInput", $"给 {Name(conversation)} 发消息", ref draft, 4096, ImGuiInputTextFlags.EnterReturnsTrue);
             TutorialService.Anchor(TutorialAnchors.ChatInput);
             if (entered) Send(pairing, match);
         }
@@ -738,7 +738,7 @@ public sealed class ChatWindow : Window, IDisposable
         var fill = canSend ? (hovered ? Theme.AccentHover : Theme.Accent) : Incoming;
         draw.AddCircleFilled(center, button / 2, ImGui.GetColorU32(fill));
         IconAt(draw, FontAwesomeIcon.PaperPlane, ImGui.GetFontSize() * 0.95f, center, canSend ? new Vector4(1, 1, 1, 1) : Theme.TextMuted);
-        if (hovered) Tip(over ? $"Too long - at most {PeerMessageCrypto.MaxChatChars} characters." : "Send (Enter)");
+        if (hovered) Tip(over ? $"内容过长，最多 {PeerMessageCrypto.MaxChatChars} 个字符。" : "发送（Enter）");
 
         if (hint is not null)
         {
@@ -757,21 +757,21 @@ public sealed class ChatWindow : Window, IDisposable
         var attach = GhostIcon("attach", FontAwesomeIcon.Paperclip, size, Theme.TextMuted, false);
         TutorialService.Anchor(TutorialAnchors.ChatAttach);
         if (attach) ImGui.OpenPopup("attachMenu");
-        if (ImGui.IsItemHovered()) Tip("Send a picture");
+        if (ImGui.IsItemHovered()) Tip("发送图片");
 
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, PopupPadding);
         var open = ImGui.BeginPopup("attachMenu");
         ImGui.PopStyleVar();
         if (!open) return;
         var pairingId = pairing.Id;
-        if (ImGui.Selectable("Choose a picture..."))
+        if (ImGui.Selectable("选择图片…"))
         {
-            plugin.FileDialogManager.OpenFileDialog("Send a picture", "Pictures{.png,.jpg,.jpeg}", (ok, path) =>
+            plugin.FileDialogManager.OpenFileDialog("发送图片", "Pictures{.png,.jpg,.jpeg}", (ok, path) =>
             {
                 if (ok) SendPicture(pairingId, path, deleteSource: false);
             });
         }
-        if (ImGui.Selectable("Take a snapshot of the game"))
+        if (ImGui.Selectable("截取游戏画面"))
         {
             plugin.Snapshot.Open(file => SendPicture(pairingId, Path.Combine(ImageTile.Folder, file), deleteSource: true));
         }
@@ -793,21 +793,21 @@ public sealed class ChatWindow : Window, IDisposable
     {
         var open = GhostIcon("matchActions", FontAwesomeIcon.Plus, size, Theme.TextMuted, false);
         if (open) ImGui.OpenPopup("matchMenu");
-        if (ImGui.IsItemHovered()) Tip("Share your character or invite them to pair");
+        if (ImGui.IsItemHovered()) Tip("分享角色或邀请配对");
 
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, PopupPadding);
         var menu = ImGui.BeginPopup("matchMenu");
         ImGui.PopStyleVar();
         if (!menu) return;
-        if (ImGui.Selectable(match.SharedMyCharacter ? "Share my character again" : "Share my character"))
+        if (ImGui.Selectable(match.SharedMyCharacter ? "再次分享我的角色" : "分享我的角色"))
         {
             sendError = Chat.ShareCharacter(match);
             lastMessageCount = -1;
         }
-        if (ImGui.IsItemHovered()) Tip("Sends the character you're logged in on - name and world - to this match only.");
+        if (ImGui.IsItemHovered()) Tip("仅向当前匹配对象发送你登录的角色名和服务器。");
         var role = plugin.Configuration.Role;
-        if (role != PluginRole.Sub && ImGui.Selectable("Invite them to pair as my Sub")) Invite(match, PairingDirection.OwnerSide);
-        if (role != PluginRole.Owner && ImGui.Selectable("Invite them to pair as my Owner")) Invite(match, PairingDirection.SubSide);
+        if (role != PluginRole.Sub && ImGui.Selectable("邀请对方成为我的服从者")) Invite(match, PairingDirection.OwnerSide);
+        if (role != PluginRole.Owner && ImGui.Selectable("邀请对方成为我的主人")) Invite(match, PairingDirection.SubSide);
         ImGui.EndPopup();
     }
 
@@ -816,7 +816,7 @@ public sealed class ChatWindow : Window, IDisposable
     {
         if (CodePairingService.CurrentCharacter(plugin.Configuration.TriggerPhrase) is not { } self)
         {
-            sendError = "Log in to a character first.";
+            sendError = "请先登录角色。";
             return;
         }
         var receiverRole = mine == PairingDirection.OwnerSide ? "sub" : "owner";
@@ -828,7 +828,7 @@ public sealed class ChatWindow : Window, IDisposable
             {
                 if (code is null)
                 {
-                    sendError = service.LastError ?? "The pairing code couldn't be made.";
+                    sendError = service.LastError ?? "无法生成配对码。";
                     return;
                 }
                 Chat.SendMatchInvite(match, code, receiverRole);
@@ -857,15 +857,15 @@ public sealed class ChatWindow : Window, IDisposable
     }
 
     private static string Name(ChatConversation conversation) =>
-        string.IsNullOrWhiteSpace(conversation.PeerName) ? "Partner" : conversation.PeerName;
+        string.IsNullOrWhiteSpace(conversation.PeerName) ? "伙伴" : conversation.PeerName;
 
     /// "your Owner", "your Sub", or both when the two of you are each other's.
     private static string Role(ChatConversation conversation, IReadOnlyList<PairingState> pairings)
     {
-        if (conversation.IsMatch) return "your match";
+        if (conversation.IsMatch) return "你的匹配对象";
         var directions = pairings.Count > 0 ? pairings.Select(p => p.Direction).Distinct().ToList() : [conversation.Direction];
-        if (directions.Count > 1) return "your Owner and Sub";
-        return directions[0] == PairingDirection.OwnerSide ? "your Sub" : "your Owner";
+        if (directions.Count > 1) return "你的主人和服从者";
+        return directions[0] == PairingDirection.OwnerSide ? "你的服从者" : "你的主人";
     }
 
     private static void Avatar(ImDrawListPtr draw, Vector2 center, float radius, ChatConversation conversation, bool ended)

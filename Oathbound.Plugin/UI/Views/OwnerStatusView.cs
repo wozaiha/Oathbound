@@ -18,17 +18,17 @@ public static class OwnerStatusView
         var estimate = plugin.OwnerStatusEstimates.For(pairing);
         if (estimate is null)
         {
-            IconGlyph.WrappedDisabled("Estimated state: nothing active.");
+            IconGlyph.WrappedDisabled("估计状态：暂无生效项目。");
         }
         else
         {
             var parts = new List<string>();
-            if (estimate.Gagged) parts.Add("gagged");
-            if (estimate.Blindfolded) parts.Add("blindfolded");
-            if (estimate.Restrained) parts.Add("restrained");
-            if (estimate.Leashed) parts.Add("leashed");
-            Layout.TextWithActions($"Estimated state: {string.Join(", ", parts)}", Layout.ActionsWidth("Clear estimate"), t => Status.Inline(StatusKind.Info, t));
-            if (ImGui.Button("Clear estimate##ownerStatusClear"))
+            if (estimate.Gagged) parts.Add("已戴口塞");
+            if (estimate.Blindfolded) parts.Add("已蒙眼");
+            if (estimate.Restrained) parts.Add("受束缚");
+            if (estimate.Leashed) parts.Add("被牵引");
+            Layout.TextWithActions($"估计状态：{string.Join(", ", parts)}", Layout.ActionsWidth("清除估计状态"), t => Status.Inline(StatusKind.Info, t));
+            if (ImGui.Button("清除估计状态##ownerStatusClear"))
                 plugin.OwnerStatusEstimates.Clear(pairing.Id);
             if (includeRestraints)
                 DrawRestraints(plugin, estimate);
@@ -43,15 +43,15 @@ public static class OwnerStatusView
     {
         void Row(string what, DateTime end, string command, string id)
         {
-            Layout.TextWithActions($"{what} (comes off {TimeText.Until(end)})", Layout.ActionsWidth("End now"));
-            SendButton.Draw(plugin, new SendSpec($"ownerEnd_{id}", "End now") { Command = command, Small = true });
+            Layout.TextWithActions($"{what}（{TimeText.Until(end)} 解除）", Layout.ActionsWidth("立即结束"));
+            SendButton.Draw(plugin, new SendSpec($"ownerEnd_{id}", "立即结束") { Command = command, Small = true });
         }
         if (estimate.LastTitle is { } title && estimate.TitleEndsAtUtc is { } titleEnd)
-            Row($"Title \"{title}\"", titleEnd, "title clear", "title");
+            Row($"称号「{title}」", titleEnd, "title clear", "title");
         if (estimate.LastOutfit is { } outfit && estimate.OutfitEndsAtUtc is { } outfitEnd)
-            Row($"Outfit \"{outfit}\"", outfitEnd, "outfit unlock", "outfit");
+            Row($"套装「{outfit}」", outfitEnd, "outfit unlock", "outfit");
         foreach (var moodle in estimate.Moodles.Where(m => m.EndsAtUtc is not null).ToList())
-            Row($"Moodle \"{moodle.Name}\"", moodle.EndsAtUtc!.Value, ModuleWindow.MoodleRemoveCommand(moodle), $"moodle_{moodle.Name}");
+            Row($"状态「{moodle.Name}」", moodle.EndsAtUtc!.Value, ModuleWindow.MoodleRemoveCommand(moodle), $"moodle_{moodle.Name}");
     }
 
     /// One row per restraint sent, with its lock and an Unlock that sends `restraint unlock <name>`.
@@ -60,12 +60,12 @@ public static class OwnerStatusView
         foreach (var restraint in estimate.Restraints.ToList())
         {
             var lockText = restraint.ExpiresAtUtc is { } until
-                ? $"unlocks {TimeText.Until(until)}"
-                : "locked";
+                ? $"{TimeText.Until(until)} 解锁"
+                : "已锁定";
             if (restraint.HasKey)
-                lockText += ", key";
-            Layout.TextWithActions($"{restraint.Reference} ({lockText})", Layout.ActionsWidth("Unlock"));
-            SendButton.Draw(plugin, new SendSpec($"ownerUnlock_{restraint.Reference}", "Unlock") { Command = $"restraint unlock {restraint.Reference}", Small = true });
+                lockText += "，有钥匙";
+            Layout.TextWithActions($"{restraint.Reference} ({lockText})", Layout.ActionsWidth("解锁"));
+            SendButton.Draw(plugin, new SendSpec($"ownerUnlock_{restraint.Reference}", "解锁") { Command = $"restraint unlock {restraint.Reference}", Small = true });
         }
     }
 }

@@ -25,9 +25,9 @@ public static class ConsequenceValidator
     {
         var text = command.Trim();
         if (text.Length == 0)
-            return "Empty command.";
+            return "命令为空。";
         if (!CommandSelector.Fits(text))
-            return $"Longer than {CommandSelector.MaxCommandLength} characters.";
+            return $"超过 {CommandSelector.MaxCommandLength} 个字符。";
 
         var space = text.IndexOf(' ');
         var word = space < 0 ? text : text[..space];
@@ -35,10 +35,10 @@ public static class ConsequenceValidator
         if (!AllowedWords.Contains(word))
             return word.ToLowerInvariant() switch
             {
-                "teleport" => "Teleport can't be a rulebook consequence.",
-                "leash" or "follow" or ControlWords.Unleash => "Follow and leash can't be rulebook consequences.",
-                "collar" => "The collar can't be a rulebook consequence.",
-                _ => $"\"{word}\" isn't allowed in a rulebook. Use title, outfit, gesture, moodle, restraint, toy, revert all, deck draw reward/punishment, ledger +n/-n (points) or ladder up/down.",
+                "teleport" => "传送不能作为规则手册的执行结果。",
+                "leash" or "follow" or ControlWords.Unleash => "跟随和牵引不能作为规则手册的执行结果。",
+                "collar" => "项圈不能作为规则手册的执行结果。",
+                _ => $"规则手册不支持「{word}」。可使用 title、outfit、gesture、moodle、restraint、toy、revert all、deck draw reward/punishment、ledger +n/-n（积分）或 ladder up/down。",
             };
 
         switch (word.ToLowerInvariant())
@@ -46,16 +46,16 @@ public static class ConsequenceValidator
             case "outfit":
                 var verb = rest.Split(' ', 2)[0];
                 return verb.Equals("strip", StringComparison.OrdinalIgnoreCase) || verb.Equals("dress", StringComparison.OrdinalIgnoreCase)
-                    ? "Stripping pieces can't be a rulebook consequence."
+                    ? "规则手册不能将脱下单件装备作为执行结果。"
                     : null;
             case "revert":
-                return rest.Equals("all", StringComparison.OrdinalIgnoreCase) ? null : "Only \"revert all\" is allowed.";
+                return rest.Equals("all", StringComparison.OrdinalIgnoreCase) ? null : "仅允许使用「revert all」。";
             case DeckWord:
-                return CardPiles.TryParseDraw(rest, out _) ? null : "Use \"deck draw reward\" or \"deck draw punishment\".";
+                return CardPiles.TryParseDraw(rest, out _) ? null : "请使用「deck draw reward」或「deck draw punishment」。";
             case LedgerWord:
-                return LedgerCommand.TryParse(rest, out _, out _) ? null : "Use \"ledger +n\" or \"ledger -n\" to give or take n points, with n from 1 to 99.";
+                return LedgerCommand.TryParse(rest, out _, out _) ? null : "请使用「ledger +n」或「ledger -n」增减积分，n 为 1 至 99。";
             case LadderWord:
-                return LadderCommand.TryParse(rest, allowSet: false, out _, out _) ? null : "Use \"ladder up\" or \"ladder down\".";
+                return LadderCommand.TryParse(rest, allowSet: false, out _, out _) ? null : "请使用「ladder up」或「ladder down」。";
             case "customtrigger":
                 return CheckCustomTrigger(rest);
             default:
@@ -70,11 +70,11 @@ public static class ConsequenceValidator
         var afterLock = LockTimerOption.Strip(rest, out _).TrimStart();
         const string castWord = "cast ";
         if (!afterLock.StartsWith(castWord, StringComparison.OrdinalIgnoreCase))
-            return "Only a Custom Trigger \"cast\" bundle is allowed.";
+            return "自定义触发器仅允许使用 cast 组合命令。";
         if (!CustomTriggerCommand.TryParseCastCommand(afterLock[castWord.Length..].Trim(), out _, out var actions))
-            return "That Custom Trigger bundle couldn't be read.";
+            return "无法读取自定义触发器组合。";
         return actions.Any(a => a.Kind == CustomTriggerActionKind.Chat)
-            ? "A Custom Trigger with a chat action can't be a rulebook consequence."
+            ? "含聊天操作的自定义触发器不能作为规则手册的执行结果。"
             : null;
     }
 
@@ -88,15 +88,15 @@ public static class ConsequenceValidator
         if (ladder is null || ladder.Stages.Count == 0)
             return null;
         if (ladder.Stages.Count > RulebookLimits.MaxLadderStages)
-            return $"A ladder has at most {RulebookLimits.MaxLadderStages} stages.";
+            return $"阶梯最多 {RulebookLimits.MaxLadderStages} 级。";
         if (ladder.DecayHours is < 0 or > RulebookLimits.MaxLadderDecayHours || ladder.FailedStruggles is < 0 or > RulebookLimits.MaxLadderFailedStruggles)
-            return "The ladder's decay or failed-struggle setting is out of range.";
+            return "阶梯衰减或挣扎失败设置超出范围。";
         foreach (var stage in ladder.Stages)
         {
             if (stage.Struggle is < StruggleLevel.None or > StruggleLevel.Hard)
-                return $"Stage \"{stage.Name}\" has an unknown struggle setting.";
+                return $"等级「{stage.Name}」的挣扎设置无法识别。";
             if (CheckStageCommand(stage.Command) is { } problem)
-                return $"Stage \"{stage.Name}\": {problem}";
+                return $"等级「{stage.Name}」：{problem}";
         }
         return null;
     }
@@ -105,14 +105,14 @@ public static class ConsequenceValidator
     {
         var text = command.Trim();
         if (!text.StartsWith("restraint ", StringComparison.OrdinalIgnoreCase))
-            return "a stage must be a restraint.";
+            return "每一级必须对应一种束缚。";
         if (Check(text) is { } refused)
             return refused;
         var rest = LockTimerOption.Strip(text["restraint ".Length..], out var restraintLock).Trim();
         if (restraintLock.IsTimed || restraintLock.Key is not null)
-            return "the ladder is the lock, so a stage can't have a timer or a key.";
+            return "由阶梯控制锁定，不能单独设置计时器或钥匙。";
         if (rest.StartsWith("unlock", StringComparison.OrdinalIgnoreCase) || rest.StartsWith("timer", StringComparison.OrdinalIgnoreCase))
-            return "a stage must put a restraint on.";
+            return "每一级必须施加束缚。";
         return null;
     }
 

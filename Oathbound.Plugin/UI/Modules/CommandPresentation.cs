@@ -9,28 +9,28 @@ public static class CommandPresentation
 {
     public static string Action(CustomTriggerAction action) => action.Kind switch
     {
-        CustomTriggerActionKind.Title => $"Title · \"{action.TitleText}\"",
-        CustomTriggerActionKind.Outfit => $"Outfit · {action.OutfitDesignName}",
-        CustomTriggerActionKind.Gesture => $"Gesture · {action.GestureAnimationName}",
+        CustomTriggerActionKind.Title => $"称号 ·「{action.TitleText}」",
+        CustomTriggerActionKind.Outfit => $"套装 · {action.OutfitDesignName}",
+        CustomTriggerActionKind.Gesture => $"动作 · {action.GestureAnimationName}",
         CustomTriggerActionKind.Moodle => action.CustomMoodle is { } custom
-            ? $"Moodle · {MoodlesTextFormat.StripMarkup(custom.Title)} (Owner's)"
-            : $"Moodle · {MoodlesTextFormat.StripMarkup(action.MoodleStatusName)}",
-        CustomTriggerActionKind.Restraint => $"Restraint · {action.RestraintDeviceName}",
-        CustomTriggerActionKind.Chat => $"Chat · \"{action.ChatText}\"",
-        _ => "Unknown action",
+            ? $"状态 · {MoodlesTextFormat.StripMarkup(custom.Title)}（主人编写）"
+            : $"状态 · {MoodlesTextFormat.StripMarkup(action.MoodleStatusName)}",
+        CustomTriggerActionKind.Restraint => $"束缚 · {action.RestraintDeviceName}",
+        CustomTriggerActionKind.Chat => $"聊天 ·「{action.ChatText}」",
+        _ => "未知操作",
     };
 
     public static string RuleName(RestraintRuleKind kind) => kind switch
     {
-        RestraintRuleKind.ForcedPose => "Forced Pose",
-        RestraintRuleKind.WalkOnly => "Walk Only",
-        RestraintRuleKind.ActionBlock => "Action Block",
-        RestraintRuleKind.Blindfolded => "Blindfolded",
-        RestraintRuleKind.Gagged => "Gagged",
-        RestraintRuleKind.ArmsCuffed => "Arms Cuffed",
-        RestraintRuleKind.LegsCuffed => "Legs Cuffed",
-        RestraintRuleKind.FullBodyCuffed => "Full Body Cuffed",
-        _ => "Unknown rule",
+        RestraintRuleKind.ForcedPose => "强制姿势",
+        RestraintRuleKind.WalkOnly => "仅限步行",
+        RestraintRuleKind.ActionBlock => "禁用技能",
+        RestraintRuleKind.Blindfolded => "已蒙眼",
+        RestraintRuleKind.Gagged => "已戴口塞",
+        RestraintRuleKind.ArmsCuffed => "手铐",
+        RestraintRuleKind.LegsCuffed => "脚镣",
+        RestraintRuleKind.FullBodyCuffed => "全身束缚",
+        _ => "未知规则",
     };
 
     public static string Rule(RestraintRuleAssignment rule)
@@ -38,7 +38,7 @@ public static class CommandPresentation
         var name = RuleName(rule.Kind);
         return rule.Kind switch
         {
-            RestraintRuleKind.ForcedPose => rule.PoseModeId == 0 ? $"{name} · Animation mod" : $"{name} · {Pose(rule.PoseModeId)}",
+            RestraintRuleKind.ForcedPose => rule.PoseModeId == 0 ? $"{name} · 动画模组" : $"{name} · {Pose(rule.PoseModeId)}",
             RestraintRuleKind.Blindfolded => rule.BlindfoldLevel == BlindfoldLevel.Full ? name : $"{name} · {rule.BlindfoldLevel}",
             RestraintRuleKind.Gagged => (rule.GagLevel == GagLevel.Heavy ? name : $"{name} · {rule.GagLevel}") + (rule.CustomizePresetId is null ? "" : " · Customize+"),
             _ => name,
@@ -62,5 +62,5 @@ public static class CommandPresentation
         return $"{group} · {option}";
     }
 
-    public static string Pose(int id) => id switch { 1 => "Ground Sit", 2 => "Sit", 3 => "Doze", _ => "Unknown Pose" };
+    public static string Pose(int id) => id switch { 1 => "席地坐下", 2 => "坐下", 3 => "小憩", _ => "未知姿势" };
 }

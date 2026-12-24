@@ -237,8 +237,8 @@ public sealed class AchievementService
             State.Seeded = true;
             config.Save();
             if (seededUnlocks > 0)
-                toasts.Enqueue(new AchievementToast(null, 0, $"{seededUnlocks} achievement{(seededUnlocks == 1 ? "" : "s")} unlocked",
-                    "Oathbound now has achievements. Open them from the main window."));
+                toasts.Enqueue(new AchievementToast(null, 0, $"已解锁 {seededUnlocks} 项成就",
+                    "Oathbound 已新增成就系统，可从主窗口打开。"));
         }
         nextTickUtc = now + TickInterval;
     }

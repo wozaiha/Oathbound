@@ -13,8 +13,8 @@ public readonly record struct SendTarget(PairingState? Pairing, string? BlockedR
 /// The one readiness check every Owner send control uses, in the order the reasons are shown.
 public static class SendReadiness
 {
-    public const string NoSubReason = "Not paired with a Sub yet - pick an Owner-side pairing in the header, or pair in Settings.";
-    public const string ReconnectingReason = "Reconnecting to the Oathbound relay - sending works again once it's back.";
+    public const string NoSubReason = "尚未与服从者配对。请在顶部选择主人身份的配对，或前往设置配对。";
+    public const string ReconnectingReason = "正在重新连接 Oathbound 中继服务器，恢复后即可发送。";
 
     /// A short drop shouldn't make every send button flicker.
     private static readonly TimeSpan RelayGrace = TimeSpan.FromSeconds(2);
@@ -44,11 +44,11 @@ public static class SendReadiness
         if (pairing is not { Direction: PairingDirection.OwnerSide })
             return new SendTarget(null, NoSubReason);
         if (!pairing.IsPaired)
-            return new SendTarget(pairing, $"Your pairing with {pairing.PeerName ?? "your Sub"} isn't ready to send yet.");
+            return new SendTarget(pairing, $"你与 {pairing.PeerName ?? "你的服从者"} 的配对还未就绪，暂时无法发送。");
         if (RelayDown(plugin))
             return new SendTarget(pairing, ReconnectingReason);
         if (pairing.PeerRelayState == PeerRelayState.NeedsUpdate)
-            return new SendTarget(pairing, $"{pairing.PeerName} needs to update Oathbound before anything you send reaches them.");
+            return new SendTarget(pairing, $"{pairing.PeerName} 需要更新 Oathbound 才能收到你的命令。");
         return new SendTarget(pairing, null);
     }
 

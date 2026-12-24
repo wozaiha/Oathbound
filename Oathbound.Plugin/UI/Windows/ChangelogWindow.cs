@@ -12,7 +12,7 @@ public sealed class ChangelogWindow : Window, IDisposable
 {
     private readonly Plugin plugin;
 
-    public ChangelogWindow(Plugin plugin) : base("What's new in Oathbound###OathboundChangelog")
+    public ChangelogWindow(Plugin plugin) : base("Oathbound 更新内容###OathboundChangelog")
     {
         this.plugin = plugin;
         Flags = ImGuiWindowFlags.NoCollapse;
@@ -53,7 +53,7 @@ public sealed class ChangelogWindow : Window, IDisposable
             ImGui.SameLine();
             ImGui.TextDisabled(entry.Date);
             if (entry.Version != CurrentVersion)
-                IconGlyph.WrappedDisabled($"You're on {CurrentVersion}.");
+                IconGlyph.WrappedDisabled($"当前版本 {CurrentVersion}。");
             ImGui.Spacing();
 
             for (var i = 0; i < entry.Sections.Length; i++)
@@ -73,13 +73,13 @@ public sealed class ChangelogWindow : Window, IDisposable
 
         using (Theme.PushPrimaryButton())
         {
-            if (ImGui.Button("Got it"))
+            if (ImGui.Button("知道了"))
                 IsOpen = false;
         }
         ImGui.SameLine();
-        if (ImGui.Button("Join the Oathbound Discord"))
+        if (ImGui.Button("加入 Oathbound Discord"))
             Dalamud.Utility.Util.OpenLink(SupportLinks.DiscordUrl);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Updates and help\ndiscord.gg/87eMbV4FU9");
+            ImGui.SetTooltip("更新和帮助\ndiscord.gg/87eMbV4FU9");
     }
 }

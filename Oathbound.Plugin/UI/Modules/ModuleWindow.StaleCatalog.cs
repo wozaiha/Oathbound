@@ -25,15 +25,15 @@ public partial class ModuleWindow
         if (commands.Count == 0 && oaths.Count == 0)
             return;
 
-        using (Section.Begin("staleAnimations", $"Not in {SubName()}'s catalog"))
+        using (Section.Begin("staleAnimations", $"不在 {SubName()} 的目录中"))
         {
-            Status.Line(StatusKind.Caution, $"These use an animation {SubName()} no longer shares, so sending them fails on their side.");
+            Status.Line(StatusKind.Caution, $"这些项目使用了 {SubName()} 不再分享的动画，发送后无法在对方客户端执行。");
             foreach (var cmd in commands)
             {
                 using var id = ImRaii.PushId($"staleGesture_{cmd.Target}_{cmd.Label}");
                 ImGui.AlignTextToFramePadding();
                 ImGui.TextUnformatted(cmd.Label);
-                ContinueRowOrWrap(ButtonWidth("Delete"));
+                ContinueRowOrWrap(ButtonWidth("删除"));
                 if (ConfirmDelete.Button("delete", cmd.Label))
                 {
                     quick.Remove(cmd);
@@ -43,7 +43,7 @@ public partial class ModuleWindow
                 }
             }
             foreach (var oath in oaths)
-                IconGlyph.WrappedDisabled($"Oath \"{oath.Name}\" greets with {(oath.AnimationLabel.Length > 0 ? oath.AnimationLabel : "an animation")} - pick another in the Rulebook.");
+                IconGlyph.WrappedDisabled($"誓约「{oath.Name}」使用 {(oath.AnimationLabel.Length > 0 ? oath.AnimationLabel : "一个动画")} 问候，请在规则手册中重新选择。");
         }
     }
 
@@ -61,13 +61,13 @@ public partial class ModuleWindow
         if (stale.Count == 0)
             return;
 
-        using (Section.Begin("staleRestraints", $"Not in {SubName()}'s catalog"))
+        using (Section.Begin("staleRestraints", $"不在 {SubName()} 的目录中"))
         {
-            Status.Line(StatusKind.Caution, $"These use a restraint mod or animation {SubName()} no longer shares. Change their rules or delete them above.");
+            Status.Line(StatusKind.Caution, $"这些项目使用了 {SubName()} 不再分享的束缚模组或动画。请在上方修改规则或删除。");
             foreach (var cmd in stale)
                 ImGui.BulletText(cmd.Label);
         }
     }
 
-    private string SubName() => plugin.Configuration.ActivePairing?.PeerName ?? "your Sub";
+    private string SubName() => plugin.Configuration.ActivePairing?.PeerName ?? "你的服从者";
 }

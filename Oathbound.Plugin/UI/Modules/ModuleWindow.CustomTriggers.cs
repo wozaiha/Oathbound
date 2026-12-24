@@ -72,24 +72,24 @@ public sealed partial class ModuleWindow
     private void DrawCustomTriggersModule()
     {
         var config = plugin.Configuration;
-        IconGlyph.WrappedDisabled("Run several actions from one alias. Each action still needs its own permission.");
+        IconGlyph.WrappedDisabled("用一个别名执行多个操作。每项操作仍需单独授权。");
 
         var triggers = config.Aliases.CustomTriggers;
-        var items = triggers.Select((t, i) => new ListDetailItem($"ct:{i}", t.Alias, t.Actions.Count == 1 ? "1 action" : $"{t.Actions.Count} actions")).ToList();
+        var items = triggers.Select((t, i) => new ListDetailItem($"ct:{i}", t.Alias, t.Actions.Count == 1 ? "1 项操作" : $"{t.Actions.Count} 项操作")).ToList();
         if (creatingCustomTrigger)
-            items.Add(new ListDetailItem(NewCustomTriggerKey, "New trigger"));
+            items.Add(new ListDetailItem(NewCustomTriggerKey, "新建触发器"));
 
-        using (Section.Begin("customTriggerList", "Your custom triggers"))
+        using (Section.Begin("customTriggerList", "你的自定义触发器"))
         {
             customTriggerListDetail.Draw("customTriggers", items, DrawCustomTriggerToolbar,
                 item => DrawCustomTriggerDetail(config, triggers, item), () => CustomTriggerDirty(triggers),
-                item => LoadCustomTriggerDraft(triggers, item), "No custom triggers yet. Use + New to build one.");
+                item => LoadCustomTriggerDraft(triggers, item), "暂无自定义触发器。点击「+ 新建」创建。");
         }
     }
 
     private void DrawCustomTriggerToolbar()
     {
-        if (!ImGui.Button("+ New##customTrigger"))
+        if (!ImGui.Button("+ 新建##customTrigger"))
             return;
         ResetCustomTriggerDraft();
         creatingCustomTrigger = true;
@@ -129,7 +129,7 @@ public sealed partial class ModuleWindow
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose a custom trigger, or use + New to build one.");
+            IconGlyph.WrappedDisabled("选择触发器，或点击「+ 新建」。");
             return;
         }
         if (item.Key != NewCustomTriggerKey && editingCustomTriggerIndex is { } index && index < triggers.Count)
@@ -151,14 +151,14 @@ public sealed partial class ModuleWindow
 
     private void DrawCustomTriggerEditor(PluginConfig config, List<CustomTriggerDefinition> triggers)
     {
-        using var editorBox = Section.Begin("customTriggerEditor", editingCustomTriggerIndex is null ? "New trigger" : "Edit trigger");
-        ImGui.InputText("Alias##newCustomTrigger", ref ctNewAlias, 32);
-        IconGlyph.HelpMarker("Short word your Owner sends. Runs every allowed action below in order.");
+        using var editorBox = Section.Begin("customTriggerEditor", editingCustomTriggerIndex is null ? "新建触发器" : "编辑触发器");
+        ImGui.InputText("别名##newCustomTrigger", ref ctNewAlias, 32);
+        IconGlyph.HelpMarker("主人发送此短语后，将按顺序执行下方已授权的操作。");
         DrawReservedWordWarning(ctNewAlias);
 
         if (ctDraftActions.Count > 0)
         {
-            Section.SubHeading("Actions in this trigger");
+            Section.SubHeading("此触发器的操作");
             for (var i = 0; i < ctDraftActions.Count; i++)
             {
                 ImGui.PushID($"ctDraftAction_{i}");
@@ -174,15 +174,15 @@ public sealed partial class ModuleWindow
                         MoveDraftAction(ctDraftActions, i, i + 1, ref editingCustomTriggerActionIndex);
                 if (editable)
                 {
-                    ContinueRowOrWrap(ButtonWidth("Edit"));
-                    if (ImGui.Button("Edit"))
+                    ContinueRowOrWrap(ButtonWidth("编辑"));
+                    if (ImGui.Button("编辑"))
                     {
                         LoadSubActionDraft(ctDraftActions[i]);
                         editingCustomTriggerActionIndex = i;
                     }
                 }
-                ContinueRowOrWrap(ButtonWidth("Remove"));
-                if (ImGui.Button("Remove"))
+                ContinueRowOrWrap(ButtonWidth("移除"));
+                if (ImGui.Button("移除"))
                 {
                     RemoveDraftAction(ctDraftActions, i, ref editingCustomTriggerActionIndex);
                     ImGui.PopID();
@@ -192,13 +192,13 @@ public sealed partial class ModuleWindow
             }
         }
 
-        Section.SubHeading(editingCustomTriggerActionIndex is null ? "Add an action" : "Edit action");
+        Section.SubHeading(editingCustomTriggerActionIndex is null ? "添加操作" : "编辑操作");
         var kindNames = Enum.GetNames<CustomTriggerActionKind>();
         ctNewActionKindIndex = Math.Clamp(ctNewActionKindIndex, 0, kindNames.Length - 1);
-        ImGui.Combo("Action type##newCtKind", ref ctNewActionKindIndex, kindNames, kindNames.Length);
+        ImGui.Combo("操作类型##newCtKind", ref ctNewActionKindIndex, kindNames, kindNames.Length);
         var kind = Enum.Parse<CustomTriggerActionKind>(kindNames[ctNewActionKindIndex]);
         if (editingCustomTriggerActionIndex is not null)
-            IconGlyph.WrappedColored(Theme.Accent, "Editing this action. Change its values below, then choose Save action.");
+            IconGlyph.WrappedColored(Theme.Accent, "在下方修改参数，然后点击「保存操作」。");
 
         var kindBlocked = plugin.DependencyStatus.MissingReason(DependencyGates.CustomTriggerPart(kind));
         if (kindBlocked is not null)
@@ -208,13 +208,13 @@ public sealed partial class ModuleWindow
         switch (kind)
         {
             case CustomTriggerActionKind.Title:
-                ImGui.InputText("Text##newCtTitle", ref ctTitleText, 64);
-                ImGui.Checkbox("Prefix##newCtTitle", ref ctTitleIsPrefix);
-                ImGui.ColorEdit3("Color##newCtTitle", ref ctTitleColor);
+                ImGui.InputText("文本##newCtTitle", ref ctTitleText, 64);
+                ImGui.Checkbox("前缀##newCtTitle", ref ctTitleIsPrefix);
+                ImGui.ColorEdit3("颜色##newCtTitle", ref ctTitleColor);
                 DrawGlowPicker("newCtTitle", ref ctTitleHasGlow, ref ctTitleGlow);
                 using (ImRaii.Disabled(ctTitleText.Length == 0))
                 {
-                    if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "Add action" : "Save action")}##newCtTitleBtn"))
+                    if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "添加操作" : "保存操作")}##newCtTitleBtn"))
                     {
                         CommitSubAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Title, TitleText = ctTitleText, TitleIsPrefix = ctTitleIsPrefix, TitleColor = ctTitleColor, TitleGlow = ctTitleHasGlow ? ctTitleGlow : null });
                         ctTitleText = "";
@@ -230,13 +230,13 @@ public sealed partial class ModuleWindow
                 var designs = config.WardrobeMapping.LocalDesigns.Values.ToList();
                 if (designs.Count == 0)
                 {
-                    DrawGoToSyncTabPrompt("No scanned designs yet.");
+                    DrawGoToSyncTabPrompt("尚未扫描到设计。");
                     break;
                 }
                 var designNames = designs.Select(d => d.Name).ToArray();
                 ctOutfitDesignIndex = Math.Clamp(ctOutfitDesignIndex, 0, designNames.Length - 1);
-                ImGui.Combo("Design##newCtOutfit", ref ctOutfitDesignIndex, designNames, designNames.Length);
-                if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "Add action" : "Save action")}##newCtOutfitBtn"))
+                ImGui.Combo("设计##newCtOutfit", ref ctOutfitDesignIndex, designNames, designNames.Length);
+                if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "添加操作" : "保存操作")}##newCtOutfitBtn"))
                 {
                     var design = designs[ctOutfitDesignIndex];
                     CommitSubAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Outfit, OutfitDesignId = design.DesignId, OutfitDesignName = design.Name });
@@ -244,11 +244,11 @@ public sealed partial class ModuleWindow
                 break;
 
             case CustomTriggerActionKind.Gesture:
-                if (ImGui.Button(ctSelectedGesture is null ? "Choose animation...##newCtGesture" : $"Change animation... ({ctSelectedGesture.DisplayLabel})##newCtGesture"))
+                if (ImGui.Button(ctSelectedGesture is null ? "选择动画…##newCtGesture" : $"更换动画…（{ctSelectedGesture.DisplayLabel}）##newCtGesture"))
                     plugin.AnimationPickerWindow.Open(entry => ctSelectedGesture = entry);
                 using (ImRaii.Disabled(ctSelectedGesture is null))
                 {
-                    if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "Add action" : "Save action")}##newCtGestureBtn") && ctSelectedGesture is { } chosenGesture)
+                    if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "添加操作" : "保存操作")}##newCtGestureBtn") && ctSelectedGesture is { } chosenGesture)
                     {
                         CommitSubAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Gesture, GestureId = chosenGesture.Id, GestureAnimationName = chosenGesture.AnimationName });
                         ctSelectedGesture = null;
@@ -260,13 +260,13 @@ public sealed partial class ModuleWindow
                 var statuses = config.MoodlesMapping.LocalCatalog.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
                 if (statuses.Count == 0)
                 {
-                    DrawGoToSyncTabPrompt("No scanned Moodles statuses yet.");
+                    DrawGoToSyncTabPrompt("尚未扫描到 Moodles 状态。");
                     break;
                 }
                 var statusNames = statuses.Select(s => MoodlesTextFormat.StripMarkup(s.Name)).ToArray();
                 ctMoodleStatusIndex = Math.Clamp(ctMoodleStatusIndex, 0, statusNames.Length - 1);
-                ImGui.Combo("Status##newCtMoodle", ref ctMoodleStatusIndex, statusNames, statusNames.Length);
-                if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "Add action" : "Save action")}##newCtMoodleBtn"))
+                ImGui.Combo("状态##newCtMoodle", ref ctMoodleStatusIndex, statusNames, statusNames.Length);
+                if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "添加操作" : "保存操作")}##newCtMoodleBtn"))
                 {
                     var status = statuses[ctMoodleStatusIndex];
                     CommitSubAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Moodle, MoodleStatusId = status.StatusId, MoodleStatusName = status.Name });
@@ -276,17 +276,17 @@ public sealed partial class ModuleWindow
             case CustomTriggerActionKind.Restraint:
                 var restraintChoices = config.RestraintMapping.Devices.Values.Select(d => (Id: d.Id, Name: d.Name, CatalogId: "", ItemId: 0UL))
                     .Concat(config.RestraintMapping.ConfiguredMods.Where(x => x.ItemId > 0 && x.Rules.Count > 0)
-                        .Select(x => (Id: x.Id, Name: $"{x.Name} (Penumbra)", CatalogId: x.CatalogId, ItemId: x.ItemId!.Value))).ToList();
+                        .Select(x => (Id: x.Id, Name: $"{x.Name}（Penumbra）", CatalogId: x.CatalogId, ItemId: x.ItemId!.Value))).ToList();
                 if (restraintChoices.Count == 0)
                 {
-                    IconGlyph.WrappedDisabled("No configured restraint devices yet - configure one in the Restraints tab first.");
+                    IconGlyph.WrappedDisabled("尚无束缚设备，请先在束缚页配置。");
                     break;
                 }
                 var deviceNames = restraintChoices.Select(d => d.Name).ToArray();
                 ctRestraintDeviceIndex = Math.Clamp(ctRestraintDeviceIndex, 0, deviceNames.Length - 1);
-                ImGui.Combo("Device##newCtRestraint", ref ctRestraintDeviceIndex, deviceNames, deviceNames.Length);
-                IconGlyph.HelpMarker("Toggles this restraint when the trigger fires.");
-                if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "Add action" : "Save action")}##newCtRestraintBtn"))
+                ImGui.Combo("设备##newCtRestraint", ref ctRestraintDeviceIndex, deviceNames, deviceNames.Length);
+                IconGlyph.HelpMarker("触发时切换此束缚。");
+                if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "添加操作" : "保存操作")}##newCtRestraintBtn"))
                 {
                     var device = restraintChoices[ctRestraintDeviceIndex];
                     CommitSubAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Restraint, RestraintDeviceId = device.CatalogId.Length == 0 ? device.Id : "", RestraintCatalogId = device.CatalogId, RestraintItemId = device.ItemId, RestraintDeviceName = device.Name });
@@ -294,11 +294,11 @@ public sealed partial class ModuleWindow
                 break;
 
             case CustomTriggerActionKind.Chat:
-                ImGui.InputText("Message##newCtChat", ref ctChatText, 400);
-                IconGlyph.HelpMarker("Sent exactly as typed, unmodified - start it with a slash command (e.g. /sit) or a channel prefix (e.g. /p) to use those instead of your default chat channel. Needs the Custom chat messages permission and its own acknowledgement in Settings - see the README's Automation risk section.");
+                ImGui.InputText("消息##newCtChat", ref ctChatText, 400);
+                IconGlyph.HelpMarker("原样发送输入的内容。可以斜杠命令（如 /sit）或频道前缀（如 /p）开头，否则发送到默认频道。需在设置中单独确认风险并启用自定义聊天消息权限。详见 README 的自动化风险章节。");
                 using (ImRaii.Disabled(ctChatText.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "Add action" : "Save action")}##newCtChatBtn"))
+                    if (ImGui.Button($"{(editingCustomTriggerActionIndex is null ? "添加操作" : "保存操作")}##newCtChatBtn"))
                     {
                         CommitSubAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Chat, ChatText = ctChatText });
                         ctChatText = "";
@@ -313,10 +313,10 @@ public sealed partial class ModuleWindow
         var duplicateAlias = triggers.Where((_, i) => i != editingCustomTriggerIndex)
             .Any(t => string.Equals(t.Alias, ctNewAlias.Trim(), StringComparison.OrdinalIgnoreCase));
         if (duplicateAlias)
-            Status.Line(StatusKind.Caution, "A custom trigger already uses this alias.");
+            Status.Line(StatusKind.Caution, "此别名已被其他触发器占用。");
         using (ImRaii.Disabled(ctNewAlias.Trim().Length == 0 || IsReserved(ctNewAlias) || ctDraftActions.Count == 0 || duplicateAlias))
         {
-            if (ImGui.Button(editingCustomTriggerIndex is null ? "Save trigger" : "Save changes"))
+            if (ImGui.Button(editingCustomTriggerIndex is null ? "保存触发器" : "保存更改"))
             {
                 var replacement = new CustomTriggerDefinition { Alias = ctNewAlias.Trim(), Actions = ctDraftActions.Select(CloneAction).ToList() };
                 int savedIndex;
@@ -337,7 +337,7 @@ public sealed partial class ModuleWindow
             }
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel##editCustomTrigger"))
+        if (ImGui.Button("取消##editCustomTrigger"))
         {
             if (editingCustomTriggerIndex is { } cancelIndex)
                 LoadCustomTriggerDraft(triggers, new ListDetailItem($"ct:{cancelIndex}", ""));
@@ -366,7 +366,7 @@ public sealed partial class ModuleWindow
     }
 
     private static float DraftActionButtonsWidth(bool editable) =>
-        editable ? ActionsWidth("↑", "↓", "Edit", "Remove") : ActionsWidth("↑", "↓", "Remove");
+        editable ? ActionsWidth("↑", "↓", "编辑", "移除") : ActionsWidth("↑", "↓", "移除");
 
     private static CustomTriggerAction CloneAction(CustomTriggerAction action) => new()
     {
@@ -457,15 +457,15 @@ public sealed partial class ModuleWindow
     /// Actions are typed by name only: the Owner's install can't see the Sub's catalogs.
     private void DrawCustomTriggerQuickSection(bool canSend)
     {
-        IconGlyph.WrappedDisabled("Bundle actions under one name, using the names your Sub gave you.");
+        IconGlyph.WrappedDisabled("使用服从者提供的名称，将多项操作组合在一起。");
 
         ItemWidth(220);
-        ImGui.InputText("Label##ctqLabel", ref ctqLabel, 32);
-        IconGlyph.HelpMarker("Your own reference name for this bundle - never matched against anything on your Sub's side.");
+        ImGui.InputText("标签##ctqLabel", ref ctqLabel, 32);
+        IconGlyph.HelpMarker("仅供你识别此组合，不用于匹配对方的设置。");
 
         if (ctqDraftActions.Count > 0)
         {
-            Section.SubHeading("Actions in this bundle");
+            Section.SubHeading("组合中的操作");
             for (var i = 0; i < ctqDraftActions.Count; i++)
             {
                 ImGui.PushID($"ctqDraftAction_{i}");
@@ -481,15 +481,15 @@ public sealed partial class ModuleWindow
                         MoveDraftAction(ctqDraftActions, i, i + 1, ref editingOwnerActionIndex);
                 if (editable)
                 {
-                    ContinueRowOrWrap(ButtonWidth("Edit"));
-                    if (ImGui.Button("Edit"))
+                    ContinueRowOrWrap(ButtonWidth("编辑"));
+                    if (ImGui.Button("编辑"))
                     {
                         LoadOwnerActionDraft(ctqDraftActions[i]);
                         editingOwnerActionIndex = i;
                     }
                 }
-                ContinueRowOrWrap(ButtonWidth("Remove"));
-                if (ImGui.Button("Remove"))
+                ContinueRowOrWrap(ButtonWidth("移除"));
+                if (ImGui.Button("移除"))
                 {
                     RemoveDraftAction(ctqDraftActions, i, ref editingOwnerActionIndex);
                     ImGui.PopID();
@@ -499,26 +499,26 @@ public sealed partial class ModuleWindow
             }
         }
 
-        Section.SubHeading(editingOwnerActionIndex is null ? "Add an action" : "Edit action");
+        Section.SubHeading(editingOwnerActionIndex is null ? "添加操作" : "编辑操作");
         var kindNames = Enum.GetNames<CustomTriggerActionKind>();
         ctqKindIndex = Math.Clamp(ctqKindIndex, 0, kindNames.Length - 1);
         ItemWidth(160);
-        ImGui.Combo("Action type##ctqKind", ref ctqKindIndex, kindNames, kindNames.Length);
+        ImGui.Combo("操作类型##ctqKind", ref ctqKindIndex, kindNames, kindNames.Length);
         var kind = Enum.Parse<CustomTriggerActionKind>(kindNames[ctqKindIndex]);
         if (editingOwnerActionIndex is not null)
-            IconGlyph.WrappedColored(Theme.Accent, "Editing this action. Change its values below, then choose Save.");
+            IconGlyph.WrappedColored(Theme.Accent, "在下方修改参数，然后点击「保存」。");
 
         switch (kind)
         {
             case CustomTriggerActionKind.Title:
                 ItemWidth(220);
-                ImGui.InputText("Text##ctqTitle", ref ctqTitleText, 64);
-                ImGui.Checkbox("Prefix##ctqTitle", ref ctqTitleIsPrefix);
-                ImGui.ColorEdit3("Color##ctqTitle", ref ctqTitleColor);
+                ImGui.InputText("文本##ctqTitle", ref ctqTitleText, 64);
+                ImGui.Checkbox("前缀##ctqTitle", ref ctqTitleIsPrefix);
+                ImGui.ColorEdit3("颜色##ctqTitle", ref ctqTitleColor);
                 DrawGlowPicker("ctqTitle", ref ctqTitleHasGlow, ref ctqTitleGlow);
                 using (ImRaii.Disabled(ctqTitleText.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqTitleBtn"))
+                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqTitleBtn"))
                     {
                         CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Title, TitleText = ctqTitleText.Trim(), TitleIsPrefix = ctqTitleIsPrefix, TitleColor = ctqTitleColor, TitleGlow = ctqTitleHasGlow ? ctqTitleGlow : null });
                         ctqTitleText = "";
@@ -532,11 +532,11 @@ public sealed partial class ModuleWindow
 
             case CustomTriggerActionKind.Outfit:
                 ItemWidth(220);
-                ImGui.InputText("Design name##ctqOutfit", ref ctqOutfitName, 32);
-                IconGlyph.HelpMarker("Type the exact wardrobe design name your Sub told you.");
+                ImGui.InputText("设计名称##ctqOutfit", ref ctqOutfitName, 32);
+                IconGlyph.HelpMarker("请准确输入服从者提供的衣柜设计名称。");
                 using (ImRaii.Disabled(ctqOutfitName.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqOutfitBtn"))
+                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqOutfitBtn"))
                     {
                         CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Outfit, OutfitDesignName = ctqOutfitName.Trim() });
                         ctqOutfitName = "";
@@ -546,11 +546,11 @@ public sealed partial class ModuleWindow
 
             case CustomTriggerActionKind.Gesture:
                 ItemWidth(220);
-                ImGui.InputText("Animation name##ctqGesture", ref ctqGestureName, 32);
-                IconGlyph.HelpMarker("Type the exact animation name your Sub told you.");
+                ImGui.InputText("动画名称##ctqGesture", ref ctqGestureName, 32);
+                IconGlyph.HelpMarker("请准确输入服从者提供的动画名称。");
                 using (ImRaii.Disabled(ctqGestureName.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqGestureBtn"))
+                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqGestureBtn"))
                     {
                         CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Gesture, GestureAnimationName = ctqGestureName.Trim() });
                         ctqGestureName = "";
@@ -564,16 +564,16 @@ public sealed partial class ModuleWindow
                 var customs = plugin.Configuration.QuickCommands.CustomMoodles.Where(c => c.CustomMoodle is not null).ToList();
                 if (customs.Count > 0)
                 {
-                    var names = new[] { "One of your Sub's moodles" }.Concat(customs.Select(c => $"Yours: {c.Label}")).ToArray();
+                    var names = new[] { "服从者的状态效果" }.Concat(customs.Select(c => $"你的状态：{c.Label}")).ToArray();
                     ctqCustomMoodleIndex = Math.Clamp(ctqCustomMoodleIndex, -1, customs.Count - 1);
                     var pick = ctqCustomMoodleIndex + 1;
                     ItemWidth(220);
-                    if (ImGui.Combo("Moodle##ctqMoodleSource", ref pick, names, names.Length))
+                    if (ImGui.Combo("状态效果##ctqMoodleSource", ref pick, names, names.Length))
                         ctqCustomMoodleIndex = pick - 1;
                     if (ctqCustomMoodleIndex >= 0)
                     {
-                        IconGlyph.HelpMarker("Your Sub has to allow moodles you write.");
-                        if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqCustomMoodleBtn"))
+                        IconGlyph.HelpMarker("服从者需允许你自定义状态效果。");
+                        if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqCustomMoodleBtn"))
                         {
                             var custom = customs[ctqCustomMoodleIndex].CustomMoodle!.Clone();
                             CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Moodle, MoodleStatusName = custom.Title, CustomMoodle = custom });
@@ -583,11 +583,11 @@ public sealed partial class ModuleWindow
                     }
                 }
                 ItemWidth(220);
-                ImGui.InputText("Status name##ctqMoodle", ref ctqMoodleName, 32);
-                IconGlyph.HelpMarker("Type the exact Moodles status name your Sub told you.");
+                ImGui.InputText("状态名称##ctqMoodle", ref ctqMoodleName, 32);
+                IconGlyph.HelpMarker("请准确输入服从者提供的 Moodles 状态名称。");
                 using (ImRaii.Disabled(ctqMoodleName.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqMoodleBtn"))
+                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqMoodleBtn"))
                     {
                         CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Moodle, MoodleStatusName = ctqMoodleName.Trim() });
                         ctqMoodleName = "";
@@ -598,11 +598,11 @@ public sealed partial class ModuleWindow
 
             case CustomTriggerActionKind.Restraint:
                 ItemWidth(220);
-                ImGui.InputText("Device name##ctqRestraint", ref ctqRestraintName, 32);
-                IconGlyph.HelpMarker("The restraint name your Sub gave you. Always applies; release it from Restraints.");
+                ImGui.InputText("设备名称##ctqRestraint", ref ctqRestraintName, 32);
+                IconGlyph.HelpMarker("服从者提供的束缚名称。每次均会施加，需在束缚模块解除。");
                 using (ImRaii.Disabled(ctqRestraintName.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqRestraintBtn"))
+                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqRestraintBtn"))
                     {
                         CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Restraint, RestraintDeviceName = ctqRestraintName.Trim() });
                         ctqRestraintName = "";
@@ -612,11 +612,11 @@ public sealed partial class ModuleWindow
 
             case CustomTriggerActionKind.Chat:
                 ItemWidth(320);
-                ImGui.InputText("Message##ctqChat", ref ctqChatText, 400);
-                IconGlyph.HelpMarker("Sent exactly as typed, unmodified - start it with a slash command (e.g. /sit) or a channel prefix (e.g. /p) to use those instead of the default chat channel. Needs your Sub's Custom chat messages permission and its own acknowledgement (see the README's Automation risk section).");
+                ImGui.InputText("消息##ctqChat", ref ctqChatText, 400);
+                IconGlyph.HelpMarker("原样发送输入的内容。可以斜杠命令（如 /sit）或频道前缀（如 /p）开头，否则发送到默认频道。服从者需单独确认风险并启用自定义聊天消息权限，详见 README 的自动化风险章节。");
                 using (ImRaii.Disabled(ctqChatText.Trim().Length == 0))
                 {
-                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "Add" : "Save")}##ctqChatBtn"))
+                    if (ImGui.Button($"{(editingOwnerActionIndex is null ? "添加" : "保存")}##ctqChatBtn"))
                     {
                         CommitOwnerAction(new CustomTriggerAction { Kind = CustomTriggerActionKind.Chat, ChatText = ctqChatText });
                         ctqChatText = "";
@@ -629,7 +629,7 @@ public sealed partial class ModuleWindow
         var bundleHasRestraint = ctqDraftActions.Any(a => a.Kind == CustomTriggerActionKind.Restraint);
         if (bundleHasRestraint)
         {
-            Section.SubHeading("Restraint lock");
+            Section.SubHeading("束缚锁");
             // Only a restraint whose rules travel in the bundle has somewhere to carry the setting.
             var carriesRules = ctqDraftActions.Any(a => a.Kind == CustomTriggerActionKind.Restraint && a.RestraintRules is not null);
             var lockSettings = new LockSettings(ctqLockSeconds, ctqLockKey, ctqStruggle, ctqStrugglePenalty);
@@ -637,7 +637,7 @@ public sealed partial class ModuleWindow
                     carriesRules ? LockExtras.KeyAndStruggle : LockExtras.Key))
                 (ctqLockSeconds, ctqLockKey, ctqStruggle, ctqStrugglePenalty) = (lockSettings.Seconds, lockSettings.Key ?? "", lockSettings.Struggle, lockSettings.PenaltyMinutes);
             if (!carriesRules)
-                IconGlyph.WrappedDisabled("Struggling can only be allowed for a restraint picked from your Sub's synced list, which carries its rules.");
+                IconGlyph.WrappedDisabled("仅从服从者同步列表中选择的束缚带有规则，才能允许挣扎。");
         }
         var bundleLockSeconds = bundleHasRestraint ? ctqLockSeconds : null;
         var bundleStruggle = bundleHasRestraint ? ctqStruggle : StruggleLevel.None;
@@ -650,10 +650,10 @@ public sealed partial class ModuleWindow
         {
             var command = CustomTriggerCommand.BuildCastCommand(ctqLabel.Trim(), ctqDraftActions);
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(editingOwnerBundle is null ? "Send or save this bundle:" : "Update this saved bundle:");
-            ContinueRowOrWrap(ButtonWidth("Send"));
-            SendButton.Draw(plugin, new SendSpec("ctqCustomTrigger", "Send") { Command = OwnerLockOption.Apply(RestraintStruggle.Insert(command, new StruggleSetting(bundleStruggle, bundlePenalty)), bundleLockSeconds, bundleKey), AnchorQuickSend = true });
-            ContinueRowOrWrap(ButtonWidth("Save bundle"));
+            ImGui.TextUnformatted(editingOwnerBundle is null ? "发送或保存此组合：" : "更新已保存的组合：");
+            ContinueRowOrWrap(ButtonWidth("发送"));
+            SendButton.Draw(plugin, new SendSpec("ctqCustomTrigger", "发送") { Command = OwnerLockOption.Apply(RestraintStruggle.Insert(command, new StruggleSetting(bundleStruggle, bundlePenalty)), bundleLockSeconds, bundleKey), AnchorQuickSend = true });
+            ContinueRowOrWrap(ButtonWidth("保存组合"));
             var aliases = plugin.Configuration.QuickCommands.Aliases;
             var stale = editingOwnerBundle is not null && !aliases.Contains(editingOwnerBundle);
             var duplicate = aliases.Any(q => !ReferenceEquals(q, editingOwnerBundle) &&
@@ -662,7 +662,7 @@ public sealed partial class ModuleWindow
             var safe = CommandSelector.Fits(command);
             using (ImRaii.Disabled(stale || duplicate || !safe))
             {
-                if (ImGui.Button($"{(editingOwnerBundle is null ? "Save bundle" : "Save changes")}##ctqSave"))
+                if (ImGui.Button($"{(editingOwnerBundle is null ? "保存组合" : "保存更改")}##ctqSave"))
                 {
                     if (editingOwnerBundle is null)
                         aliases.Add(new QuickCommand { Label = ctqLabel.Trim(), Command = command, LockSeconds = bundleLockSeconds, LockKey = bundleKey, Struggle = bundleStruggle, StrugglePenaltyMinutes = bundlePenalty });
@@ -679,16 +679,16 @@ public sealed partial class ModuleWindow
                     ClearOwnerBundleDraft();
                 }
             }
-            if (stale) Status.Line(StatusKind.Caution, "This saved bundle was removed while it was being edited.");
-            else if (duplicate) Status.Line(StatusKind.Caution, "Another saved bundle already uses this label or command.");
-            else if (!safe) Status.Line(StatusKind.Caution, "This bundle is too long to send.");
-            ContinueRowOrWrap(ButtonWidth("Cancel"));
-            if (ImGui.Button($"{(editingOwnerBundle is null ? "Clear bundle" : "Cancel")}##ctq"))
+            if (stale) Status.Line(StatusKind.Caution, "编辑期间此组合已被移除。");
+            else if (duplicate) Status.Line(StatusKind.Caution, "标签或命令已被其他组合使用。");
+            else if (!safe) Status.Line(StatusKind.Caution, "组合过长，无法发送。");
+            ContinueRowOrWrap(ButtonWidth("取消"));
+            if (ImGui.Button($"{(editingOwnerBundle is null ? "清空组合" : "取消")}##ctq"))
                 ClearOwnerBundleDraft();
         }
         else
         {
-            Status.Line(StatusKind.Caution, "Give this bundle a label and at least one action before it can be sent.");
+            Status.Line(StatusKind.Caution, "发送前请填写标签并添加至少一项操作。");
         }
     }
 
@@ -724,24 +724,24 @@ public sealed partial class ModuleWindow
 
     private void DrawFreeformComposer(bool canSend)
     {
-        IconGlyph.WrappedDisabled("Type an alias your Sub gave you, or a direct command. Add Command saves it as a button.");
+        IconGlyph.WrappedDisabled("输入服从者提供的别名或直接命令。点击「添加命令」可保存为按钮。");
 
-        ImGui.InputText("Command", ref commandInput, 96);
-        IconGlyph.HelpMarker("Either a short alias name your Sub defined, or a direct override: \"title create <text>\" / \"title clear\", \"outfit lock <name>\" / \"outfit unlock\", \"gesture <name>\".");
+        ImGui.InputText("命令", ref commandInput, 96);
+        IconGlyph.HelpMarker("输入服从者定义的别名，或直接输入命令：「title create <text>」/「title clear」、「outfit lock <name>」/「outfit unlock」、「gesture <name>」。");
 
         var composed = plugin.CommandComposer.Compose(commandInput);
 
         var hasCommand = composed.Length > 0;
-        SendButton.Draw(plugin, new SendSpec("freeformComposer", "Send")
+        SendButton.Draw(plugin, new SendSpec("freeformComposer", "发送")
         {
             Command = hasCommand ? composed : null,
-            BlockedReason = hasCommand ? null : "Type an alias or a command first.",
+            BlockedReason = hasCommand ? null : "请先输入别名或命令。",
         });
         ImGui.SameLine();
         var aliasQuick = plugin.Configuration.QuickCommands.Aliases;
         using (ImRaii.Disabled(!hasCommand))
         {
-            if (ImGui.Button("Add Command##alias"))
+            if (ImGui.Button("添加命令##alias"))
             {
                 var text = commandInput.Trim();
                 aliasQuick.Add(new QuickCommand { Label = text, Command = text });
@@ -749,7 +749,7 @@ public sealed partial class ModuleWindow
                 commandInput = "";
             }
         }
-        IconGlyph.HelpMarker("Send sends it now. Add Command saves it as a button.");
+        IconGlyph.HelpMarker("点击「发送」立即执行，点击「添加命令」保存为按钮。");
     }
 
     private readonly ListDetail ownerBundleList = new();
@@ -761,16 +761,16 @@ public sealed partial class ModuleWindow
     private void DrawOwnerBundles(bool canSend)
     {
         var aliases = plugin.Configuration.QuickCommands.Aliases;
-        var rows = aliases.Select((cmd, i) => new ListDetailItem($"alias:{i}", cmd.Label, IsBundle(cmd) ? null : "your Sub's word", Group: ListGroups.Of(cmd))).ToList();
+        var rows = aliases.Select((cmd, i) => new ListDetailItem($"alias:{i}", cmd.Label, IsBundle(cmd) ? null : "服从者的指令", Group: ListGroups.Of(cmd))).ToList();
         if (ownerBundleList.Selected == NewBundleKey)
-            rows.Add(new ListDetailItem(NewBundleKey, "New bundle", Group: ListGroups.WrittenByYou));
+            rows.Add(new ListDetailItem(NewBundleKey, "新建组合", Group: ListGroups.WrittenByYou));
         var items = ListGroups.Finish(rows);
         QuickCommand? Find(string? key) => key is not null && key.StartsWith("alias:") && int.TryParse(key[6..], out var i) && i < aliases.Count ? aliases[i] : null;
 
         ownerBundleList.Draw("ownerBundles", items,
             () =>
             {
-                if (!ImGui.Button("+ New##ownerBundle"))
+                if (!ImGui.Button("+ 新建##ownerBundle"))
                     return;
                 CancelQuickCommandEdit();
                 ClearOwnerBundleDraft();
@@ -780,13 +780,13 @@ public sealed partial class ModuleWindow
             {
                 if (item is null)
                 {
-                    IconGlyph.WrappedDisabled("Choose a bundle, or use + New to build one.");
+                    IconGlyph.WrappedDisabled("选择组合或点击「+ 新建」。");
                     return;
                 }
                 if (item.Key == NewBundleKey)
                 {
                     var before = aliases.Count;
-                    using (Section.Begin("ctqBuilder", "Build a bundle"))
+                    using (Section.Begin("ctqBuilder", "创建组合"))
                         DrawCustomTriggerQuickSection(canSend);
                     if (aliases.Count > before)
                         ownerBundleList.Select($"alias:{aliases.Count - 1}");
@@ -804,7 +804,7 @@ public sealed partial class ModuleWindow
                 ImGui.TextColored(Theme.AccentHover, cmd.Label);
                 ContinueRowOrWrap(StarWidth);
                 DrawFavoriteToggle(cmd, $"{cmd.Label}_{cmd.Command}");
-                ContinueRowOrWrap(ButtonWidth("Delete"));
+                ContinueRowOrWrap(ButtonWidth("删除"));
                 if (ConfirmDelete.Button("delete", cmd.Label))
                 {
                     aliases.Remove(cmd);
@@ -839,6 +839,6 @@ public sealed partial class ModuleWindow
                         BeginQuickCommandEdit(cmd, aliases);
                 }
             },
-            "Nothing saved yet - bundles your Sub shares, and ones you build with + New, show up here.");
+            "暂无保存的组合。服从者分享的组合和你新建的组合会显示在这里。");
     }
 }

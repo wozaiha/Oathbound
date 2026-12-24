@@ -24,7 +24,7 @@ public sealed class CodePairingView
     public void Draw(PluginConfig config)
     {
         var service = plugin.CodePairingService;
-        ImGui.TextWrapped("Create a code and share it however you like, or enter a code someone gave you. You don't both need to be online.");
+        ImGui.TextWrapped("生成配对码并分享给对方，或输入对方给你的配对码。双方无需同时在线。");
         ImGui.Spacing();
 
         DrawOutgoing(config, service);
@@ -32,14 +32,14 @@ public sealed class CodePairingView
         DrawIncoming(config, service);
 
         foreach (var accepted in service.Accepted)
-            Status.Line(StatusKind.Caution, $"Waiting for {accepted.PeerName}@{accepted.PeerWorld} to confirm - it completes the next time they're online ({TimeText.Left(accepted.ExpiresAt)}).");
+            Status.Line(StatusKind.Caution, $"等待 {accepted.PeerName}@{accepted.PeerWorld} 确认，对方下次上线时即可完成配对（{TimeText.Left(accepted.ExpiresAt)}）。");
 
         if ((localError ?? service.LastError) is { Length: > 0 } error)
             Status.Line(StatusKind.Error, error);
         if (service.Notice is { Length: > 0 } notice)
         {
-            Layout.TextWithActions(notice, Layout.ActionsWidth("OK"), t => Status.Inline(StatusKind.Caution, t));
-            if (ImGui.Button("OK##codePairingNotice"))
+            Layout.TextWithActions(notice, Layout.ActionsWidth("确定"), t => Status.Inline(StatusKind.Caution, t));
+            if (ImGui.Button("确定##codePairingNotice"))
                 service.DismissNotice();
         }
     }
@@ -50,47 +50,47 @@ public sealed class CodePairingView
         {
             if (config.Role == PluginRole.Switch)
             {
-                if (ImGui.RadioButton("They'll be my Sub##codeDirection", inviteAsOwnerSide)) inviteAsOwnerSide = true;
+                if (ImGui.RadioButton("对方是我的服从者##codeDirection", inviteAsOwnerSide)) inviteAsOwnerSide = true;
                 ImGui.SameLine();
-                if (ImGui.RadioButton("They'll be my Owner##codeDirection", !inviteAsOwnerSide)) inviteAsOwnerSide = false;
+                if (ImGui.RadioButton("对方是我的主人##codeDirection", !inviteAsOwnerSide)) inviteAsOwnerSide = false;
             }
             using (ImRaii.Disabled(busy))
             {
-                if (ImGui.Button(busy ? "Creating..." : "Create pairing code"))
+                if (ImGui.Button(busy ? "正在创建…" : "生成配对码"))
                     CreateCode(config);
             }
-            IconGlyph.HelpMarker("A single-use code that lasts 7 days. You'll confirm who entered it before pairing.");
+            IconGlyph.HelpMarker("配对码仅限使用一次，7 天内有效。配对前需要你确认对方身份。");
             return;
         }
 
-        var theyWillBe = outgoing.Direction == PairingDirection.OwnerSide ? "your Sub" : "your Owner";
+        var theyWillBe = outgoing.Direction == PairingDirection.OwnerSide ? "你的服从者" : "你的主人";
         var formatted = PairingCodes.Format(outgoing.Code);
-        ImGui.TextUnformatted($"Your pairing code (they'll be {theyWillBe}):");
+        ImGui.TextUnformatted($"你的配对码（对方将成为{theyWillBe}）：");
         using (ImRaii.PushColor(ImGuiCol.Text, Theme.Accent))
             ImGui.TextUnformatted(formatted);
         ImGui.SameLine();
-        if (ImGui.Button("Copy##pairingCode"))
+        if (ImGui.Button("复制##pairingCode"))
             ImGui.SetClipboardText(formatted);
 
         if (outgoing.Status == "needs-confirm")
         {
-            Status.Line(StatusKind.Caution, $"{outgoing.PeerName}@{outgoing.PeerWorld} entered your code to become {theyWillBe}. Is this who you meant to pair with?");
+            Status.Line(StatusKind.Caution, $"{outgoing.PeerName}@{outgoing.PeerWorld} 输入了你的配对码，申请成为{theyWillBe}。确认与此人配对吗？");
             using (ImRaii.Disabled(busy))
             {
-                if (ImGui.Button("Confirm##codeConfirm"))
+                if (ImGui.Button("确认##codeConfirm"))
                     Run(ct => service.ConfirmAsync(outgoing, ct));
                 ImGui.SameLine();
-                if (ImGui.Button("Reject##codeReject"))
+                if (ImGui.Button("拒绝##codeReject"))
                     Run(ct => service.RejectAsync(outgoing, ct));
             }
-            IconGlyph.HelpMarker("Reject if it isn't the person you gave the code to - the code then stops working and nothing is paired.");
+            IconGlyph.HelpMarker("如果对方不是你邀请的人，请拒绝。配对码会立即失效，双方不会配对。");
             return;
         }
 
-        IconGlyph.WrappedDisabled($"Waiting for someone to enter it - {TimeText.Left(outgoing.ExpiresAt)}. You'll be asked to confirm who they are.");
+        IconGlyph.WrappedDisabled($"等待对方输入配对码，{TimeText.Left(outgoing.ExpiresAt)}。届时需要你确认对方身份。");
         using (ImRaii.Disabled(busy))
         {
-            if (ImGui.Button("Cancel code##codeCancel"))
+            if (ImGui.Button("取消配对码##codeCancel"))
                 Run(service.CancelOutgoingAsync);
         }
     }
@@ -99,22 +99,22 @@ public sealed class CodePairingView
     {
         if (service.Preview is { } preview)
         {
-            var asWhat = preview.OwnDirection == PairingDirection.SubSide ? "their Sub" : "their Owner";
-            Status.Line(StatusKind.Caution, $"{preview.Inviter.Name}@{preview.Inviter.World} wants you as {asWhat}.");
+            var asWhat = preview.OwnDirection == PairingDirection.SubSide ? "对方的服从者" : "对方的主人";
+            Status.Line(StatusKind.Caution, $"{preview.Inviter.Name}@{preview.Inviter.World} 邀请你成为{asWhat}。");
             using (ImRaii.Disabled(busy))
             {
-                if (ImGui.Button("Accept##codeAccept"))
+                if (ImGui.Button("接受##codeAccept"))
                 {
                     if (CodePairingService.CurrentCharacter(config.TriggerPhrase) is { } self)
                         Run(ct => service.AcceptPreviewAsync(self, ct));
                     else
-                        localError = "Log in to a character first.";
+                        localError = "请先登录角色。";
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("Decline##codeDecline"))
+                if (ImGui.Button("拒绝##codeDecline"))
                     service.DeclinePreview();
             }
-            IconGlyph.HelpMarker("Sends them your character name and world. Pairing starts once they confirm it's you.");
+            IconGlyph.HelpMarker("将向对方发送你的角色名和所在服务器。对方确认后配对生效。");
             return;
         }
 
@@ -123,7 +123,7 @@ public sealed class CodePairingView
         ImGui.SameLine();
         using (ImRaii.Disabled(busy || codeInput.Trim().Length == 0))
         {
-            if (ImGui.Button("Enter code"))
+            if (ImGui.Button("输入配对码"))
             {
                 var typed = codeInput;
                 Run(async ct =>
@@ -133,7 +133,7 @@ public sealed class CodePairingView
                 });
             }
         }
-        IconGlyph.HelpMarker("Paste or type the code the other person gave you. You'll see who it's from before anything happens.");
+        IconGlyph.HelpMarker("粘贴或输入对方提供的配对码。你可先查看邀请人的身份再决定是否接受。");
     }
 
     private void CreateCode(PluginConfig config)
@@ -146,7 +146,7 @@ public sealed class CodePairingView
         };
         if (CodePairingService.CurrentCharacter(config.TriggerPhrase) is not { } self)
         {
-            localError = "Log in to a character first.";
+            localError = "请先登录角色。";
             return;
         }
         Run(ct => plugin.CodePairingService.CreateCodeAsync(direction, self, ct));

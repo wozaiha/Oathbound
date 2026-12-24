@@ -27,9 +27,9 @@ public sealed class RecoveryView
     public void Draw()
     {
         var backup = plugin.BackupService;
-        IconGlyph.Text(FontAwesomeIcon.Key, "Recovery code");
+        IconGlyph.Text(FontAwesomeIcon.Key, "恢复码");
         ImGui.Separator();
-        ImGui.TextWrapped("Restores your pairings after a reinstall or on a new PC. Keep it somewhere safe.");
+        ImGui.TextWrapped("重装或更换电脑后可用此码恢复配对，请妥善保存。");
         ImGui.Spacing();
 
         if (backup.HasCode)
@@ -37,78 +37,78 @@ public sealed class RecoveryView
             var code = backup.GetFormattedCode();
             if (code is null)
             {
-                Status.Line(StatusKind.Error, "Your recovery code can't be read on this machine. Regenerate it below.");
+                Status.Line(StatusKind.Error, "无法在此电脑上读取恢复码，请在下方重新生成。");
             }
             else
             {
                 ImGui.AlignTextToFramePadding();
                 ImGui.TextUnformatted(revealed ? code : "****-****-****-****-****-****-**");
                 ImGui.SameLine();
-                if (ImGui.Button(revealed ? "Hide##recoveryReveal" : "Reveal##recoveryReveal"))
+                if (ImGui.Button(revealed ? "隐藏##recoveryReveal" : "显示##recoveryReveal"))
                     revealed = !revealed;
                 ImGui.SameLine();
-                if (ImGui.Button("Copy##recoveryCopy"))
+                if (ImGui.Button("复制##recoveryCopy"))
                     ImGui.SetClipboardText(code);
             }
 
             if (backup.LastError is { Length: > 0 } error)
                 Status.Line(StatusKind.Error, error);
             else if (backup.IsUpToDate && backup.LastUploadAt is { } at)
-                Status.Line(StatusKind.Ok, $"Backup up to date (saved {TimeText.Date(at)}).");
+                Status.Line(StatusKind.Ok, $"备份已是最新（保存于 {TimeText.Date(at)}）。");
             else if (backup.WaitingForPairing)
-                IconGlyph.WrappedDisabled("Your backup will be saved once you pair with someone.");
+                IconGlyph.WrappedDisabled("首次配对后将保存备份。");
             else
-                IconGlyph.WrappedDisabled("Backup is being updated...");
+                IconGlyph.WrappedDisabled("正在更新备份…");
 
             using (ImRaii.Disabled(confirmingRegenerate))
             {
-                if (ImGui.Button("Regenerate code"))
+                if (ImGui.Button("重新生成恢复码"))
                     confirmingRegenerate = true;
             }
             if (confirmingRegenerate)
             {
-                Status.Line(StatusKind.Caution, "Your current code will stop working and a new one will be shown. Continue?");
-                if (ConfirmDelete.DestructiveButton("Regenerate##recoveryRegenerateConfirm"))
+                Status.Line(StatusKind.Caution, "当前恢复码将失效，系统将显示新码。继续吗？");
+                if (ConfirmDelete.DestructiveButton("重新生成##recoveryRegenerateConfirm"))
                 {
                     backup.Regenerate();
                     confirmingRegenerate = false;
                     revealed = true;
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("Cancel##recoveryRegenerateCancel"))
+                if (ImGui.Button("取消##recoveryRegenerateCancel"))
                     confirmingRegenerate = false;
             }
         }
         else
         {
-            IconGlyph.WrappedDisabled("You'll get a recovery code as soon as your first pairing completes.");
+            IconGlyph.WrappedDisabled("首次配对成功后即可获得恢复码。");
         }
 
         ImGui.Spacing();
-        ImGui.TextUnformatted("Restore from a recovery code");
+        ImGui.TextUnformatted("使用恢复码还原");
         Layout.ItemWidth(300);
         ImGui.InputTextWithHint("##restoreCode", "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XX", ref restoreInput, 48);
         ImGui.SameLine();
         using (ImRaii.Disabled(restoring || restoreInput.Trim().Length == 0))
         {
-            if (ImGui.Button(restoring ? "Restoring..." : "Restore"))
+            if (ImGui.Button(restoring ? "恢复中…" : "恢复"))
                 StartRestore(replaceConfirmed: false);
         }
-        IconGlyph.HelpMarker("Restores your identity and pairings. Don't use the same code on two PCs.");
+        IconGlyph.HelpMarker("恢复你的身份和配对。请勿在两台电脑上使用同一恢复码。");
 
         if (needsReplaceConfirm)
         {
-            Status.Line(StatusKind.Caution, "This install already has pairings under a different identity. Restoring replaces them - those partners would need to unpair on their side. Restore anyway?");
-            if (ConfirmDelete.DestructiveButton("Restore anyway##restoreReplace"))
+            Status.Line(StatusKind.Caution, "当前安装已使用其他身份配对。恢复将覆盖这些配对，原伙伴需在对方客户端解除配对。仍要恢复吗？");
+            if (ConfirmDelete.DestructiveButton("仍要恢复##restoreReplace"))
                 StartRestore(replaceConfirmed: true);
             ImGui.SameLine();
-            if (ImGui.Button("Cancel##restoreReplaceCancel"))
+            if (ImGui.Button("取消##restoreReplaceCancel"))
                 needsReplaceConfirm = false;
         }
         Status.Line(restoreMessage);
 
         ImGui.Spacing();
-        IconGlyph.WrappedDisabled("The code is stored with the same protection as your device key - under Wine that protection isn't real, so treat this PC's config folder as sensitive.");
+        IconGlyph.WrappedDisabled("恢复码与设备密钥采用相同的保护方式。Wine 下无法提供实际保护，请妥善保管此电脑上的配置文件夹。");
     }
 
     private void StartRestore(bool replaceConfirmed)
@@ -130,21 +130,21 @@ public sealed class RecoveryView
                 case RestoreOutcome.Restored:
                     restoreInput = "";
                     restoreMessage = StatusMessage.Ok(dropped > 0
-                        ? $"Restored {restored} pairing(s). {dropped} had been ended while you were away and were dropped."
-                        : $"Restored {restored} pairing(s).");
+                        ? $"已恢复 {restored} 个配对，另有 {dropped} 个配对已在你离线期间结束，已移除。"
+                        : $"已恢复 {restored} 个配对。");
                     break;
                 case RestoreOutcome.NeedsConfirmation:
                     needsReplaceConfirm = true;
                     restoreMessage = null;
                     break;
                 case RestoreOutcome.InvalidCode:
-                    restoreMessage = StatusMessage.Error("That isn't a recovery code - it's 26 letters and numbers.");
+                    restoreMessage = StatusMessage.Error("恢复码格式错误，应为 26 位字母和数字。");
                     break;
                 case RestoreOutcome.NotFound:
-                    restoreMessage = StatusMessage.Error("No backup was found for that code.");
+                    restoreMessage = StatusMessage.Error("未找到此恢复码对应的备份。");
                     break;
                 default:
-                    restoreMessage = StatusMessage.Error(plugin.BackupService.LastError ?? "Restore failed.");
+                    restoreMessage = StatusMessage.Error(plugin.BackupService.LastError ?? "恢复失败。");
                     break;
             }
         }
@@ -160,7 +160,7 @@ public sealed class RecoveryCodeWindow : Window
 {
     private readonly Plugin plugin;
 
-    public RecoveryCodeWindow(Plugin plugin) : base("Save your recovery code###OathboundRecoveryCode")
+    public RecoveryCodeWindow(Plugin plugin) : base("保存恢复码###OathboundRecoveryCode")
     {
         this.plugin = plugin;
         Flags = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.AlwaysAutoResize;
@@ -175,19 +175,19 @@ public sealed class RecoveryCodeWindow : Window
         var code = plugin.BackupService.GetFormattedCode();
         using (Section.Begin("recoveryCodeDialog"))
         {
-            ImGui.TextWrapped("Restores your pairings after a reinstall or on a new PC. Save it somewhere safe, like a password manager.");
+            ImGui.TextWrapped("重装或更换电脑后可用此码恢复配对。请将它保存在密码管理器等安全位置。");
             ImGui.Spacing();
             using (ImRaii.PushColor(ImGuiCol.Text, Theme.Accent))
-                ImGui.TextUnformatted(code ?? "(unavailable)");
+                ImGui.TextUnformatted(code ?? "（不可用）");
             ImGui.SameLine();
-            if (code is not null && ImGui.Button("Copy##recoveryDialogCopy"))
+            if (code is not null && ImGui.Button("复制##recoveryDialogCopy"))
                 ImGui.SetClipboardText(code);
             ImGui.Spacing();
-            IconGlyph.WrappedDisabled("You can see it again any time in Settings > Identity & Pairing > Recovery code.");
+            IconGlyph.WrappedDisabled("随时可在「设置 > 身份与配对 > 恢复码」中再次查看。");
         }
 
         using var primary = Theme.PushPrimaryButton();
-        if (ImGui.Button("I saved it"))
+        if (ImGui.Button("我已保存"))
         {
             plugin.BackupService.AcknowledgeCode();
             IsOpen = false;

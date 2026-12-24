@@ -23,14 +23,14 @@ public static class TeleportSendAction
         var territory = Plugin.ClientState.TerritoryType;
         if (player is null || string.IsNullOrWhiteSpace(world) || territory == 0)
         {
-            error = "Could not read your current location - try again once you've finished loading in.";
+            error = "无法读取当前位置，请在加载完成后重试。";
             return false;
         }
 
         // A courtesy check only - the Sub refuses interiors itself.
         if (TeleportDestinations.IsInsideHousing())
         {
-            error = "Teleport doesn't work from inside a house or apartment - step outside first.";
+            error = "无法从房屋或公寓内传送，请先走到室外。";
             return false;
         }
 

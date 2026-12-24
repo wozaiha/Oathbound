@@ -32,7 +32,7 @@ public sealed partial class ModuleWindow
 
         Action? toolbar = drawNew is null ? null : () =>
         {
-            if (ImGui.Button($"+ New##{id}"))
+            if (ImGui.Button($"+ 新建##{id}"))
             {
                 CancelQuickCommandEdit();
                 listDetail.Select(newKey);
@@ -46,7 +46,7 @@ public sealed partial class ModuleWindow
             {
                 if (item is null)
                 {
-                    IconGlyph.WrappedDisabled(drawNew is null ? "Choose an entry." : "Choose an entry, or use + New to add one.");
+                    IconGlyph.WrappedDisabled(drawNew is null ? "请选择条目。" : "选择条目或点击「+ 新建」。");
                     return;
                 }
                 if (item.Key == newKey)
@@ -74,7 +74,7 @@ public sealed partial class ModuleWindow
         ImGui.TextColored(Theme.AccentHover, cmd.Label);
         ContinueRowOrWrap(StarWidth);
         DrawFavoriteToggle(cmd, $"{cmd.Label}_{cmd.Command}");
-        ContinueRowOrWrap(ButtonWidth("Delete"));
+        ContinueRowOrWrap(ButtonWidth("删除"));
         if (ConfirmDelete.Button("delete", cmd.Label))
         {
             list.Remove(cmd);
@@ -85,20 +85,20 @@ public sealed partial class ModuleWindow
             return;
         }
         if (OwnerLockOption.IsOutfitNotLocked(cmd))
-            ImGui.TextDisabled("Not locked");
+            ImGui.TextDisabled("未锁定");
         if (cmd.MoodleOverride is { } moodle && OwnerMoodleOverride.Accepts(cmd.Command))
-            ImGui.TextDisabled($"Moodle: {moodle}");
+            ImGui.TextDisabled($"状态：{moodle}");
         info?.Invoke(cmd);
 
-        Section.SubHeading("Send");
+        Section.SubHeading("发送");
         ImGui.BeginGroup();
-        SendButton.Draw(plugin, new SendSpec($"{cmd.Label}_{cmd.Command}", "Send") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, cmd), AnchorQuickSend = true });
+        SendButton.Draw(plugin, new SendSpec($"{cmd.Label}_{cmd.Command}", "发送") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, cmd), AnchorQuickSend = true });
         if (OwnerLockOption.Accepts(cmd.Command))
             OwnerLockOption.DrawInline($"{cmd.Label}_{cmd.Command}", cmd, plugin.Configuration);
         ImGui.EndGroup();
         TutorialService.Anchor(TutorialAnchors.QuickRow);
 
-        Section.SubHeading("Edit");
+        Section.SubHeading("编辑");
         // The editor's Save and Cancel end the edit; reopen it so the detail pane always shows it.
         if (!ReferenceEquals(editingQuickCommand, cmd))
             BeginQuickCommandEdit(cmd, list);

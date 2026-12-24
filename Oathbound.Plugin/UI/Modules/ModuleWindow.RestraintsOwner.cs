@@ -24,7 +24,7 @@ public sealed partial class ModuleWindow
     /// The selected saved restraint's settings until Save. Its lock, key and struggle are send options and save at once.
     private RestraintDraft? ownerRestraintDraft;
 
-    private const string SaveFirstReason = "Save or discard your changes first.";
+    private const string SaveFirstReason = "请先保存或放弃更改。";
 
     private void DrawRestraintQuickSection(bool canSend)
     {
@@ -39,17 +39,17 @@ public sealed partial class ModuleWindow
     {
         var quick = plugin.Configuration.QuickCommands.Restraints;
 
-        using (Section.Begin("restraintQuickCommands", "Commands"))
+        using (Section.Begin("restraintQuickCommands", "命令"))
         {
-            DrawFixedQuickRow("Unlock restraints", "restraint unlock", canSend, FixedActionIds.RestraintUnlock);
-            IconGlyph.HelpMarker("Releases every restraint on your Sub.");
+            DrawFixedQuickRow("解除束缚", "restraint unlock", canSend, FixedActionIds.RestraintUnlock);
+            IconGlyph.HelpMarker("解除服从者身上的所有束缚。");
         }
 
-        using (Section.Begin("restraintQuickConfigured", "Your restraints"))
+        using (Section.Begin("restraintQuickConfigured", "你的束缚"))
         {
             ownerRestraintList.Draw("ownerRestraints", BuildOwnerRestraintItems(quick), () => DrawOwnerRestraintToolbar(quick),
                 item => DrawOwnerRestraintDetail(item, quick, canSend), () => OwnerRestraintDirty(quick), item => OnOwnerRestraintSelected(item, quick),
-                "Nothing yet. Use + New to add one of your Sub's restraint mods or a rules-only restraint.");
+                "暂无束缚。点击「+ 新建」添加服从者的束缚模组或纯规则束缚。");
         }
 
         DrawDrawnRestraintsSection(plugin.Configuration);
@@ -61,7 +61,7 @@ public sealed partial class ModuleWindow
         // A pick-at-send restraint's pieces are sent as "<label>: <piece>".
         string? Marker(string label) => sent?.FirstOrDefault(r => string.Equals(r.Reference, label, StringComparison.OrdinalIgnoreCase)
                 || r.Reference?.StartsWith(label + ": ", StringComparison.OrdinalIgnoreCase) == true) is { } r
-            ? r.ExpiresAtUtc is { } until ? $"sent, {TimeText.Left(until)}" : "sent"
+            ? r.ExpiresAtUtc is { } until ? $"已发送，{TimeText.Left(until)}" : "已发送"
             : null;
 
         var items = new List<ListDetailItem>();
@@ -75,13 +75,13 @@ public sealed partial class ModuleWindow
         foreach (var cmd in quick.Where(x => x.RestraintCatalogId is null))
             items.Add(new ListDetailItem($"shared:{cmd.Label}", cmd.Label, "rules-only", Marker(cmd.Label), null, FontAwesomeIcon.Handcuffs, ListGroups.Of(cmd)));
         if (creatingOwnerAdHoc)
-            items.Add(new ListDetailItem(NewAdHocKey, "New rules-only restraint", "rules-only", null, null, FontAwesomeIcon.Handcuffs, ListGroups.WrittenByYou));
+            items.Add(new ListDetailItem(NewAdHocKey, "新建纯规则束缚", "rules-only", null, null, FontAwesomeIcon.Handcuffs, ListGroups.WrittenByYou));
         return ListGroups.Finish(items);
     }
 
     private void DrawOwnerRestraintToolbar(List<QuickCommand> quick)
     {
-        if (ImGui.Button("+ New##ownerRestraint"))
+        if (ImGui.Button("+ 新建##ownerRestraint"))
         {
             ownerRestraintSearch = "";
             ImGui.OpenPopup("newOwnerRestraint");
@@ -89,23 +89,23 @@ public sealed partial class ModuleWindow
         if (!ImGui.BeginPopup("newOwnerRestraint"))
             return;
 
-        if (ImGui.Selectable("Rules-only restraint (no gear)"))
+        if (ImGui.Selectable("纯规则束缚（无装备）"))
         {
             ResetAdHocDraft();
             creatingOwnerAdHoc = true;
             ownerRestraintList.Select(NewAdHocKey);
         }
         ImGui.Separator();
-        ImGui.TextDisabled("Or one of your Sub's restraint mods:");
+        ImGui.TextDisabled("或选择服从者的束缚模组：");
         ImGui.SetNextItemWidth(Scaled(260));
-        ImGui.InputTextWithHint("##ownerRestraintSearch", "Search restraint mods...", ref ownerRestraintSearch, 128);
+        ImGui.InputTextWithHint("##ownerRestraintSearch", "搜索束缚模组…", ref ownerRestraintSearch, 128);
         var catalog = plugin.Configuration.PeerRestraintCatalog.Values;
         using (ImRaii.Child("restraintModBrowser", new Vector2(Scaled(260), Scaled(200)), true))
         {
             var mods = catalog.Where(x => string.IsNullOrWhiteSpace(ownerRestraintSearch) || x.ModName.Contains(ownerRestraintSearch.Trim(), StringComparison.OrdinalIgnoreCase))
                 .OrderBy(x => x.ModName).ToList();
             if (mods.Count == 0)
-                IconGlyph.WrappedDisabled(catalog.Count == 0 ? "Your Sub hasn't shared any restraint mods yet." : "Nothing matches.");
+                IconGlyph.WrappedDisabled(catalog.Count == 0 ? "服从者尚未分享束缚模组。" : "没有匹配项。");
             foreach (var entry in mods)
             {
                 if (!ImGui.Selectable($"{entry.ModName}##restraintMod_{entry.Id}"))
@@ -173,15 +173,15 @@ public sealed partial class ModuleWindow
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose a restraint, or use + New to add one.");
+            IconGlyph.WrappedDisabled("选择束缚或点击「+ 新建」。");
             return;
         }
         if (item.Key == NewAdHocKey)
         {
             var cancelled = false;
-            DrawDetailHeader("New rules-only restraint", "Send it once, or save it to your restraints", null, FontAwesomeIcon.Handcuffs, null, () =>
+            DrawDetailHeader("新建纯规则束缚", "发送一次或保存到你的束缚列表", null, FontAwesomeIcon.Handcuffs, null, () =>
             {
-                if (ImGui.Button("Cancel##adHocRestraint"))
+                if (ImGui.Button("取消##adHocRestraint"))
                     cancelled = true;
             });
             if (cancelled)
@@ -197,7 +197,7 @@ public sealed partial class ModuleWindow
             return;
         if (cmd.RestraintCatalogId is null && !OwnerEditable(cmd))
         {
-            DrawDetailHeader(cmd.Label, "Rules-only restraint from your Sub", null, FontAwesomeIcon.Handcuffs, null, () => { });
+            DrawDetailHeader(cmd.Label, "服从者的纯规则束缚", null, FontAwesomeIcon.Handcuffs, null, () => { });
             DrawSavedQuickRow(cmd, quick, canSend, listDetail: ownerRestraintList);
             if (cmd.RestraintRules is { Count: > 0 })
                 DrawOwnerRedraw(cmd);
@@ -221,8 +221,8 @@ public sealed partial class ModuleWindow
         var dirty = draft.IsDirty(cmd);
 
         var deleted = false;
-        var kind = !mod ? "Your rules-only restraint"
-            : cmd.ImageFile is null && cmd.SharedImageFile is not null ? "Mod restraint · your Sub's picture" : "Mod restraint";
+        var kind = !mod ? "你的纯规则束缚"
+            : cmd.ImageFile is null && cmd.SharedImageFile is not null ? "模组束缚 · 服从者的图片" : "模组束缚";
         DrawDetailHeader(cmd.Label, kind, mod ? cmd.ImageFile ?? cmd.SharedImageFile : null, mod ? FontAwesomeIcon.Image : FontAwesomeIcon.Handcuffs,
             !mod ? null : () => ImageTile.DrawPicker("restraintQuickPicture", cmd.ImageFile, plugin.FileDialogManager, plugin.Snapshot, file =>
             {
@@ -250,70 +250,70 @@ public sealed partial class ModuleWindow
             return;
         }
         if (mod && cmd.SubHasPicture && cmd.SharedImageFile is null && cmd.ImageFile is null)
-            IconGlyph.WrappedDisabled("Your Sub has a picture for this restraint, but it wasn't shared with you.");
+            IconGlyph.WrappedDisabled("服从者已为此束缚设置图片，但未与你分享。");
         else if (mod && cmd.ImageFile is null && cmd.SharedPictureRef is not null && !ImageTile.SharedExists(cmd.SharedImageFile))
-            IconGlyph.WrappedDisabled("Your Sub's picture for this restraint hasn't downloaded yet - Get latest on the Sync tab tries again.");
+            IconGlyph.WrappedDisabled("尚未下载服从者的束缚图片。点击同步页的「获取最新内容」重试。");
 
-        Section.SubHeading("Send");
+        Section.SubHeading("发送");
         var piece = pickAtSend ? RestraintPieces.DrawCombo(plugin.Configuration, $"restraintQuick_{cmd.Label}", cmd, Scaled(220)) : null;
         if (pickAtSend)
             ImGui.SameLine();
         var toSend = piece ?? cmd;
-        if (SendButton.Draw(plugin, new SendSpec($"enable_{cmd.Label}", mod ? "Enable & lock" : "Send")
+        if (SendButton.Draw(plugin, new SendSpec($"enable_{cmd.Label}", mod ? "启用并锁定" : "发送")
         {
             Command = OwnerMoodleOverride.ForSend(plugin.Configuration, toSend),
             BlockedReason = dirty ? SaveFirstReason
-                : !hasRules ? "Set and save its rules first."
-                : !hasEquipment ? "Choose the Glamourer item this mod should equip, and save."
-                : !catalogAvailable ? "This restraint mod is no longer in your Sub's shared catalog."
-                : pickAtSend && piece is null ? "Choose which piece to send."
+                : !hasRules ? "请先设置并保存规则。"
+                : !hasEquipment ? "选择此模组应装备的 Glamourer 物品并保存。"
+                : !catalogAvailable ? "服从者的共享目录中已没有此束缚模组。"
+                : pickAtSend && piece is null ? "请选择要发送的部件。"
                 : null,
         }) && piece is not null)
             RestraintPieces.Sent(plugin.Configuration, cmd, piece);
         OwnerLockOption.DrawStacked($"restraintQuick_{cmd.Label}", cmd, plugin.Configuration);
         if (!hasRules)
-            Status.Line(StatusKind.Caution, "No rules assigned yet - set them below and save before enabling it.");
+            Status.Line(StatusKind.Caution, "尚无规则，请先在下方设置并保存后再启用。");
         if (!hasEquipment)
-            Status.Line(StatusKind.Caution, "Choose the Glamourer item this mod should equip and lock.");
+            Status.Line(StatusKind.Caution, "选择此模组应装备并锁定的 Glamourer 物品。");
         if (!catalogAvailable)
-            Status.Line(StatusKind.Caution, "This restraint mod is no longer present in the latest shared catalog. Choose it again after the Sub shares it.");
+            Status.Line(StatusKind.Caution, "最新共享目录中已没有此束缚模组。请在服从者重新分享后再次选择。");
 
-        Section.SubHeading(mod ? "Name & item" : "Name");
+        Section.SubHeading(mod ? "名称与物品" : "名称");
         ItemWidth(220);
-        ImGui.InputText("Name##restraintQuickLabel", ref draft.Name, 80);
+        ImGui.InputText("名称##restraintQuickLabel", ref draft.Name, 80);
         IconGlyph.HelpMarker(mod
-            ? "Your own name for this restraint - rename it so you can tell entries for the same mod apart."
-            : "Your own name for this restraint - never matched against anything on your Sub's side.");
+            ? "此名称供你区分同一模组的不同条目。"
+            : "此名称仅供自己辨认，不用于匹配服从者的设置。");
         if (mod)
         {
             var catalogEntry = plugin.Configuration.PeerRestraintCatalog.GetValueOrDefault(cmd.RestraintCatalogId ?? "");
-            ImGui.Checkbox("Chosen when sending##restraintQuickPickAtSend", ref draft.PickAtSend);
-            IconGlyph.HelpMarker("One restraint for the whole mod: pick which piece to send next to the send button. Useful for packs with many pieces, like a gag pack. Rules, moodle and lock apply to whichever piece you send.");
+            ImGui.Checkbox("发送时选择##restraintQuickPickAtSend", ref draft.PickAtSend);
+            IconGlyph.HelpMarker("整个模组共用一个束缚，在发送按钮旁选择具体部件。适用于含多个部件的模组包，例如口塞包。所选部件将使用相同的规则、状态和锁。");
             if (!draft.PickAtSend)
             {
-                TextWithActions($"Glamourer item: {(draft.ItemId is { } equippedItem ? PieceLabel(equippedItem, catalogEntry?.ItemNames) : "(none chosen)")}", ButtonWidth("Choose item..."));
-                if (ImGui.Button("Choose item...##restraintQuick"))
+                TextWithActions($"Glamourer 物品：{(draft.ItemId is { } equippedItem ? PieceLabel(equippedItem, catalogEntry?.ItemNames) : "（未选择）")}", ButtonWidth("选择物品…"));
+                if (ImGui.Button("选择物品…##restraintQuick"))
                     plugin.ItemPickerWindow.OpenForItemIds(draft.Name, catalogEntry?.ChangedItemIds.ToHashSet() ?? [], (chosenId, _) => draft.ItemId = chosenId, catalogEntry?.ItemNames);
             }
             else if (catalogEntry is not null)
-                IconGlyph.WrappedDisabled($"{RestraintPieces.Of(plugin.Configuration, cmd).Count} pieces shared for this mod.");
+                IconGlyph.WrappedDisabled($"此模组已分享 {RestraintPieces.Of(plugin.Configuration, cmd).Count} 个部件。");
         }
 
-        Section.SubHeading("Restrictions");
+        Section.SubHeading("限制");
         DrawRestraintRuleCheckboxes(draft.Rules, $"restraintQuickRule_{key}", forOwner: true, rulesOnly: !mod);
 
-        Section.SubHeading("Attached moodle");
+        Section.SubHeading("附加状态");
         OwnerMoodleOverride.Draw($"restraintQuick_{key}", plugin.Configuration, ref draft.MoodleOverride);
-        ImGui.Checkbox("Redraw on apply##ownerRedrawDraft", ref draft.Redraw);
+        ImGui.Checkbox("应用时重绘##ownerRedrawDraft", ref draft.Redraw);
         IconGlyph.HelpMarker(OwnerRedrawHelp);
 
         var name = draft.Name.Trim();
         var draftEquipment = !mod || draft.PickAtSend || draft.ItemId > 0 && GlamourerIpc.GetItemSlot((uint)draft.ItemId.Value) is not null;
-        var invalid = name.Length == 0 ? "Give it a name."
-            : list.Any(x => x != cmd && string.Equals(x.Label, name, StringComparison.OrdinalIgnoreCase)) ? "You already have a restraint with this name."
-            : !HasAnyRule(draft.Rules) ? "Choose at least one rule."
-            : !BoundAnimationsConfigured(draft.Rules, rulesOnly: !mod) ? "Choose an animation for every checked Arms/Legs/Full Body Cuffed rule before saving."
-            : !draftEquipment ? "Choose the Glamourer item this mod should equip and lock."
+        var invalid = name.Length == 0 ? "请填写名称。"
+            : list.Any(x => x != cmd && string.Equals(x.Label, name, StringComparison.OrdinalIgnoreCase)) ? "已有同名束缚。"
+            : !HasAnyRule(draft.Rules) ? "请至少选择一条规则。"
+            : !BoundAnimationsConfigured(draft.Rules, rulesOnly: !mod) ? "保存前请为已勾选的手铐、脚镣或全身束缚规则逐一选择动画。"
+            : !draftEquipment ? "选择此模组应装备并锁定的 Glamourer 物品。"
             : null;
         DrawSaveBar(key, dirty, invalid,
             () =>
@@ -336,30 +336,30 @@ public sealed partial class ModuleWindow
         if (adHocDraft is null)
             ResetAdHocDraft();
         var draft = adHocDraft!;
-        IconGlyph.WrappedDisabled("Send rules like Forced Pose, Walk Only, Gagged or Action Block without any gear.");
+        IconGlyph.WrappedDisabled("只发送强制姿势、仅限步行、口塞或禁用技能等规则，不含装备。");
 
         ItemWidth(220);
-        ImGui.InputText("Name##adHocRestraint", ref draft.Name, 32);
-        IconGlyph.HelpMarker("Your own name for this restraint - never matched against anything on your Sub's side.");
+        ImGui.InputText("名称##adHocRestraint", ref draft.Name, 32);
+        IconGlyph.HelpMarker("此名称仅供自己辨认，不用于匹配服从者的设置。");
         OwnerMoodleOverride.Draw("adHocRestraint", plugin.Configuration, ref draft.MoodleOverride);
-        ImGui.Checkbox("Redraw on apply##adHocRedraw", ref draft.Redraw);
+        ImGui.Checkbox("应用时重绘##adHocRedraw", ref draft.Redraw);
         IconGlyph.HelpMarker(OwnerRedrawHelp);
 
-        Section.SubHeading("Restrictions");
+        Section.SubHeading("限制");
         DrawRestraintRuleCheckboxes(draft.Rules, "adHocRestraint", forOwner: true, rulesOnly: true);
 
         var name = draft.Name.Trim();
         var hasAnyRule = HasAnyRule(draft.Rules);
         var boundAnimationsConfigured = BoundAnimationsConfigured(draft.Rules, rulesOnly: true);
         if (hasAnyRule && !boundAnimationsConfigured)
-            Status.Line(StatusKind.Caution, "A chosen animation is missing or stale. Choose it again, or clear it.");
+            Status.Line(StatusKind.Caution, "选中的动画缺失或已失效，请重新选择或清除。");
         var unfinished = name.Length == 0 || !hasAnyRule || !boundAnimationsConfigured
-            ? "Choose a label and at least one rule before this can be sent."
+            ? "发送前请设置标签并至少选择一条规则。"
             : null;
 
-        Section.SubHeading("Send once");
+        Section.SubHeading("发送一次");
         var command = unfinished is null ? RestraintCommand.BuildWearCommand(null, null, name, draft.BuildRules(), draft.Redraw) : "";
-        SendButton.Draw(plugin, new SendSpec("adHocRestraint", "Send")
+        SendButton.Draw(plugin, new SendSpec("adHocRestraint", "发送")
         {
             Command = unfinished is null
                 ? OwnerLockOption.Apply(OwnerMoodleOverride.Apply(
@@ -367,15 +367,15 @@ public sealed partial class ModuleWindow
                     draft.MoodleOverride), adHocLock.Seconds, adHocLock.Key)
                 : null,
             BlockedReason = unfinished,
-            Help = "Sends it as it is, without adding it to your list.",
+            Help = "按当前设置发送，不添加到列表。",
             AnchorQuickSend = true,
         });
         OwnerLockOption.Draw("adHocRestraint", ref adHocLock, LockKind.Restraint, LockLayout.Stacked);
 
         var taken = quick.Any(x => string.Equals(x.Label, name, StringComparison.OrdinalIgnoreCase));
-        DrawSaveBar(NewAdHocKey, name.Length > 0 || hasAnyRule, unfinished ?? (taken ? "You already have a restraint with this label - pick another one to save it." : null),
+        DrawSaveBar(NewAdHocKey, name.Length > 0 || hasAnyRule, unfinished ?? (taken ? "已有同名束缚，请更换标签后保存。" : null),
             () => SaveAdHocRestraint(quick, command),
-            ResetAdHocDraft, "Save to my restraints");
+            ResetAdHocDraft, "保存到我的束缚");
     }
 
     /// An Owner-made entry: catalog sync only replaces entries it imported, so this one stays.

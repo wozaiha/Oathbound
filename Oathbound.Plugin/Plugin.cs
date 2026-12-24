@@ -391,7 +391,7 @@ public sealed class Plugin : IDalamudPlugin
 
         favoritesDtrEntry = DtrBar.Get("Oathbound Quick Access");
         favoritesDtrEntry.Text = ((char)SeIconChar.BoxedStar).ToString();
-        favoritesDtrEntry.Tooltip = "Favorited Oathbound commands";
+        favoritesDtrEntry.Tooltip = "收藏的 Oathbound 命令";
         favoritesDtrEntry.OnClick = _ => QuickAccessMenu.Toggle();
         favoritesDtrEntry.Shown = true;
         Tutorial = new TutorialService(this, on => quickAccessHighlight = on, () => favoritesDtrEntry.UserHidden);
@@ -424,15 +424,15 @@ public sealed class Plugin : IDalamudPlugin
 
         CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Open the Oathbound window.",
+            HelpMessage = "打开 Oathbound 主窗口。",
         });
         CommandManager.AddHandler(PanicCommandName, new CommandInfo(OnPanicCommand)
         {
-            HelpMessage = "Your safeword: immediately remove everything applied to you except a locked collar (your pairings stay). Append your safeword if one is configured in Settings, e.g. /obpanic red.",
+            HelpMessage = "紧急停止：立即解除除锁定项圈外的所有效果，保留配对。如果在设置中配置了安全词，请在命令后附上安全词，例如 /obpanic red。",
         });
         CommandManager.AddHandler(SettingsCommandName, new CommandInfo(OnSettingsCommand)
         {
-            HelpMessage = "Open Oathbound settings (role, pairing, safeword).",
+            HelpMessage = "打开 Oathbound 设置（身份、配对、安全词）。",
         });
         // The long names stay working for existing macros and keybinds, but aren't advertised.
         CommandManager.AddHandler(LongCommandName, new CommandInfo(OnCommand) { ShowInHelp = false });

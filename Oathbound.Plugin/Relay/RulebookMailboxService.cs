@@ -88,8 +88,8 @@ public sealed class RulebookMailboxService
                 if (sent == MailboxSentState.Lost || afterReject && MailboxStatusService.ShouldResend(delivery, state.PublishedVersion))
                 {
                     Plugin.Log.Information(afterReject
-                        ? $"Rulebook version {state.PublishedVersion} for {pairing.PeerName} couldn't be read ({delivery.PeerReceiptCode}) - sending it again."
-                        : $"Rulebook version {state.PublishedVersion} for {pairing.PeerName} never arrived - sending it again.");
+                        ? $"无法读取发给 {pairing.PeerName} 的规则手册版本 {state.PublishedVersion}（{delivery.PeerReceiptCode}），正在重发。"
+                        : $"发给 {pairing.PeerName} 的规则手册版本 {state.PublishedVersion} 未送达，正在重发。");
                     if (await ResendPublishedAsync(pairing, afterReject, ct).ConfigureAwait(false) is { } error)
                         Plugin.Log.Warning($"Rulebook resend for {pairing.PeerName} failed: {error}");
                 }
@@ -259,7 +259,7 @@ public sealed class RulebookMailboxService
             }
             catch (Exception ex) when (ex is CryptographicException or FormatException or InvalidDataException)
             {
-                (code, error) = (MailboxStatusCodes.DecryptFailed, $"failed to decrypt ({ex.GetType().Name})");
+                (code, error) = (MailboxStatusCodes.DecryptFailed, $"解密失败（{ex.GetType().Name}）");
             }
         }
         if (json is not null)
@@ -294,23 +294,23 @@ public sealed class RulebookMailboxService
     {
         const string failed = MailboxStatusCodes.VerifyFailed;
         if (envelope.Type != RulebookChannels.ItemType(channel))
-            return (failed, "wrong item type for this channel");
+            return (failed, "此频道不支持该项目类型");
         if (envelope.PairIdHash != pairing.PairIdHash || envelope.PairEpoch != pairing.PairEpoch)
-            return (failed, "addressed to a different pair/epoch");
+            return (failed, "对应其他配对或轮次");
         if (envelope.RecipientDeviceKeyId != identity.DeviceKeyId || envelope.SenderDeviceKeyId != pairing.PeerDeviceKeyId)
-            return (failed, "sender/recipient device keys don't match this pairing");
+            return (failed, "收发方设备密钥与此配对不符");
         if (envelope.ReceiveKeyId != usedKeyId)
-            return (failed, "encrypted to a different receive key");
+            return (failed, "使用了其他接收密钥加密");
         if (envelope.Sequence <= lastSeen)
-            return (MailboxStatusCodes.Stale, "not newer than the last one received (stale or replayed)");
+            return (MailboxStatusCodes.Stale, "版本不比上次收到的更新（过期或重放）");
         if (envelope.CiphertextSizeBytes > maxCiphertext || ciphertext.Length != envelope.CiphertextSizeBytes)
-            return (failed, "invalid ciphertext size");
+            return (failed, "密文大小无效");
         if (RelayCrypto.Sha256Hex(ciphertext) != envelope.CiphertextDigest)
-            return (failed, "ciphertext digest mismatch");
+            return (failed, "密文摘要不匹配");
         if (PeerKey(pairing) is not { } peerKey)
-            return (failed, "no peer public key on file");
+            return (failed, "无对方公钥记录");
         if (!RelayCrypto.VerifyRaw(peerKey, envelope.Signature ?? "", EnvelopeCanonical.SerializeExcludingSignature(envelope)))
-            return (failed, "signature didn't verify against the paired peer's key");
+            return (failed, "无法使用配对伙伴的密钥验证签名");
         return (MailboxStatusCodes.Ok, null);
     }
 
@@ -326,26 +326,26 @@ public sealed class RulebookMailboxService
         {
             using var parsed = JsonDocument.Parse(json);
             if (!parsed.RootElement.TryGetProperty("schemaVersion", out var sv) || sv.GetInt32() < RulebookDocument.MinSchemaVersion)
-                reason = "it couldn't be read";
+                reason = "无法读取";
             else if (sv.GetInt32() > RulebookDocument.CurrentSchemaVersion)
-                (reason, code) = ("it needs a newer plugin version", MailboxStatusCodes.NeedsUpdate);
+                (reason, code) = ("需要更新插件", MailboxStatusCodes.NeedsUpdate);
             else
                 doc = RulebookJson.Deserialize(json);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
         {
-            reason = "it couldn't be read";
+            reason = "无法读取";
         }
 
         if (doc is not null && doc.Version != sequence)
-            reason = "its version didn't match the relay's";
+            reason = "版本与中继服务器不符";
         else if (doc is not null && RulebookValidation.Check(doc) is { } invalid)
             reason = invalid;
 
         if (reason is not null || doc is null)
         {
             config.SaveNow();
-            RulebookRejected?.Invoke(pairing, sequence, reason ?? "it couldn't be read");
+            RulebookRejected?.Invoke(pairing, sequence, reason ?? "无法读取");
             return code;
         }
 
@@ -387,7 +387,7 @@ public sealed class RulebookMailboxService
     public async Task<string?> PublishRulebookAsync(PairingState pairing, CancellationToken ct)
     {
         if (pairing is not { Direction: PairingDirection.OwnerSide, IsPaired: true, PairIdHash: { Length: > 0 } })
-            return "This pairing isn't active.";
+            return "此配对未生效。";
         if (RulebookValidation.Check(pairing.Rulebook.Draft) is { } invalid)
             return invalid;
 
@@ -399,7 +399,7 @@ public sealed class RulebookMailboxService
     private Task<string?> ResendPublishedAsync(PairingState pairing, bool afterReject, CancellationToken ct) =>
         pairing.Rulebook.PublishedDocument is { } published
             ? SendDocumentAsync(pairing, published.Clone(), updateDigest: false, afterReject, ct)
-            : Task.FromResult<string?>("nothing was sent before");
+            : Task.FromResult<string?>("此前未发送过内容");
 
     private async Task<string?> SendDocumentAsync(PairingState pairing, RulebookDocument doc, bool updateDigest, bool resendAfterReject, CancellationToken ct)
     {
@@ -415,7 +415,7 @@ public sealed class RulebookMailboxService
             var state = pairing.Rulebook;
             if (result.Error is not null)
             {
-                state.PublishError = updateDigest ? result.Error : $"Sending version {state.PublishedVersion} again failed: {result.Error}";
+                state.PublishError = updateDigest ? result.Error : $"重发版本 {state.PublishedVersion} 失败：{result.Error}";
             }
             else
             {
@@ -436,7 +436,7 @@ public sealed class RulebookMailboxService
     public async Task<string?> UploadReportAsync(PairingState pairing, RulebookReport report, CancellationToken ct)
     {
         if (pairing is not { Direction: PairingDirection.SubSide, IsPaired: true, PairIdHash: { Length: > 0 } })
-            return "This pairing isn't active.";
+            return "此配对未生效。";
         var bytes = Encoding.UTF8.GetBytes(RulebookJson.Serialize(report));
         var result = await SendAsync(pairing, RulebookChannels.Report, pairing.Rulebook.NextReportSequence, _ => bytes, ct).ConfigureAwait(false);
         if (result.Error is not null)
@@ -487,12 +487,12 @@ public sealed class RulebookMailboxService
     {
         lock (gate)
             if (!inFlight.Add((pairing.Id, "send-" + channel)))
-                return (new(0, "Already sending - try again in a moment."), null);
+                return (new(0, "正在发送，请稍后重试。"), null);
         try
         {
             identity.EnsureIdentity();
             if (PeerKey(pairing) is not { } peerKey || pairing.PeerDeviceKeyId is null)
-                return (new(0, "No peer key on file for this pairing."), null);
+                return (new(0, "此配对没有对方的密钥记录。"), null);
 
             // The second pass only if the recipient rotated its key between our fetch and upload.
             for (var attempt = 0; attempt < 2; attempt++)
@@ -505,8 +505,8 @@ public sealed class RulebookMailboxService
                 catch (RelayException ex) when (ex.Code == "not_found")
                 {
                     return (new(0, channel == RulebookChannels.Rulebook
-                        ? $"{pairing.PeerName}'s plugin doesn't support rulebooks yet."
-                        : "The Owner's plugin hasn't set up rulebook reports yet."), null);
+                        ? $"{pairing.PeerName} 的插件暂不支持规则手册。"
+                        : "主人的插件尚未设置规则手册报告。"), null);
                 }
 
                 var key = info.Key;
@@ -516,7 +516,7 @@ public sealed class RulebookMailboxService
                 {
                     // Never encrypt to a key the paired peer didn't sign.
                     Plugin.Log.Warning($"Rulebook {channel} key for {pairing.PeerName} didn't verify against the paired peer - not sending.");
-                    return (new(0, "The relay returned a key your peer didn't sign - not sent."), MailboxStatusCodes.KeyUnverified);
+                    return (new(0, "中继服务器返回的密钥未经对方签名，未发送。"), MailboxStatusCodes.KeyUnverified);
                 }
 
                 var sequence = Math.Max(lastLocalSequence, info.LastSequence) + 1;
@@ -542,7 +542,7 @@ public sealed class RulebookMailboxService
                 }
                 catch (InvalidDataException)
                 {
-                    return (new(0, "Too large to send - remove some rules or cards."), MailboxStatusCodes.TooLarge);
+                    return (new(0, "内容过大，无法发送，请移除部分规则或卡牌。"), MailboxStatusCodes.TooLarge);
                 }
                 envelope.Signature = RelayCrypto.SignRaw(identity.GetSigningKey(), EnvelopeCanonical.SerializeExcludingSignature(envelope));
 
@@ -556,18 +556,18 @@ public sealed class RulebookMailboxService
                     continue;
                 }
             }
-            return (new(0, "The key kept changing - try again."), null);
+            return (new(0, "密钥持续变化，请重试。"), null);
         }
         catch (RelayException ex)
         {
             Plugin.Log.Warning($"Rulebook {channel} send to {pairing.PeerName} failed: {ex.Code}.");
             var message = ex.Code switch
             {
-                "rate_limited" => $"Sent too recently - try again in {ex.RetryAfterSeconds ?? 60} seconds.",
-                "network" => "Couldn't reach the relay - try again later.",
-                "unauthorized" => "The relay rejected this (is the pairing still active?).",
-                "payload_too_large" => "Too large to send - remove some rules or cards.",
-                _ => "Sending failed - try again later.",
+                "rate_limited" => $"距上次发送时间过短，请在 {ex.RetryAfterSeconds ?? 60} 秒后重试。",
+                "network" => "无法连接中继服务器，请稍后重试。",
+                "unauthorized" => "中继服务器拒绝请求，请检查配对是否仍然有效。",
+                "payload_too_large" => "内容过大，无法发送，请移除部分规则或卡牌。",
+                _ => "发送失败，请稍后重试。",
             };
             var code = ex.Code switch
             {
@@ -584,7 +584,7 @@ public sealed class RulebookMailboxService
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, $"Rulebook {channel} send failed unexpectedly.");
-            return (new(0, "Sending failed unexpectedly - see /xllog."), MailboxStatusCodes.UploadFailed);
+            return (new(0, "发送时出现意外错误，详见 /xllog。"), MailboxStatusCodes.UploadFailed);
         }
         finally
         {

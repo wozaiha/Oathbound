@@ -48,7 +48,7 @@ public sealed class ListDetail
 
     /// `isDirty` makes leaving the selected item ask first. `onSelected` loads drafts for the newly selected item.
     public void Draw(string id, IReadOnlyList<ListDetailItem> items, Action? toolbar, Action<ListDetailItem?> drawDetail,
-        Func<bool>? isDirty = null, Action<ListDetailItem?>? onSelected = null, string emptyText = "Nothing here yet.")
+        Func<bool>? isDirty = null, Action<ListDetailItem?>? onSelected = null, string emptyText = "暂无内容。")
     {
         ImGui.PushID(id);
         lastOnSelected = onSelected;
@@ -98,7 +98,7 @@ public sealed class ListDetail
     {
         toolbar?.Invoke();
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##search", "Search...", ref search, 64);
+        ImGui.InputTextWithHint("##search", "搜索…", ref search, 64);
     }
 
     private void DrawList(List<ListDetailItem> filtered, Func<bool>? isDirty, Action<ListDetailItem?>? onSelected, string emptyText, int total)
@@ -113,7 +113,7 @@ public sealed class ListDetail
             return;
         }
         if (filtered.Count == 0)
-            IconGlyph.WrappedDisabled(total == 0 ? emptyText : "Nothing matches.");
+            IconGlyph.WrappedDisabled(total == 0 ? emptyText : "没有匹配项。");
         string? group = null;
         foreach (var item in filtered)
         {
@@ -142,7 +142,7 @@ public sealed class ListDetail
             return;
         }
         ImGui.SetNextItemWidth(-1);
-        if (!ImGui.BeginCombo("##pick", selectedItem is null ? "Choose..." : RowText(selectedItem)))
+        if (!ImGui.BeginCombo("##pick", selectedItem is null ? "选择…" : RowText(selectedItem)))
             return;
         string? group = null;
         foreach (var item in filtered)
@@ -210,8 +210,8 @@ public sealed class ListDetail
         }
         if (!ImGui.BeginPopup("discard"))
             return;
-        ImGui.TextUnformatted("Discard your unsaved changes?");
-        if (ImGui.Button("Discard"))
+        ImGui.TextUnformatted("放弃未保存的更改吗？");
+        if (ImGui.Button("放弃"))
         {
             if (items.FirstOrDefault(i => i.Key == pendingKey) is { } next)
             {
@@ -223,7 +223,7 @@ public sealed class ListDetail
             ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Keep editing"))
+        if (ImGui.Button("继续编辑"))
         {
             pendingKey = null;
             ImGui.CloseCurrentPopup();
@@ -235,8 +235,8 @@ public sealed class ListDetail
 /// Owner lists that mix what came from the Sub with what the Owner wrote group them, Sub's first.
 public static class ListGroups
 {
-    public const string FromSub = "From your Sub";
-    public const string WrittenByYou = "Written by you";
+    public const string FromSub = "来自服从者";
+    public const string WrittenByYou = "由你编写";
 
     public static string Of(QuickCommand cmd) => cmd.Source == ImportSource.Imported ? FromSub : WrittenByYou;
 

@@ -36,6 +36,22 @@ public static class GearSlots
 
     public static string SlotName(ApiEquipSlot slot) => slot switch
     {
+        ApiEquipSlot.Head => "头部",
+        ApiEquipSlot.Body => "身体",
+        ApiEquipSlot.Hands => "手部",
+        ApiEquipSlot.Legs => "腿部",
+        ApiEquipSlot.Feet => "脚部",
+        ApiEquipSlot.Ears => "耳饰",
+        ApiEquipSlot.Neck => "项链",
+        ApiEquipSlot.Wrists => "手镯",
+        ApiEquipSlot.RFinger => "右戒指",
+        ApiEquipSlot.LFinger => "左戒指",
+        _ => slot.ToString().ToLowerInvariant(),
+    };
+
+    // The stripped game message uses the original English slot names, including left/right ring.
+    public static string GameSlotName(ApiEquipSlot slot) => slot switch
+    {
         ApiEquipSlot.Head => "head",
         ApiEquipSlot.Body => "body",
         ApiEquipSlot.Hands => "hands",

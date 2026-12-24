@@ -1581,8 +1581,8 @@ public class PluginConfig : IPluginConfiguration
         deviceKeyId is null ? null : Pairings.FirstOrDefault(p => p.IsPaired && p.Direction == direction && p.PeerDeviceKeyId == deviceKeyId);
 
     public static string AlreadyPairedMessage(PairingState existing) =>
-        $"You're already paired with {existing.ConfirmedCharacters.FirstOrDefault()?.ToString() ?? "this person"} this way. " +
-        "To use this character with them, link it instead - from the prompt at the top of the Oathbound window, or in Settings > Characters.";
+        $"你已以此身份与 {existing.ConfirmedCharacters.FirstOrDefault()?.ToString() ?? "此人"} 配对。 " +
+        "若要使用此角色与对方互动，请通过 Oathbound 窗口顶部提示或「设置 > 角色」关联此角色。";
 
     [JsonIgnore, Newtonsoft.Json.JsonIgnore]
     public IEnumerable<PairingState> ActivePairings => Pairings.Where(p => p.IsPaired);

@@ -101,7 +101,7 @@ public sealed class AchievementToastWindow : Window
             ImGui.TextColored(color, (toast.Def?.Icon ?? FontAwesomeIcon.Trophy).ToIconString());
         ImGui.SameLine();
         ImGui.BeginGroup();
-        ImGui.TextColored(Theme.TextMuted, toast.Def is null ? "ACHIEVEMENTS" : $"ACHIEVEMENT UNLOCKED{TierSuffix(toast)}");
+        ImGui.TextColored(Theme.TextMuted, toast.Def is null ? "成就" : $"成就解锁{TierSuffix(toast)}");
         ImGui.TextColored(color, toast.Title);
         ImGui.TextUnformatted(toast.Text);
         ImGui.EndGroup();

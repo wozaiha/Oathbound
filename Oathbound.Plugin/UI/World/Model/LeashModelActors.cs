@@ -152,7 +152,7 @@ public sealed unsafe class LeashModelActors : IDisposable
     private bool ForAll(LeashModelSnapshot snapshot)
     {
         if (looks.UseForAll(snapshot.Style, snapshot.Look)) return true;
-        Fault = "Penumbra didn't take the leash files";
+        Fault = "Penumbra 未接受牵引绳文件";
         return false;
     }
 
@@ -176,7 +176,7 @@ public sealed unsafe class LeashModelActors : IDisposable
                 if (chara->ModelContainer.ModelCharaId != LeashModelRig.ModelCharaId)
                 {
                     chara->GameObject.DisableDraw();
-                    if (++actor.LookTries > MaxAttempts) Retry(actor.PairingId, "the leash object didn't take the model");
+                    if (++actor.LookTries > MaxAttempts) Retry(actor.PairingId, "牵引绳对象未加载模型");
                     else actor.Stage = Stage.Assigned;
                     return;
                 }
@@ -190,7 +190,7 @@ public sealed unsafe class LeashModelActors : IDisposable
                 {
                     // Drawn, but not with our files: every Zazel gets them, and it's made again.
                     if (looks.ForAllKey is null && ForAll(snapshot)) Remove(actor.PairingId);
-                    else Retry(actor.PairingId, "the leash object didn't show the leash model");
+                    else Retry(actor.PairingId, "牵引绳对象未显示模型");
                 }
                 return;
             case Stage.Shown:

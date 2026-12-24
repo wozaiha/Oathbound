@@ -49,12 +49,12 @@ public sealed partial class ModuleWindow
         var caged = plugin.CageService.IsCaged;
         using (ImRaii.Disabled(wait is not null || caged))
         {
-            if (ImGui.Button(wait is { } w ? $"Struggle: {worn.Reference} (again {TimeText.Until(w)})" : $"Struggle: {worn.Reference}"))
+            if (ImGui.Button(wait is { } w ? $"挣扎：{worn.Reference}（{TimeText.Until(w)} 可重试）" : $"挣扎：{worn.Reference}"))
                 restraintActionResult = ResultMessage(plugin.RestraintCommand.Struggle(worn.RuntimeId));
         }
         IconGlyph.HelpMarker(caged
-            ? $"You can't struggle while you're caged. {RestraintStruggle.Describe(setting)} once the cage opens."
-            : $"Your Owner lets you try to get free: {RestraintStruggle.Describe(setting)}. Getting free takes this restraint off, and your Owner is told.");
+            ? $"在笼中无法挣扎。开笼后可{RestraintStruggle.Describe(setting)}。"
+            : $"主人允许你尝试挣脱：{RestraintStruggle.Describe(setting)}。成功后会移除束缚并通知主人。");
     }
 
     private static StatusMessage ResultMessage(LocalTestResult result) =>
@@ -64,22 +64,22 @@ public sealed partial class ModuleWindow
     {
         var guess = restraintKeyGuesses.GetValueOrDefault(worn.RuntimeId, "");
         ItemWidth(140);
-        if (ImGui.InputTextWithHint("##key", "Key...", ref guess, RestraintKey.MaxLength, ImGuiInputTextFlags.Password))
+        if (ImGui.InputTextWithHint("##key", "钥匙…", ref guess, RestraintKey.MaxLength, ImGuiInputTextFlags.Password))
             restraintKeyGuesses[worn.RuntimeId] = guess;
         var wait = RestraintCommand.KeyWait(worn);
         var caged = plugin.CageService.IsCaged;
         ImGui.SameLine();
         using (ImRaii.Disabled(wait is not null || guess.Trim().Length == 0 || caged))
         {
-            if (ImGui.Button(wait is { } w ? $"Unlock (again {TimeText.Until(w)})" : "Unlock"))
+            if (ImGui.Button(wait is { } w ? $"解锁（{TimeText.Until(w)} 可重试）" : "解锁"))
             {
                 restraintActionResult = ResultMessage(plugin.RestraintCommand.TryKey(worn.RuntimeId, guess));
                 restraintKeyGuesses.Remove(worn.RuntimeId);
             }
         }
         IconGlyph.HelpMarker(caged
-            ? "You can't use a key while you're caged."
-            : "If your Owner gave you the key, type it here to take this restraint off. Your Owner is told.");
+            ? "在笼中无法使用钥匙。"
+            : "如果主人给了你钥匙，在此输入即可解除束缚。主人会收到通知。");
     }
 
     private readonly ListDetail subRestraintList = new();
@@ -89,13 +89,13 @@ public sealed partial class ModuleWindow
     private void DrawRestraintsModule()
     {
         var config = plugin.Configuration;
-        IconGlyph.WrappedDisabled("Set up the restraints your Owner can use. Each alias toggles its restraint; your Owner's \"Unlock restraints\" releases everything.");
+        IconGlyph.WrappedDisabled("配置主人可以使用的束缚。别名可切换对应束缚，主人可通过「解除束缚」全部解除。");
 
-        using (Section.Begin("configuredRestraintMods", "Your restraints"))
+        using (Section.Begin("configuredRestraintMods", "你的束缚"))
         {
             subRestraintList.Draw("subRestraints", BuildSubRestraintItems(config), DrawSubRestraintToolbar,
                 item => DrawSubRestraintDetail(config, item), SubRestraintDirty, OnSubRestraintSelected,
-                "No restraints yet. Use + New to make one.");
+                "暂无束缚。点击「+ 新建」添加。");
         }
 
         DrawGagSpeechSection(config);
@@ -103,24 +103,24 @@ public sealed partial class ModuleWindow
     }
 
     private string? gagSoundsBuffer;
-    private const string GagPreviewText = "Hello there, could you let me go please?";
+    private const string GagPreviewText = "你好，可以放我走吗？";
 
     /// The Sub's own setting only: it never reaches the Owner, who just sees the gag level they sent.
     private void DrawGagSpeechSection(PluginConfig config)
     {
-        using var box = Section.Begin("gagSpeech", "Gag speech");
-        IconGlyph.WrappedDisabled("How your chat sounds while a Gagged restraint is on.");
+        using var box = Section.Begin("gagSpeech", "口塞语音");
+        IconGlyph.WrappedDisabled("佩戴口塞时的聊天效果。");
 
         gagSoundsBuffer ??= string.Join(", ", config.GagSounds);
         ItemWidth(320);
-        ImGui.InputTextWithHint("Your gag sounds##gagSounds", "mmph, nngh, hrrmf", ref gagSoundsBuffer, 400);
+        ImGui.InputTextWithHint("你的口塞拟声词##gagSounds", "mmph, nngh, hrrmf", ref gagSoundsBuffer, 400);
         if (ImGui.IsItemDeactivatedAfterEdit())
         {
             config.GagSounds = ChatGagService.ParseGagSounds(gagSoundsBuffer);
             gagSoundsBuffer = string.Join(", ", config.GagSounds);
             config.Save();
         }
-        IconGlyph.HelpMarker($"Separate them with commas, up to {ChatGagService.MaxGagSounds}. They mix into your gag speech: about half your muffled words become one of these, the rest are sounded out through the gag. Letters only, plus ' - and ~.");
+        IconGlyph.HelpMarker($"用英文逗号分隔，最多 {ChatGagService.MaxGagSounds} 个。约一半含混的单词会替换成这些声音，其余会模拟戴口塞发音。仅允许字母及 '、-、~。");
 
         foreach (var level in new[] { GagLevel.Medium, GagLevel.Heavy })
             IconGlyph.WrappedDisabled($"{level}: {ChatGagService.Garble(GagPreviewText, level, config.GagSounds, new Random(1))}");
@@ -129,7 +129,7 @@ public sealed partial class ModuleWindow
     private List<ListDetailItem> BuildSubRestraintItems(PluginConfig config)
     {
         string? Marker(string runtimeId) => plugin.RestraintCommand.Worn.FirstOrDefault(w => w.RuntimeId == runtimeId) is { } worn
-            ? worn.Lock is null ? "on" : "locked"
+            ? worn.Lock is null ? "已佩戴" : "已锁定"
             : null;
 
         var items = new List<ListDetailItem>();
@@ -139,13 +139,13 @@ public sealed partial class ModuleWindow
         foreach (var device in config.RestraintMapping.Devices.Values.OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase))
             items.Add(new ListDetailItem($"dev:{device.Id}", device.Name, "rules-only", Marker(device.Id), null, FontAwesomeIcon.Handcuffs));
         if (creatingRulesOnly)
-            items.Add(new ListDetailItem(NewRulesOnlyKey, "New rules-only restraint", "rules-only", null, null, FontAwesomeIcon.Handcuffs));
+            items.Add(new ListDetailItem(NewRulesOnlyKey, "新建纯规则束缚", "rules-only", null, null, FontAwesomeIcon.Handcuffs));
         return items;
     }
 
     private void DrawSubRestraintToolbar()
     {
-        if (ImGui.Button("+ New##subRestraint"))
+        if (ImGui.Button("+ 新建##subRestraint"))
         {
             subRestraintSearch = "";
             ImGui.OpenPopup("newSubRestraint");
@@ -153,16 +153,16 @@ public sealed partial class ModuleWindow
         if (!ImGui.BeginPopup("newSubRestraint"))
             return;
 
-        if (ImGui.Selectable("Rules-only restraint (no gear)"))
+        if (ImGui.Selectable("纯规则束缚（无装备）"))
         {
             subRestraintDraft = new RestraintDraft(this, NewRulesOnlyKey, rulesOnly: true);
             creatingRulesOnly = true;
             subRestraintList.Select(NewRulesOnlyKey);
         }
         ImGui.Separator();
-        ImGui.TextDisabled("Or a restraint mod found in Penumbra:");
+        ImGui.TextDisabled("或选择 Penumbra 中的束缚模组：");
         ImGui.SetNextItemWidth(Scaled(260));
-        ImGui.InputTextWithHint("##subRestraintSearch", "Search restraint mods...", ref subRestraintSearch, 128);
+        ImGui.InputTextWithHint("##subRestraintSearch", "搜索束缚模组…", ref subRestraintSearch, 128);
         var config = plugin.Configuration;
         var configured = config.RestraintMapping.ConfiguredMods;
         using (ImRaii.Child("subRestraintModBrowser", new Vector2(Scaled(260), Scaled(200)), true))
@@ -171,7 +171,7 @@ public sealed partial class ModuleWindow
                 .Where(x => string.IsNullOrWhiteSpace(subRestraintSearch) || x.ModName.Contains(subRestraintSearch.Trim(), StringComparison.OrdinalIgnoreCase))
                 .OrderBy(x => x.ModName).ToList();
             if (mods.Count == 0)
-                IconGlyph.WrappedDisabled(config.RestraintMapping.LocalCatalog.Count == 0 ? "No restraint mods found. Rescan in the scan settings." : "Nothing matches.");
+                IconGlyph.WrappedDisabled(config.RestraintMapping.LocalCatalog.Count == 0 ? "未找到束缚模组，请在扫描设置中重新扫描。" : "没有匹配项。");
             foreach (var entry in mods)
             {
                 if (!ImGui.Selectable($"{entry.ModName}##subRestraint_{entry.Id}"))
@@ -232,7 +232,7 @@ public sealed partial class ModuleWindow
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose a restraint, or use + New to make one.");
+            IconGlyph.WrappedDisabled("选择束缚或点击「+ 新建」。");
             return;
         }
         if (item.Key == NewRulesOnlyKey)
@@ -254,14 +254,14 @@ public sealed partial class ModuleWindow
         ImGui.TableSetupColumn("picture", ImGuiTableColumnFlags.WidthFixed, DetailTileWidth);
         ImGui.TableSetupColumn("actions", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableNextColumn();
-        ImageTile.Draw(imageFile, DetailTileWidth, imageFile is null ? icon : null, "No picture");
+        ImageTile.Draw(imageFile, DetailTileWidth, imageFile is null ? icon : null, "无图片");
         ImGui.TableNextColumn();
         ImGui.TextColored(Theme.AccentHover, name);
         ImGui.TextDisabled(kind);
         headerActions();
         if (pictureActions is not null)
         {
-            Section.SubHeading("Picture");
+            Section.SubHeading("图片");
             pictureActions();
         }
         ImGui.EndTable();
@@ -276,7 +276,7 @@ public sealed partial class ModuleWindow
         var missing = !config.RestraintMapping.LocalCatalog.ContainsKey(created.CatalogId);
 
         var deleted = false;
-        DrawDetailHeader(created.Name, "Mod restraint", created.ImageFile, FontAwesomeIcon.Image,
+        DrawDetailHeader(created.Name, "模组束缚", created.ImageFile, FontAwesomeIcon.Image,
             () => ImageTile.DrawPicker(key, created.ImageFile, plugin.FileDialogManager, plugin.Snapshot, file =>
             {
                 ImageTile.Delete(created.ThumbnailFile);
@@ -288,7 +288,7 @@ public sealed partial class ModuleWindow
             () =>
             {
                 if (missing)
-                    Status.Line(StatusKind.Caution, "This mod is outside the latest scan and will not be exported.");
+                    Status.Line(StatusKind.Caution, "最新扫描未包含此模组，因此不会导出。");
                 // "Delete", not "Remove": this deletes the saved restraint, it doesn't take it off anyone.
                 if (ConfirmDelete.Button($"delete_{key}", created.Name))
                 {
@@ -305,37 +305,37 @@ public sealed partial class ModuleWindow
             return;
         }
 
-        Section.SubHeading("Name, alias & item");
-        ImGui.InputText($"Name##{key}", ref draft.Name, 80);
-        IconGlyph.HelpMarker("Your own name for this restraint - rename it so you can tell entries for the same mod apart. Your Owner doesn't send it; they send the alias below.");
-        ImGui.InputTextWithHint($"Alias##{key}", "optional", ref draft.Alias, 32);
-        IconGlyph.HelpMarker("Optional word your Owner sends to toggle this restraint.");
+        Section.SubHeading("名称、别名和物品");
+        ImGui.InputText($"名称##{key}", ref draft.Name, 80);
+        IconGlyph.HelpMarker("此名称供你区分同一模组的不同条目。主人发送的是下方的别名。");
+        ImGui.InputTextWithHint($"别名##{key}", "可选", ref draft.Alias, 32);
+        IconGlyph.HelpMarker("可选，主人发送此词即可切换束缚。");
         var alias = draft.Alias.Trim();
         DrawReservedWordWarning(alias);
         if (alias.Length > 0
             && (config.RestraintMapping.ConfiguredMods.Any(m => m != created && string.Equals(m.Alias.Trim(), alias, StringComparison.OrdinalIgnoreCase))
                 || config.RestraintMapping.Devices.Values.Any(d => string.Equals(d.Name.Trim(), alias, StringComparison.OrdinalIgnoreCase))))
-            Status.Line(StatusKind.Caution, "Another restraint already uses this alias - only one of them will respond to it.");
+            Status.Line(StatusKind.Caution, "其他束缚已使用此别名，只有其中一个会响应。");
         var catalogEntry = config.RestraintMapping.LocalCatalog.GetValueOrDefault(created.CatalogId);
-        TextWithActions($"Glamourer item: {(draft.ItemId is { } equippedItem ? PieceLabel(equippedItem, catalogEntry?.ItemNames) : "(none chosen)")}", ButtonWidth("Choose item..."));
-        if (ImGui.Button($"Choose item...##{key}"))
+        TextWithActions($"Glamourer 物品：{(draft.ItemId is { } equippedItem ? PieceLabel(equippedItem, catalogEntry?.ItemNames) : "（未选择）")}", ButtonWidth("选择物品…"));
+        if (ImGui.Button($"选择物品…##{key}"))
             plugin.ItemPickerWindow.OpenForItemIds(draft.Name, catalogEntry?.ChangedItemIds.ToHashSet() ?? [], (chosenId, _) => draft.ItemId = chosenId, catalogEntry?.ItemNames);
         if (catalogEntry is not null && draft.ItemId is { } chosenItem && !catalogEntry.ChangedItemIds.Contains((uint)chosenItem))
-            Status.Line(StatusKind.Caution, "This mod no longer offers this item (it may be switched off in Penumbra) - it will be refused until you choose another.");
+            Status.Line(StatusKind.Caution, "此模组不再提供此物品，可能已在 Penumbra 中关闭。重新选择前将拒绝应用。");
 
-        Section.SubHeading("Restrictions");
+        Section.SubHeading("限制");
         DrawRestraintRuleCheckboxes(draft.Rules, key, forOwner: false, allowCustomizePreset: true);
 
-        Section.SubHeading("Attached moodle");
+        Section.SubHeading("附加状态");
         if (DrawAttachedMoodlePicker(key, draft.Moodle, config, out var modMoodle))
             draft.Moodle = modMoodle;
         DrawRedrawOnApply(key, ref draft.Redraw);
 
-        var invalid = missing ? "This mod is outside the latest scan - rescan it before saving."
-            : draft.Name.Trim().Length == 0 ? "Give it a name."
-            : IsReserved(alias) ? "This alias is reserved for a fixed Owner command - pick a different one."
-            : !(draft.ItemId > 0 && GlamourerIpc.GetItemSlot((uint)draft.ItemId.Value) is not null) || !HasAnyRule(draft.Rules) ? "Choose an item and at least one rule before saving."
-            : !BoundAnimationsConfigured(draft.Rules) ? "Choose an animation for every checked Arms/Legs/Full Body Cuffed rule before saving."
+        var invalid = missing ? "最新扫描未包含此模组，请先重新扫描再保存。"
+            : draft.Name.Trim().Length == 0 ? "请填写名称。"
+            : IsReserved(alias) ? "此别名为主人固定命令的保留字，请改用其他别名。"
+            : !(draft.ItemId > 0 && GlamourerIpc.GetItemSlot((uint)draft.ItemId.Value) is not null) || !HasAnyRule(draft.Rules) ? "保存前请选择一件物品和至少一条规则。"
+            : !BoundAnimationsConfigured(draft.Rules) ? "保存前请为已勾选的手铐、脚镣或全身束缚规则逐一选择动画。"
             : null;
         DrawSaveBar(key, draft.IsDirty(created), invalid,
             () =>
@@ -354,11 +354,11 @@ public sealed partial class ModuleWindow
         if (SubDraftFor(key) is not { } draft)
             return;
         var deleted = false;
-        DrawDetailHeader(device?.Name ?? "New rules-only restraint", "Rules-only restraint", null, FontAwesomeIcon.Handcuffs, null, () =>
+        DrawDetailHeader(device?.Name ?? "新建纯规则束缚", "纯规则束缚", null, FontAwesomeIcon.Handcuffs, null, () =>
         {
             if (device is null)
             {
-                if (ImGui.Button("Cancel##newDevice"))
+                if (ImGui.Button("取消##newDevice"))
                 {
                     creatingRulesOnly = false;
                     deleted = true;
@@ -378,20 +378,20 @@ public sealed partial class ModuleWindow
         }
 
         if (device?.ItemId is { } deviceItemId)
-            IconGlyph.WrappedDisabled($"Gear (from an older version): {device.Slot} · {GetItemName(deviceItemId)}");
+            IconGlyph.WrappedDisabled($"旧版装备：{device.Slot} · {GetItemName(deviceItemId)}");
         if (device is not null && device.Rules.Any(r =>
                 CuffSets.IsCuff(r.Kind) && !string.IsNullOrWhiteSpace(r.AnimationId) && !config.GestureMapping.LocalCatalog.ContainsKey(r.AnimationId)))
-            Status.Line(StatusKind.Caution, "A cuff animation is stale. Select the animation again before using this restraint.");
+            Status.Line(StatusKind.Caution, "镣铐动画已失效，使用前请重新选择。");
 
-        ImGui.InputText("Alias##newDevice", ref draft.Alias, 32);
-        IconGlyph.HelpMarker("The word your Owner sends to toggle this restraint.");
+        ImGui.InputText("别名##newDevice", ref draft.Alias, 32);
+        IconGlyph.HelpMarker("主人发送此词即可切换束缚。");
         var alias = draft.Alias.Trim();
         DrawReservedWordWarning(alias);
         if (DrawAttachedMoodlePicker("newDevice", draft.Moodle, config, out var pickedDeviceMoodle, width: null))
             draft.Moodle = pickedDeviceMoodle;
         DrawRedrawOnApply("newDevice", ref draft.Redraw);
 
-        Section.SubHeading("Restrictions");
+        Section.SubHeading("限制");
         DrawRestraintRuleCheckboxes(draft.Rules, "newDevice", forOwner: false, allowCustomizePreset: true, rulesOnly: true);
 
         var hasAnyRule = HasAnyRule(draft.Rules);
@@ -400,12 +400,12 @@ public sealed partial class ModuleWindow
             || config.RestraintMapping.ConfiguredMods.Any(m => string.Equals(m.Alias.Trim(), alias, StringComparison.OrdinalIgnoreCase));
         // Only measured once the draft is complete; Save is disabled for an unfinished rule anyway.
         var safeDeviceCommand = !hasAnyRule || !boundAnimationsConfigured || CommandSelector.Fits(RestraintCommand.BuildLockCommand(alias, draft.BuildRules()));
-        var invalid = alias.Length == 0 ? "Give it an alias first."
-            : IsReserved(alias) ? "This alias is reserved for a fixed Owner command - pick a different one."
-            : !hasAnyRule ? "Choose at least one rule."
-            : !boundAnimationsConfigured ? "A chosen animation is missing or stale. Choose it again, or clear it."
-            : duplicateDeviceName ? "Another restraint already uses this alias."
-            : !safeDeviceCommand ? "This restraint name and rule set are too long for a safe command."
+        var invalid = alias.Length == 0 ? "请先设置别名。"
+            : IsReserved(alias) ? "此别名为主人固定命令的保留字，请改用其他别名。"
+            : !hasAnyRule ? "请至少选择一条规则。"
+            : !boundAnimationsConfigured ? "选中的动画缺失或已失效，请重新选择或清除。"
+            : duplicateDeviceName ? "其他束缚已使用此别名。"
+            : !safeDeviceCommand ? "束缚名称和规则过长，超出命令安全长度。"
             : null;
         var dirty = device is null ? alias.Length > 0 || hasAnyRule : draft.IsDirty(device);
         DrawSaveBar(key, dirty, invalid,
@@ -429,30 +429,30 @@ public sealed partial class ModuleWindow
                 }
             },
             () => subRestraintDraft = device is null ? new RestraintDraft(this, key, rulesOnly: true) : RestraintDraft.Load(this, key, device),
-            device is null ? "Add restraint" : "Save");
+            device is null ? "添加束缚" : "保存");
     }
 
     /// Only changes what this client draws; the restraint's rules keep applying with its cuffs hidden.
     private static void DrawDrawnRestraintsSection(PluginConfig config)
     {
-        using var box = Section.Begin("restraintAppearance", "Drawn restraints");
+        using var box = Section.Begin("restraintAppearance", "束缚外观");
         var show = config.ShowDrawnRestraints;
-        if (ImGui.Checkbox("Show drawn restraints", ref show))
+        if (ImGui.Checkbox("显示绘制的束缚", ref show))
         {
             config.ShowDrawnRestraints = show;
             config.Save();
         }
-        IconGlyph.HelpMarker("Cuffs and chains drawn for Arms Cuffed, Legs Cuffed and Full Body Cuffed. Only changes what you see. Hiding them doesn't release the restraint.");
+        IconGlyph.HelpMarker("为手铐、脚镣和全身束缚绘制镣铐和锁链。仅影响本地显示，隐藏不会解除束缚。");
 
         using var disabled = ImRaii.Disabled(!config.ShowDrawnRestraints);
         var color = config.RestraintColor;
-        if (ImGui.ColorEdit3("Color##restraintAppearance", ref color, ImGuiColorEditFlags.NoInputs))
+        if (ImGui.ColorEdit3("颜色##restraintAppearance", ref color, ImGuiColorEditFlags.NoInputs))
         {
             config.RestraintColor = color;
             config.Save();
         }
-        ContinueRowOrWrap(ButtonWidth("Reset"));
-        if (ImGui.Button("Reset##restraintAppearance"))
+        ContinueRowOrWrap(ButtonWidth("重置"));
+        if (ImGui.Button("重置##restraintAppearance"))
         {
             config.RestraintColor = PluginConfig.DefaultRestraintColor;
             config.RestraintBrightness = 1f;
@@ -462,7 +462,7 @@ public sealed partial class ModuleWindow
 
         var brightness = (int)MathF.Round(config.RestraintBrightness * 100f);
         ItemWidth(200);
-        if (ImGui.SliderInt("Brightness##restraintAppearance", ref brightness, (int)(PluginConfig.MinLeashBrightness * 100f), 100, "%d%%"))
+        if (ImGui.SliderInt("亮度##restraintAppearance", ref brightness, (int)(PluginConfig.MinLeashBrightness * 100f), 100, "%d%%"))
         {
             config.RestraintBrightness = brightness / 100f;
             config.Save();
@@ -470,7 +470,7 @@ public sealed partial class ModuleWindow
 
         var opacity = (int)MathF.Round(config.RestraintOpacity * 100f);
         ItemWidth(200);
-        if (ImGui.SliderInt("Opacity##restraintAppearance", ref opacity, (int)(PluginConfig.MinLeashOpacity * 100f), 100, "%d%%"))
+        if (ImGui.SliderInt("不透明度##restraintAppearance", ref opacity, (int)(PluginConfig.MinLeashOpacity * 100f), 100, "%d%%"))
         {
             config.RestraintOpacity = opacity / 100f;
             config.Save();

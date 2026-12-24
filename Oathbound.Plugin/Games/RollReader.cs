@@ -89,5 +89,5 @@ public static partial class RollReader
     /// For checking in game how real roll results differ from typed text.
     private static void LogRaw(string what, IHandleableChatMessage message) =>
         Plugin.Log.Debug($"Roll line ({what}): kind {(int)message.LogKind:X4}, sender [{string.Join(", ", message.Sender.Payloads.Select(p => p.Type))}] \"{message.Sender.TextValue}\", "
-            + $"message [{string.Join(", ", message.Message.Payloads.Select(p => p.Type))}] \"{message.Message.TextValue}\".");
+            + $"消息 [{string.Join(", ", message.Message.Payloads.Select(p => p.Type))}]「{message.Message.TextValue}」。");
 }

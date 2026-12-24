@@ -205,7 +205,7 @@ public sealed class RestraintCommand
             return activeDeviceIds.Contains(runtimeId) ? ReleaseUnlocked(runtimeId) : WearOwnConfiguredMod(mod);
         }
 
-        LastFailureReason = $"no restraint named \"{word}\"";
+        LastFailureReason = $"没有名为「{word}」的束缚";
         return false;
     }
 
@@ -221,7 +221,7 @@ public sealed class RestraintCommand
             case OwnRestraintKind.ConfiguredMod when config.RestraintMapping.ConfiguredMods.FirstOrDefault(m => m.CatalogId == id) is { } mod:
                 return activeDeviceIds.Contains(CatalogRuntimeId(mod.CatalogId)) || WearOwnConfiguredMod(mod);
             default:
-                LastFailureReason = "that restraint no longer exists";
+                LastFailureReason = "该束缚已不存在";
                 return false;
         }
     }
@@ -238,7 +238,7 @@ public sealed class RestraintCommand
     {
         if (mod.ItemId is not { } itemId || mod.Rules.Count == 0)
         {
-            LastFailureReason = "that configured restraint has no item or rules yet";
+            LastFailureReason = "此束缚尚未配置物品或规则";
             return false;
         }
         if (!ApplyCatalog(mod.CatalogId, itemId, mod.Rules, moodleOverride: null))
@@ -264,7 +264,7 @@ public sealed class RestraintCommand
     {
         if (FindWorn(runtimeId)?.Lock is not null)
         {
-            LastFailureReason = "that restraint is locked by your Owner";
+            LastFailureReason = "此束缚已被主人锁定";
             return false;
         }
         if (!activeDeviceIds.Contains(runtimeId))
@@ -348,7 +348,7 @@ public sealed class RestraintCommand
         {
             if (FindConfiguredModByWord(deviceName) is { ItemId: { } itemId } mod && mod.Rules.Count > 0)
                 return ForceApplyCatalog(mod.CatalogId, itemId, mod.Rules, moodleOverride, restraintLock, deviceName);
-            LastFailureReason = $"device \"{deviceName}\" was not found";
+            LastFailureReason = $"未找到设备「{deviceName}」";
             return false;
         }
 
@@ -362,7 +362,7 @@ public sealed class RestraintCommand
         LastFailureCode = RefusalCode.Failed;
         if (!config.RestraintMapping.Devices.TryGetValue(deviceId, out var device))
         {
-            LastFailureReason = $"saved device id {deviceId} is stale";
+            LastFailureReason = $"保存的设备 ID {deviceId} 已失效";
             return false;
         }
         return ApplyAndLock(device, WornRestraintKind.Device, device.Name, null, restraintLock);
@@ -377,7 +377,7 @@ public sealed class RestraintCommand
             .FirstOrDefault(d => string.Equals(d.Name, deviceName, StringComparison.OrdinalIgnoreCase));
         if (captured is null)
         {
-            LastFailureReason = $"device \"{deviceName}\" was not found";
+            LastFailureReason = $"未找到设备「{deviceName}」";
             return false;
         }
 
@@ -459,7 +459,7 @@ public sealed class RestraintCommand
         if (!config.RestraintMapping.LocalCatalog.TryGetValue(catalogId, out var entry) || itemId > uint.MaxValue
             || !entry.ChangedItemIds.Contains((uint)itemId))
         {
-            LastFailureReason = "that item isn't part of the shared restraint mod";
+            LastFailureReason = "此物品不属于共享的束缚模组";
             LastFailureCode = RefusalCode.Unavailable;
             return false;
         }
@@ -487,7 +487,7 @@ public sealed class RestraintCommand
     {
         if (allowSharedSlot || OtherRestraintOn(slot, runtimeId) is not { } other)
             return false;
-        LastFailureReason = $"equipment slot {slot} already has \"{other.Reference}\"; take it off first";
+        LastFailureReason = $"{slot} 部位已有「{other.Reference}」，请先取下";
         Plugin.Log.Warning($"Restraint apply refused: slot {slot} already holds a different restraint.");
         return true;
     }
@@ -511,13 +511,13 @@ public sealed class RestraintCommand
         LastFailureCode = RefusalCode.Failed;
         if (!config.RestraintMapping.LocalCatalog.TryGetValue(catalogId, out var entry))
         {
-            LastFailureReason = "that shared restraint is stale or no longer allowed";
+            LastFailureReason = "共享束缚已失效或不再允许使用";
             return false;
         }
         // Without this, a command could lock any game item into a slot under a shared mod's name.
         if (itemId > uint.MaxValue || !entry.ChangedItemIds.Contains((uint)itemId))
         {
-            LastFailureReason = "that item isn't part of the shared restraint mod";
+            LastFailureReason = "此物品不属于共享的束缚模组";
             LastFailureCode = RefusalCode.Unavailable;
             return false;
         }
@@ -529,17 +529,17 @@ public sealed class RestraintCommand
             return false;
         if (itemId == 0 || slot is null || slotLocks.WouldOverlap([slot.Value], Owner, TakesOverFrom))
         {
-            LastFailureReason = itemId == 0 || slot is null ? "the restraint item is not valid for an equipment slot" : $"equipment slot {slot} is locked by another feature";
+            LastFailureReason = itemId == 0 || slot is null ? "该束缽物品不适用于任何装备栏" : $"{slot} 部位已被其他功能锁定";
             return false;
         }
         if (restrictionRules.WouldConflict(rules, runtimeId))
         {
-            LastFailureReason = "a restriction rule conflicts with an active restraint";
+            LastFailureReason = "限制规则与当前束缚冲突";
             return false;
         }
         if (!restrictionRules.CanActivate(rules, out var unavailable))
         {
-            LastFailureReason = $"{unavailable} enforcement is unavailable";
+            LastFailureReason = $"无法执行 {unavailable} 限制";
             LastFailureCode = RefusalCode.Unavailable;
             return false;
         }
@@ -548,31 +548,31 @@ public sealed class RestraintCommand
             || (r.Kind == RestraintRuleKind.ForcedPose && r.PoseModeId == 0)).ToList();
         if (boundRules.Any(r => ResolveAnimation(r.AnimationId) is null))
         {
-            LastFailureReason = "a selected cuff animation is missing, stale, or ambiguous";
+            LastFailureReason = "所选镣铐动画缺失、失效或匹配到多个结果";
             return false;
         }
         if (rules.Any(r => r.Kind == RestraintRuleKind.ForcedPose) && PlayerState.Instance() == null)
         {
-            LastFailureReason = "the local pose state is unavailable";
+            LastFailureReason = "无法读取本地姿势状态";
             return false;
         }
         var collection = penumbra.TryGetLocalPlayerCollectionId();
-        if (collection is null) { LastFailureReason = "the local Penumbra collection is unavailable"; LastFailureCode = RefusalCode.Unavailable; return false; }
+        if (collection is null) { LastFailureReason = "本地 Penumbra 合集不可用"; LastFailureCode = RefusalCode.Unavailable; return false; }
         var selections = entry.GroupSelections.ToDictionary(x => x.Key, x => (IReadOnlyList<string>)x.Value);
         if (!temporarySettings.Acquire(runtimeId, collection.Value, entry.ModDirectory, selections))
-        { LastFailureReason = "Penumbra could not apply the restraint option"; return false; }
+        { LastFailureReason = "Penumbra 无法应用束缚选项"; return false; }
         var forceRedraw = redraw || config.RestraintMapping.ConfiguredMods.FirstOrDefault(m => m.CatalogId == catalogId && m.ItemId == itemId)?.RedrawOnApply == true;
         if (!penumbra.TryRedrawLocalPlayer(forceRedraw))
         {
             temporarySettings.Release(runtimeId, collection.Value, entry.ModDirectory);
-            LastFailureReason = "Penumbra could not redraw after applying the restraint";
+            LastFailureReason = "Penumbra 应用束缚后重绘失败";
             return false;
         }
         if (!slotLocks.TryLock(Owner, new Dictionary<ApiEquipSlot, SlotLockValue> { [slot.Value] = new(itemId, 0, 0) }, TakesOverFrom, SlotHolder(runtimeId)))
         {
             temporarySettings.Release(runtimeId, collection.Value, entry.ModDirectory);
             penumbra.TryRedrawLocalPlayer();
-            LastFailureReason = $"Glamourer could not read, equip or lock {slot}";
+            LastFailureReason = $"Glamourer 无法读取、装备或锁定 {slot}";
             return false;
         }
         if (rules.Count > 0 && !restrictionRules.TryActivate(runtimeId, rules))
@@ -580,7 +580,7 @@ public sealed class RestraintCommand
             ReleaseRestraintSlot(runtimeId, slot.Value);
             temporarySettings.Release(runtimeId, collection.Value, entry.ModDirectory);
             penumbra.TryRedrawLocalPlayer();
-            LastFailureReason = "restriction enforcement could not be activated";
+            LastFailureReason = "无法启用限制";
             return false;
         }
         activeCatalogOverrides[runtimeId] = (collection.Value, entry.ModDirectory);
@@ -595,7 +595,7 @@ public sealed class RestraintCommand
             temporarySettings.Release(runtimeId, collection.Value, entry.ModDirectory);
             activeCatalogOverrides.Remove(runtimeId);
             penumbra.TryRedrawLocalPlayer();
-            LastFailureReason = "the selected cuff animation could not be activated; the restraint was rolled back";
+            LastFailureReason = "无法启用所选镣铐动画，已撤销束缚";
             return false;
         }
         foreach (var rule in rules.Where(r => r.Kind == RestraintRuleKind.Gagged))
@@ -677,9 +677,9 @@ public sealed class RestraintCommand
         if (IsCaged())
             return LocalTestResult.Fail(CageService.CagedNote, code: RefusalCode.Caged);
         if (FindWorn(runtimeId) is not { Lock: { } restraintLock } worn || StruggleAvailable(worn) is not { } setting)
-            return LocalTestResult.Fail("That restraint can't be struggled against.");
+            return LocalTestResult.Fail("此束缚不允许挣扎。");
         if (StruggleWait(worn) is { } wait)
-            return LocalTestResult.Fail($"You can try again in {RestraintLock.Format(wait)}.");
+            return LocalTestResult.Fail($"可在 {RestraintLock.Format(wait)} 后重试。");
         if (restraintLock.Ladder)
             return StruggleLadderStage(worn, restraintLock, setting);
         if (Random.Shared.NextDouble() < RestraintStruggle.Chance(setting.Level))
@@ -688,7 +688,7 @@ public sealed class RestraintCommand
             ReleaseDevice(runtimeId);
             StruggledFree?.Invoke(restraintLock.ByPairingId, worn.Reference);
             StruggleWon?.Invoke(setting.Level);
-            return LocalTestResult.Ok($"You struggled free of {worn.Reference}!");
+            return LocalTestResult.Ok($"你成功挣脱了 {worn.Reference}！");
         }
         restraintLock.StruggleNextTryUtc = DateTime.UtcNow + RestraintStruggle.Wait(setting.Level);
         var penalty = "";
@@ -697,11 +697,11 @@ public sealed class RestraintCommand
             var max = DateTime.UtcNow + RestraintLock.MaxDuration;
             var shifted = expiresAt.AddMinutes(setting.PenaltyMinutes);
             restraintLock.ExpiresAtUtc = shifted > max ? max : shifted;
-            penalty = $" The lock tightened: +{setting.PenaltyMinutes}m.";
+            penalty = $" 锁已收紧，增加 {setting.PenaltyMinutes} 分钟。";
         }
         config.Save();
         StruggleFailed?.Invoke(restraintLock.ByPairingId);
-        return LocalTestResult.Fail($"{worn.Reference} holds.{penalty} Try again in {RestraintLock.Format(RestraintStruggle.Wait(setting.Level))}.");
+        return LocalTestResult.Fail($"未能挣脱 {worn.Reference}。{penalty} 请在 {RestraintLock.Format(RestraintStruggle.Wait(setting.Level))} 后重试。");
     }
 
     /// Double or nothing: an escape loosens the ladder a stage, a failure tightens it. Either way the wait starts.
@@ -715,9 +715,9 @@ public sealed class RestraintCommand
         if (escaped)
         {
             StruggleWon?.Invoke(setting.Level);
-            return LocalTestResult.Ok($"You struggled free of {worn.Reference} - the ladder loosens a stage.");
+            return LocalTestResult.Ok($"你挣脱了 {worn.Reference}，阶梯放宽一级。");
         }
-        return LocalTestResult.Fail($"{worn.Reference} holds, and the ladder tightens a stage. Try again in {RestraintLock.Format(RestraintStruggle.Wait(setting.Level))}.");
+        return LocalTestResult.Fail($"未能挣脱 {worn.Reference}，阶梯收紧一级。请在 {RestraintLock.Format(RestraintStruggle.Wait(setting.Level))} 后重试。");
     }
 
     /// The ladder taking its own stage off. Nothing is reported to the Owner.
@@ -733,19 +733,19 @@ public sealed class RestraintCommand
         if (IsCaged())
             return LocalTestResult.Fail(CageService.CagedNote, code: RefusalCode.Caged);
         if (FindWorn(runtimeId) is not { Lock: { Key: { } key } restraintLock } worn)
-            return LocalTestResult.Fail("That restraint has no key.");
+            return LocalTestResult.Fail("此束缚没有钥匙。");
         if (KeyWait(worn) is { } wait)
-            return LocalTestResult.Fail($"You can try again in {RestraintLock.Format(wait)}.");
+            return LocalTestResult.Fail($"可在 {RestraintLock.Format(wait)} 后重试。");
         if (!RestraintKey.Matches(key, guess))
         {
             restraintLock.KeyNextTryUtc = DateTime.UtcNow + RestraintKey.WrongGuessWait;
             config.Save();
-            return LocalTestResult.Fail($"That key doesn't fit. Try again in {RestraintLock.Format(RestraintKey.WrongGuessWait)}.");
+            return LocalTestResult.Fail($"钥匙不匹配，请在 {RestraintLock.Format(RestraintKey.WrongGuessWait)} 后重试。");
         }
         Plugin.Log.Information("Unlocked a restraint with its key.");
         ReleaseDevice(runtimeId);
         KeyUnlocked?.Invoke(restraintLock.ByPairingId, worn.Reference);
-        return LocalTestResult.Ok($"{worn.Reference} unlocked.");
+        return LocalTestResult.Ok($"已解锁 {worn.Reference}。");
     }
 
     public const int MinTimerAdjustSeconds = 60;
@@ -770,7 +770,7 @@ public sealed class RestraintCommand
     {
         var timed = config.WornRestraints.Where(w => w.Lock?.ExpiresAtUtc is not null).ToList();
         if (timed.Count == 0)
-            return LocalTestResult.Fail("No restraint is under a timed lock - nothing changed.", code: RefusalCode.Other);
+            return LocalTestResult.Fail("没有定时锁定的束缚，未作更改。", code: RefusalCode.Other);
         var now = DateTime.UtcNow;
         var released = 0;
         foreach (var worn in timed)
@@ -789,8 +789,8 @@ public sealed class RestraintCommand
         config.Save();
         Plugin.Log.Information($"Restraint timers shifted by {deltaSeconds}s; {released} ran out.");
         return LocalTestResult.Ok(released > 0
-            ? $"Restraint timers shifted; {released} ran out and came off."
-            : "Restraint timers shifted.");
+            ? $"已调整束缚计时器，{released} 项已到期解除。"
+            : "已调整束缚计时器。");
     }
 
     /// `restraint unlock <name>`. A locked restraint only opens for the Owner who locked it.
@@ -798,11 +798,11 @@ public sealed class RestraintCommand
     {
         var worn = config.WornRestraints.FirstOrDefault(w => string.Equals(w.Reference, reference.Trim(), StringComparison.OrdinalIgnoreCase));
         if (worn is null)
-            return LocalTestResult.Fail($"No worn restraint is called \"{reference.Trim()}\".", code: RefusalCode.Other);
+            return LocalTestResult.Fail($"当前未佩戴名为「{reference.Trim()}」的束缚。", code: RefusalCode.Other);
         if (worn.Lock is { ByPairingId: { } lockedBy } && sourcePairingId is { } source && lockedBy != source)
-            return LocalTestResult.Fail($"\"{worn.Reference}\" was locked by a different Owner.", code: RefusalCode.Other);
+            return LocalTestResult.Fail($"「{worn.Reference}」由其他主人锁定。", code: RefusalCode.Other);
         ReleaseDevice(worn.RuntimeId);
-        return LocalTestResult.Ok($"\"{worn.Reference}\" unlocked.");
+        return LocalTestResult.Ok($"已解锁「{worn.Reference}」。");
     }
 
     public bool ForceUnlock()
@@ -875,7 +875,7 @@ public sealed class RestraintCommand
         {
             Plugin.Log.Information("Releasing a restraints lock saved by an older version.");
             ForceUnlock();
-            notice.Add("Oathbound changed how restraint locks work, so the restraints you had locked were released.");
+            notice.Add("Oathbound 已更改束缚锁定机制，因此先前锁定的束缚已解除。");
         }
         config.RestraintsForceLocked = false;
 
@@ -888,7 +888,7 @@ public sealed class RestraintCommand
             var permanent = false;
             if (!(config.Permissions.Restraints && config.TosAcknowledged))
             {
-                reason = "the Restraints permission is off";
+                reason = "束缚权限已关闭";
                 permanent = true;
             }
             else if (TryReapply(worn, out reason, out permanent))
@@ -907,7 +907,7 @@ public sealed class RestraintCommand
             restoreAttempts.Remove(worn.RuntimeId);
             Plugin.Log.Warning($"Couldn't put \"{worn.Reference}\" back on ({reason}) - releasing it.");
             ReleaseDevice(worn.RuntimeId);
-            notice.Add($"{worn.Reference} came off: {reason}.");
+            notice.Add($"已解除 {worn.Reference}：{reason}。");
         }
 
         restorePending = retry;
@@ -933,7 +933,7 @@ public sealed class RestraintCommand
             case WornRestraintKind.Device:
                 if (worn.DeviceId is null || !config.RestraintMapping.Devices.TryGetValue(worn.DeviceId, out var saved))
                 {
-                    reason = "it was deleted";
+                    reason = "已删除";
                     permanent = true;
                     return false;
                 }
@@ -946,7 +946,7 @@ public sealed class RestraintCommand
             case WornRestraintKind.Catalog:
                 if (worn.CatalogId is null || worn.ItemId is not { } itemId || !config.RestraintMapping.LocalCatalog.ContainsKey(worn.CatalogId))
                 {
-                    reason = "its mod is gone";
+                    reason = "对应模组已不存在";
                     permanent = true;
                     return false;
                 }
@@ -959,7 +959,7 @@ public sealed class RestraintCommand
                 }, worn.MoodleOverride, allowSharedSlot: true, redraw: worn.Redraw);
                 break;
         }
-        reason = LastFailureReason ?? "it couldn't be applied";
+        reason = LastFailureReason ?? "无法应用";
         return applied;
     }
 
@@ -996,27 +996,27 @@ public sealed class RestraintCommand
         {
             var conflicts = slotLocks.ConflictingLocks([device.Slot!.Value], Owner);
             LastFailureReason = conflicts.Count > 0
-                ? $"equipment slot {device.Slot} is locked by {conflicts[0].Owner}"
-                : $"equipment slot {device.Slot} is already locked";
+                ? $"{device.Slot} 部位已被 {conflicts[0].Owner} 锁定"
+                : $"{device.Slot} 部位已锁定";
             Plugin.Log.Warning($"Restraint apply refused for \"{device.Name}\": a locked slot is already held by a different owner.");
             return false;
         }
         if (restrictionRules.WouldConflict(device.Rules, deviceId))
         {
-            LastFailureReason = "a pose or cuff rule conflicts with a different active restraint; unlock existing restraints first";
+            LastFailureReason = "姿势或镣铐规则与当前束缚冲突，请先解锁已有束缚";
             Plugin.Log.Warning($"Restraint apply refused for \"{device.Name}\": a restriction rule conflicts with a different device already active.");
             return false;
         }
         if (!restrictionRules.CanActivate(device.Rules, out var unavailable))
         {
-            LastFailureReason = $"{unavailable} enforcement is unavailable";
+            LastFailureReason = $"无法执行 {unavailable} 限制";
             LastFailureCode = RefusalCode.Unavailable;
             Plugin.Log.Warning($"Restraint apply refused for '{device.Name}': {unavailable} enforcement is unavailable.");
             return false;
         }
         if (device.Rules.Any(r => r.Kind == RestraintRuleKind.ForcedPose) && PlayerState.Instance() == null)
         {
-            LastFailureReason = "the local pose state is unavailable";
+            LastFailureReason = "无法读取本地姿势状态";
             Plugin.Log.Warning($"Restraint apply refused for '{device.Name}': pose state is unavailable.");
             return false;
         }
@@ -1025,7 +1025,7 @@ public sealed class RestraintCommand
             || (r.Kind == RestraintRuleKind.ForcedPose && r.PoseModeId == 0)).ToList();
         if (boundRules.Any(r => ResolveAnimation(r.AnimationId) is null))
         {
-            LastFailureReason = "a selected cuff animation is missing, stale, or ambiguous; edit the restraint and select it again";
+            LastFailureReason = "所选镣铐动画缺失、失效或匹配到多个结果，请编辑束缚并重新选择";
             Plugin.Log.Warning($"Restraint apply refused for '{device.Name}': a bound animation is missing, stale, or ambiguous.");
             return false;
         }
@@ -1035,7 +1035,7 @@ public sealed class RestraintCommand
             var value = new SlotLockValue(device.ItemId!.Value, device.Stain, device.Stain2);
             if (!slotLocks.TryLock(Owner, new Dictionary<ApiEquipSlot, SlotLockValue> { [device.Slot!.Value] = value }, TakesOverFrom, SlotHolder(deviceId)))
             {
-                LastFailureReason = $"Glamourer could not read, apply or lock equipment slot {device.Slot}";
+                LastFailureReason = $"Glamourer 无法读取、应用或锁定 {device.Slot} 部位";
                 Plugin.Log.Warning($"Restraint apply failed for \"{device.Name}\": could not apply/lock its slot.");
                 return false;
             }
@@ -1043,7 +1043,7 @@ public sealed class RestraintCommand
 
         if (device.Rules.Count > 0 && !restrictionRules.TryActivate(deviceId, device.Rules))
         {
-            LastFailureReason = "restriction enforcement could not be activated";
+            LastFailureReason = "无法启用限制";
             if (hasGear)
                 ReleaseRestraintSlot(deviceId, device.Slot!.Value);
             return false;
@@ -1063,7 +1063,7 @@ public sealed class RestraintCommand
             if (hasGear)
                 ReleaseRestraintSlot(deviceId, device.Slot!.Value);
             Plugin.Log.Warning($"Restraint apply rolled back for '{device.Name}': bound animation activation failed.");
-            LastFailureReason = "Penumbra could not activate the selected cuff animation; the restraint was rolled back";
+            LastFailureReason = "Penumbra 无法启用所选镣铐动画，已撤销束缚";
             return false;
         }
 

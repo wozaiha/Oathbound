@@ -22,7 +22,7 @@ public sealed class SubControlWindow : Window, IDisposable
     private string animationSearch = "";
     private string restraintsSearch = "";
 
-    public SubControlWindow(Plugin plugin, CollarWindow collarWindow) : base("Sub Control###CollarSubControlWindow")
+    public SubControlWindow(Plugin plugin, CollarWindow collarWindow) : base("服从者控制面板###CollarSubControlWindow")
     {
         this.plugin = plugin;
         this.collarWindow = collarWindow;
@@ -54,7 +54,7 @@ public sealed class SubControlWindow : Window, IDisposable
         var isOwnerMode = plugin.Configuration.ResolveActiveDirection() == PairingDirection.OwnerSide;
         if (!isOwnerMode)
         {
-            IconGlyph.WrappedDisabled("Sub Control is for Owners - open it while paired as Owner.");
+            IconGlyph.WrappedDisabled("服从者控制面板仅限主人使用。请先以主人身份配对。");
             return;
         }
 
@@ -72,10 +72,10 @@ public sealed class SubControlWindow : Window, IDisposable
         {
             switch (label)
             {
-                case "Animation":
+                case "动画":
                     DrawSearchableCategory(label, commands, ref animationSearch, MatchesGestureFilter);
                     break;
-                case "Restraints":
+                case "束缚":
                     DrawSearchableCategory(label, commands, ref restraintsSearch, null);
                     break;
                 case "Moodles":
@@ -150,13 +150,13 @@ public sealed class SubControlWindow : Window, IDisposable
     /// Only does anything once the Sub has accepted a rulebook; their client ignores it otherwise.
     private void DrawRulebookSection()
     {
-        if (!CategoryHeader("Rulebook"))
+        if (!CategoryHeader("规则手册"))
             return;
 
-        DrawSendRow("Draw a reward", Rulebook.CardPiles.DrawCommand(Rulebook.CardPile.Reward));
-        DrawSendRow("Draw a punishment", Rulebook.CardPiles.DrawCommand(Rulebook.CardPile.Punishment));
-        DrawSendRow("+1 point", $"{Rulebook.ConsequenceValidator.LedgerWord} +1");
-        DrawSendRow("-1 point", $"{Rulebook.ConsequenceValidator.LedgerWord} -1");
+        DrawSendRow("抽取奖励", Rulebook.CardPiles.DrawCommand(Rulebook.CardPile.Reward));
+        DrawSendRow("抽取惩罚", Rulebook.CardPiles.DrawCommand(Rulebook.CardPile.Punishment));
+        DrawSendRow("+1 积分", $"{Rulebook.ConsequenceValidator.LedgerWord} +1");
+        DrawSendRow("-1 积分", $"{Rulebook.ConsequenceValidator.LedgerWord} -1");
     }
 
     private static bool MatchesGestureFilter(QuickCommand cmd, string filter) =>
@@ -187,14 +187,14 @@ public sealed class SubControlWindow : Window, IDisposable
             return;
 
         // Each restraint the estimate has on, then unlock-all, above the search.
-        if (label == "Restraints" && estimate is { } current)
+        if (label == "束缚" && estimate is { } current)
             foreach (var restraint in current.Restraints.ToList())
-                DrawReleaseRow($"Unlock {restraint.Reference} ({LockText(restraint)})", $"restraint unlock {restraint.Reference}");
+                DrawReleaseRow($"解锁 {restraint.Reference}（{LockText(restraint)}）", $"restraint unlock {restraint.Reference}");
         foreach (var cmd in releases)
             DrawReleaseRow(cmd.Label, cmd.Command);
 
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint($"##subControlSearch_{label}", $"Search {label}...", ref search, 128);
+        ImGui.InputTextWithHint($"##subControlSearch_{label}", $"搜索 {label}…", ref search, 128);
 
         var filter = search.Trim();
         var visible = filter.Length == 0
@@ -202,8 +202,8 @@ public sealed class SubControlWindow : Window, IDisposable
             : commands.Where(c => c.Label.Contains(filter, StringComparison.OrdinalIgnoreCase) || (extraMatch?.Invoke(c, filter) ?? false)).ToList();
 
         if (visible.Count == 0)
-            IconGlyph.WrappedDisabled("No commands match this search.");
-        else if (label == "Animation")
+            IconGlyph.WrappedDisabled("没有匹配的命令。");
+        else if (label == "动画")
             DrawAnimationRows(visible, filter.Length > 0);
         else
         {
@@ -218,18 +218,18 @@ public sealed class SubControlWindow : Window, IDisposable
     }
 
     private static string LockText(EstimatedRestraint restraint) =>
-        (restraint.ExpiresAtUtc is { } until ? $"unlocks {TimeText.Until(until)}" : "locked")
-        + (restraint.HasKey ? ", key" : "");
+        (restraint.ExpiresAtUtc is { } until ? $"{TimeText.Until(until)} 解锁" : "已锁定")
+        + (restraint.HasKey ? "，有钥匙" : "");
 
     /// Grouped per mod like the Animation module, in the Sub's manifest order. Searching opens every matching mod.
     private void DrawAnimationRows(List<QuickCommand> visible, bool searching)
     {
         // Fixed actions (Stop animation) aren't animations, so they go above the per-mod groups.
-        var fixedCommands = QuickAccessMenu.FixedActions.Where(a => a.Category == "Animation").Select(a => a.Command).ToHashSet();
+        var fixedCommands = QuickAccessMenu.FixedActions.Where(a => a.Category == "动画").Select(a => a.Command).ToHashSet();
         foreach (var cmd in visible.Where(c => fixedCommands.Contains(c.Command)))
             DrawSendRow(cmd.Label, cmd.Command);
 
-        foreach (var mod in visible.Where(c => !fixedCommands.Contains(c.Command)).GroupBy(c => c.GestureModName ?? "Other").OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+        foreach (var mod in visible.Where(c => !fixedCommands.Contains(c.Command)).GroupBy(c => c.GestureModName ?? "其他").OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
         {
             if (searching)
                 ImGui.SetNextItemOpen(true);
@@ -246,14 +246,14 @@ public sealed class SubControlWindow : Window, IDisposable
             {
                 var modFilter = modSearches.GetValueOrDefault(mod.Key, "");
                 ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputTextWithHint($"##subControlAnimModSearch_{mod.Key}", $"Search {mod.Key}...", ref modFilter, 128))
+                if (ImGui.InputTextWithHint($"##subControlAnimModSearch_{mod.Key}", $"搜索 {mod.Key}…", ref modFilter, 128))
                     modSearches[mod.Key] = modFilter;
                 var trimmed = modFilter.Trim();
                 if (trimmed.Length > 0)
                     rows = rows.Where(r => r.Cmd.Label.Contains(trimmed, StringComparison.OrdinalIgnoreCase)
                         || (r.Cmd.GestureGroupName?.Contains(trimmed, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
                 if (rows.Count == 0)
-                    IconGlyph.WrappedDisabled("No animations in this mod match.");
+                    IconGlyph.WrappedDisabled("此模组中没有匹配的动画。");
                 expandVariants |= trimmed.Length > 0;
             }
 
@@ -287,28 +287,28 @@ public sealed class SubControlWindow : Window, IDisposable
 
     private void DrawCollarSection()
     {
-        if (!CategoryHeader("Collar"))
+        if (!CategoryHeader("项圈"))
             return;
 
         if (collarLocked)
-            DrawReleaseRow("Collar unlock", "collar unlock");
+            DrawReleaseRow("解锁项圈", "collar unlock");
         var pairing = plugin.Configuration.GetActivePairing() is { Direction: PairingDirection.OwnerSide } p ? p : null;
         if (pairing?.PeerCollars is { Count: > 0 })
-            DrawSendRow("Collar lock", CollarPicker.LockCommand(pairing),
+            DrawSendRow("锁上项圈", CollarPicker.LockCommand(pairing),
                 trailing: () => CollarPicker.Draw(plugin, pairing, "subControl", Layout.Scaled(180)));
         else
-            DrawSendRow("Collar lock", pairing is null ? "collar lock" : CollarPicker.LockCommand(pairing));
+            DrawSendRow("锁上项圈", pairing is null ? "collar lock" : CollarPicker.LockCommand(pairing));
     }
 
     /// Discrete, one-shot commands only - no intensity/duration control.
     private void DrawToyControlSection()
     {
-        if (!CategoryHeader("Toy Control"))
+        if (!CategoryHeader("玩具控制"))
             return;
 
-        ToyStatusView.DrawOwner(plugin.OwnerToyStatus.ForActivePairing, plugin.OwnerToyStatus.MarkForActivePairing, plugin.Configuration.GetActivePairing()?.PeerName ?? "your Sub");
+        ToyStatusView.DrawOwner(plugin.OwnerToyStatus.ForActivePairing, plugin.OwnerToyStatus.MarkForActivePairing, plugin.Configuration.GetActivePairing()?.PeerName ?? "你的服从者");
         if (estimate?.LastToy is not null)
-            DrawReleaseRow("Stop", ToyControlCommand.BuildStopCommand());
+            DrawReleaseRow("停止", ToyControlCommand.BuildStopCommand());
         foreach (var (label, command) in ToyControlQuickRows())
             DrawSendRow(label, command);
     }
@@ -325,21 +325,21 @@ public sealed class SubControlWindow : Window, IDisposable
     private void DrawCageSection()
     {
         var cages = plugin.Configuration.SavedCages;
-        if (!CategoryHeader("Cage", cages.Count))
+        if (!CategoryHeader("笼子", cages.Count))
             return;
 
         foreach (var cage in cages.ToList())
         {
-            var lockText = cage.LockSeconds is { } s ? $"for {TimeText.Duration(s)}" : "until you open it";
-            DrawSpecRow(new SendSpec($"subControlCage_{cage.Id}", $"Cage: {cage.Name}")
+            var lockText = cage.LockSeconds is { } s ? $"持续 {TimeText.Duration(s)}" : "直到你开笼";
+            DrawSpecRow(new SendSpec($"subControlCage_{cage.Id}", $"笼子：{cage.Name}")
             {
-                Help = $"Cage your Sub in \"{cage.Name}\" ({cage.PlaceLabel}) {lockText}. If they aren't there, it waits for them.",
+                Help = $"将服从者关进「{cage.Name}」（{cage.PlaceLabel}），{lockText}。若对方尚未到达，笼子会等待。",
                 Custom = SendNotice.Cage(() => CageSendAction.TrySend(plugin, cage)),
             });
         }
-        DrawSpecRow(new SendSpec("subControlCageOpen", "Open cage")
+        DrawSpecRow(new SendSpec("subControlCageOpen", "开笼")
         {
-            Help = "Let your Sub out, or call off a cage still waiting for them.",
+            Help = "放出服从者，或取消尚在等待的笼子。",
             Custom = SendNotice.Cage(() => CageSendAction.TryOpen(plugin)),
         }, tint: ReleaseTint);
     }
@@ -347,11 +347,11 @@ public sealed class SubControlWindow : Window, IDisposable
     /// Teleport has no static command text; resolved live via TeleportSendAction.
     private void DrawTeleportRow()
     {
-        if (!CategoryHeader("Teleport"))
+        if (!CategoryHeader("传送"))
             return;
-        DrawSpecRow(new SendSpec("subControlTeleport", "Teleport Sub to me")
+        DrawSpecRow(new SendSpec("subControlTeleport", "将服从者传送到我身边")
         {
-            Help = "Teleport your paired Sub to your current position.",
+            Help = "将配对的服从者传送到你当前的位置。",
             Custom = SendNotice.Teleport(plugin),
         });
     }

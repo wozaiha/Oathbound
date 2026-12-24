@@ -12,7 +12,7 @@ namespace Oathbound.Plugin.UI;
 public sealed partial class ModuleWindow
 {
     private enum AchievementFilter { All, Unlocked, Locked }
-    private static readonly string[] AchievementFilterNames = ["All", "Unlocked", "Locked"];
+    private static readonly string[] AchievementFilterNames = ["全部", "已解锁", "已锁定"];
     private AchievementFilter achievementFilter;
 
     private void DrawAchievementsModule()
@@ -22,14 +22,14 @@ public sealed partial class ModuleWindow
         var total = forRole.Sum(a => a.Tiers.Length);
         var unlocked = forRole.Sum(service.UnlockedTiers);
 
-        using (Section.Begin("achievementsSummary", "Progress"))
+        using (Section.Begin("achievementsSummary", "进度"))
         {
-            ImGui.TextUnformatted($"{unlocked} / {total} unlocked");
+            ImGui.TextUnformatted($"已解锁 {unlocked} / {total}");
             ImGui.ProgressBar(total == 0 ? 0f : (float)unlocked / total, new Vector2(-1, Layout.Scaled(8f)), "");
-            IconGlyph.WrappedDisabled("Private to you: they're never sent to anyone, shown to your partner, or saved on the relay.");
+            IconGlyph.WrappedDisabled("仅自己可见。不会发送给任何人，也不会保存在中继服务器上。");
             var filter = (int)achievementFilter;
             Layout.ItemWidth(160);
-            if (ImGui.Combo("Show##achievementFilter", ref filter, AchievementFilterNames, AchievementFilterNames.Length))
+            if (ImGui.Combo("显示##achievementFilter", ref filter, AchievementFilterNames, AchievementFilterNames.Length))
                 achievementFilter = (AchievementFilter)filter;
         }
 
@@ -41,7 +41,19 @@ public sealed partial class ModuleWindow
                 var done = defs.Count(d => service.UnlockedTiers(d) == d.Tiers.Length);
                 using (ImRaii.PushId($"achCat_{group.Key}"))
                 {
-                    if (!ImGui.CollapsingHeader($"{group.Key} ({done}/{defs.Count})###achCat", ImGuiTreeNodeFlags.DefaultOpen))
+                    var category = group.Key switch
+                    {
+                        AchievementCategory.Bonds => "羁绊",
+                        AchievementCategory.Leash => "牵引",
+                        AchievementCategory.Restraints => "束缚",
+                        AchievementCategory.Cage => "笼子",
+                        AchievementCategory.Rulebook => "规则手册",
+                        AchievementCategory.Owner => "主人",
+                        AchievementCategory.Play => "互动",
+                        AchievementCategory.Secret => "隐藏",
+                        _ => group.Key.ToString(),
+                    };
+                    if (!ImGui.CollapsingHeader($"{category} ({done}/{defs.Count})###achCat", ImGuiTreeNodeFlags.DefaultOpen))
                         continue;
                     foreach (var def in defs)
                         DrawAchievementRow(def);
@@ -105,7 +117,7 @@ public sealed partial class ModuleWindow
         if (!hidden && tiers > 0 && ImGui.IsItemHovered())
         {
             var lines = Enumerable.Range(0, tiers)
-                .Select(t => $"{(def.Tiered ? AchievementCatalog.TierName(t, def.Tiers.Length) : "Unlocked")}: {service.UnlockedAt(def, t)?.ToLocalTime():d}");
+                .Select(t => $"{(def.Tiered ? AchievementCatalog.TierName(t, def.Tiers.Length) : "已解锁")}: {service.UnlockedAt(def, t)?.ToLocalTime():d}");
             ImGui.SetTooltip(string.Join("\n", lines));
         }
         ImGui.Spacing();

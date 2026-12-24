@@ -19,7 +19,7 @@ public sealed class AnimationPickerWindow : Window, IDisposable
     private bool importedMode;
     private bool includeTriggerless;
 
-    public AnimationPickerWindow(Plugin plugin) : base("Add animation###CollarAnimationPicker")
+    public AnimationPickerWindow(Plugin plugin) : base("添加动画###CollarAnimationPicker")
     {
         this.plugin = plugin;
         Flags = ImGuiWindowFlags.NoCollapse;
@@ -65,16 +65,16 @@ public sealed class AnimationPickerWindow : Window, IDisposable
 
     public override void Draw()
     {
-        IconGlyph.Text(FontAwesomeIcon.TheaterMasks, "Animation Library");
+        IconGlyph.Text(FontAwesomeIcon.TheaterMasks, "动画库");
         ImGui.SameLine();
-        IconGlyph.WrappedDisabled("Choose the exact named option and trigger for this alias.");
+        IconGlyph.WrappedDisabled("为此别名选择具体的命名选项和触发动作。");
         using var card = Card.Begin("animationPickerCard", noScroll: true);
 
         var buttonWidth = Layout.Scaled(82);
         ImGui.SetNextItemWidth(Math.Max(1f, ImGui.GetContentRegionAvail().X - buttonWidth - ImGui.GetStyle().ItemSpacing.X));
-        ImGui.InputTextWithHint("##animationPickerSearch", "Search mod, group, animation, command, or pose...", ref search, 128);
+        ImGui.InputTextWithHint("##animationPickerSearch", "搜索模组、分组、动画、命令或姿势…", ref search, 128);
         ImGui.SameLine();
-        if (ImGui.Button("Rescan", new Vector2(buttonWidth, 0))) plugin.GestureCommand.Rescan();
+        if (ImGui.Button("重新扫描", new Vector2(buttonWidth, 0))) plugin.GestureCommand.Rescan();
 
         if (importedMode)
         {
@@ -85,8 +85,8 @@ public sealed class AnimationPickerWindow : Window, IDisposable
         var all = plugin.Configuration.GestureMapping.LocalCatalog.Values.Where(e => e.Unplayable is null).ToList();
         if (all.Count == 0)
         {
-            Status.Line(StatusKind.Caution, "No animations scanned. Select Penumbra mods and scan them in the Sync module, then return here.");
-            if (ImGui.Button("Go to Sync"))
+            Status.Line(StatusKind.Caution, "尚未扫描动画。请在同步模块中选择 Penumbra 模组并扫描，然后返回此处。");
+            if (ImGui.Button("前往同步"))
                 plugin.ModuleWindow.Show("sync");
             return;
         }
@@ -98,10 +98,10 @@ public sealed class AnimationPickerWindow : Window, IDisposable
             || e.AnimationName.Contains(filter, StringComparison.OrdinalIgnoreCase)
             || (e.Trigger?.Label.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
 
-        IconGlyph.WrappedDisabled($"{visible.Count} shown / {all.Count} discovered");
+        IconGlyph.WrappedDisabled($"显示 {visible.Count} / 共发现 {all.Count} 项");
         ImGui.Separator();
         using var child = ImRaii.Child("animationPickerResults", Vector2.Zero, false);
-        if (visible.Count == 0) { IconGlyph.WrappedDisabled("No animations match this search."); return; }
+        if (visible.Count == 0) { IconGlyph.WrappedDisabled("未找到匹配的动画。"); return; }
 
         foreach (var mod in visible.GroupBy(e => new { e.ModDirectory, e.ModName }).OrderBy(g => g.Key.ModName, StringComparer.OrdinalIgnoreCase))
         {
@@ -109,7 +109,7 @@ public sealed class AnimationPickerWindow : Window, IDisposable
             var flags = filter.Length > 0 ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None;
             if (!ImGui.CollapsingHeader($"{mod.Key.ModName}##pickerMod_{mod.Key.ModDirectory}", flags)) continue;
             ImGui.Indent();
-            IconGlyph.WrappedDisabled(first.ModEnabled ? "Enabled in Penumbra" : "Disabled in Penumbra — enabled temporarily when used");
+            IconGlyph.WrappedDisabled(first.ModEnabled ? "已在 Penumbra 中启用" : "已在 Penumbra 中禁用，使用时临时启用");
 
             foreach (var group in mod.GroupBy(e => new { e.GroupName, e.GroupOrder }).OrderBy(g => g.Key.GroupOrder))
             {
@@ -126,11 +126,11 @@ public sealed class AnimationPickerWindow : Window, IDisposable
                         ImGui.Indent();
                         if (entry.Trigger is null)
                         {
-                            const string triggerlessLabel = "Enable this Penumbra option only (idle/walk)";
+                            const string triggerlessLabel = "仅启用此 Penumbra 选项（待机 / 走路）";
                             if (includeTriggerless)
                             {
-                                Layout.TextWithActions(triggerlessLabel, Layout.ActionsWidth("Choose"), t => ImGui.TextDisabled(t));
-                                if (ImGui.Button($"Choose##pickerChoose_{entry.Id}"))
+                                Layout.TextWithActions(triggerlessLabel, Layout.ActionsWidth("选择"), t => ImGui.TextDisabled(t));
+                                if (ImGui.Button($"选择##pickerChoose_{entry.Id}"))
                                 {
                                     onSelected?.Invoke(entry);
                                     IsOpen = false;
@@ -143,8 +143,8 @@ public sealed class AnimationPickerWindow : Window, IDisposable
                         }
                         else
                         {
-                            Layout.TextWithActions(entry.Trigger.Label, Layout.ActionsWidth("Choose"), t => ImGui.TextColored(Theme.Accent, t));
-                            if (ImGui.Button($"Choose##pickerChoose_{entry.Id}"))
+                            Layout.TextWithActions(entry.Trigger.Label, Layout.ActionsWidth("选择"), t => ImGui.TextColored(Theme.Accent, t));
+                            if (ImGui.Button($"选择##pickerChoose_{entry.Id}"))
                             {
                                 onSelected?.Invoke(entry);
                                 IsOpen = false;
@@ -164,14 +164,14 @@ public sealed class AnimationPickerWindow : Window, IDisposable
         var all = plugin.Configuration.PeerGestureCatalog.Values.ToList();
         if (all.Count == 0)
         {
-            Status.Line(StatusKind.Caution, "No Sub animation library imported. Import the Sub's catalog in Owner controls first.");
+            Status.Line(StatusKind.Caution, "尚未导入服从者的动画库。请先在主人控制面板导入对方的目录。");
             return;
         }
         var filter = search.Trim();
         var visible = all.Where(e => (includeTriggerless || e.Trigger is not null) && (filter.Length == 0 || e.ModName.Contains(filter, StringComparison.OrdinalIgnoreCase)
             || e.GroupName.Contains(filter, StringComparison.OrdinalIgnoreCase) || e.AnimationName.Contains(filter, StringComparison.OrdinalIgnoreCase)
             || (e.Trigger?.Label.Contains(filter, StringComparison.OrdinalIgnoreCase) ?? false))).ToList();
-        IconGlyph.WrappedDisabled($"{visible.Count} shown / {all.Count} imported from Sub");
+        IconGlyph.WrappedDisabled($"显示 {visible.Count} / 从服从者导入 {all.Count} 项");
         ImGui.Separator();
         using var child = ImRaii.Child("importedAnimationPickerResults", Vector2.Zero, false);
         foreach (var mod in visible.GroupBy(e => e.ModName).OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
@@ -179,13 +179,13 @@ public sealed class AnimationPickerWindow : Window, IDisposable
             if (!ImGui.CollapsingHeader($"{mod.Key}##imported_{mod.Key}", filter.Length > 0 ? ImGuiTreeNodeFlags.DefaultOpen : ImGuiTreeNodeFlags.None)) continue;
             foreach (var entry in mod.OrderBy(e => e.GroupOrder).ThenBy(e => e.OptionOrder))
             {
-                if (ImGui.Button($"Choose##importedChoose_{entry.Id}"))
+                if (ImGui.Button($"选择##importedChoose_{entry.Id}"))
                 {
                     onImportedSelected?.Invoke(entry);
                     IsOpen = false;
                 }
                 ImGui.SameLine();
-                var mode = entry.Trigger is null ? "Enable option only" : entry.Trigger.Label;
+                var mode = entry.Trigger is null ? "仅启用选项" : entry.Trigger.Label;
                 var optionName = entry.AnimationName.Length <= 64 ? entry.AnimationName : $"{entry.AnimationName[..61]}...";
                 ImGui.TextWrapped($"{optionName} · {mode}");
                 if (ImGui.IsItemHovered() && entry.AnimationName.Length > 64)

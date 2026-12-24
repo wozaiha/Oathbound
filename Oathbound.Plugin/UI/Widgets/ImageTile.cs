@@ -72,18 +72,18 @@ public static class ImageTile
     /// "Take snapshot" / "Choose file..." / "Remove" under a tile. `onChanged` gets the new file name, or null when removed.
     public static void DrawPicker(string id, string? current, FileDialogManager dialogs, SnapshotOverlay snapshot, Action<string?> onChanged)
     {
-        if (ImGui.Button($"Take snapshot##{id}"))
+        if (ImGui.Button($"截图##{id}"))
             snapshot.Open(file =>
             {
                 Delete(current);
                 onChanged(file);
             });
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Frame part of the game screen and capture it. Oathbound's windows step aside while you frame.\nTip: hide the game's own UI first (Scroll Lock by default) or use group pose.");
-        Layout.ContinueRowOrWrap(Layout.ButtonWidth("Choose file..."));
-        if (ImGui.Button($"Choose file...##{id}"))
+            ImGui.SetTooltip("框选并截取游戏画面。框选期间 Oathbound 窗口会暂时隐藏。\n提示：可先隐藏游戏界面（默认 Scroll Lock），或使用集体动作模式。");
+        Layout.ContinueRowOrWrap(Layout.ButtonWidth("选择文件…"));
+        if (ImGui.Button($"选择文件…##{id}"))
         {
-            dialogs.OpenFileDialog("Choose a picture", "Pictures{.png,.jpg,.jpeg}", (ok, path) =>
+            dialogs.OpenFileDialog("选择图片", "Pictures{.png,.jpg,.jpeg}", (ok, path) =>
             {
                 if (!ok)
                     return;
@@ -95,16 +95,16 @@ public static class ImageTile
                 else
                     Plugin.NotificationManager.AddNotification(new Dalamud.Interface.ImGuiNotification.Notification
                     {
-                        Title = "Picture not used",
-                        Content = error ?? "The picture couldn't be used.",
+                        Title = "图片未使用",
+                        Content = error ?? "无法使用此图片。",
                         Type = Dalamud.Interface.ImGuiNotification.NotificationType.Warning,
                     });
             });
         }
         if (current is null)
             return;
-        Layout.ContinueRowOrWrap(Layout.ButtonWidth("Remove"));
-        if (ImGui.Button($"Remove##{id}"))
+        Layout.ContinueRowOrWrap(Layout.ButtonWidth("移除"));
+        if (ImGui.Button($"移除##{id}"))
         {
             Delete(current);
             onChanged(null);
@@ -120,12 +120,12 @@ public static class ImageTile
             var info = new FileInfo(source);
             if (info.Extension.ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg"))
             {
-                error = "Only PNG and JPEG pictures can be used.";
+                error = "仅支持 PNG 和 JPEG 图片。";
                 return false;
             }
             if (info.Length > MaxBytes)
             {
-                error = "That picture is larger than 5 MB.";
+                error = "图片超过 5 MB。";
                 return false;
             }
 
@@ -133,14 +133,14 @@ public static class ImageTile
             using (var stream = info.OpenRead())
                 if (stream.Read(head, 0, head.Length) < head.Length)
                 {
-                    error = "That file isn't a PNG or JPEG picture.";
+                    error = "该文件不是 PNG 或 JPEG 图片。";
                     return false;
                 }
             var isPng = head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47;
             var isJpeg = head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF;
             if (!isPng && !isJpeg)
             {
-                error = "That file isn't a PNG or JPEG picture.";
+                error = "该文件不是 PNG 或 JPEG 图片。";
                 return false;
             }
 
@@ -152,7 +152,7 @@ public static class ImageTile
         catch (Exception ex)
         {
             Plugin.Log.Warning(ex, "Couldn't copy a restraint picture.");
-            error = "The picture couldn't be copied.";
+            error = "无法复制图片。";
             fileName = null;
             return false;
         }

@@ -46,14 +46,14 @@ public sealed class CustomTriggerCommand
             switch (action.Kind)
             {
                 case CustomTriggerActionKind.Title:
-                    if (!config.Permissions.Title) { skipped.Add("title (permission)"); break; }
+                    if (!config.Permissions.Title) { skipped.Add("称号（未授权）"); break; }
                     title.Apply(new TitleAliasDefinition { Text = action.TitleText, IsPrefix = action.TitleIsPrefix, Color = action.TitleColor, Glow = action.TitleGlow });
                     effects.Title = true;
-                    applied.Add("title");
+                    applied.Add("称号");
                     break;
 
                 case CustomTriggerActionKind.Outfit:
-                    if (!config.Permissions.Outfit) { skipped.Add("outfit (permission)"); break; }
+                    if (!config.Permissions.Outfit) { skipped.Add("套装（未授权）"); break; }
                     // An Owner's ad-hoc bundle only has the design name, so it falls back to the name-based ForceApply.
                     var (outfitOk, _) = action.OutfitDesignId != Guid.Empty
                         ? outfit.Apply(new OutfitAliasDefinition { DesignId = action.OutfitDesignId, DesignName = action.OutfitDesignName, Locked = true })
@@ -61,14 +61,14 @@ public sealed class CustomTriggerCommand
                     if (outfitOk)
                     {
                         effects.Outfit = true;
-                        applied.Add("outfit");
+                        applied.Add("套装");
                     }
                     else
-                        skipped.Add("outfit (force-locked, not found, or apply failed)");
+                        skipped.Add("套装（已强制锁定、未找到或应用失败）");
                     break;
 
                 case CustomTriggerActionKind.Gesture:
-                    if (!(config.Permissions.Gesture && config.TosAcknowledged)) { skipped.Add("gesture (permission/acknowledgement)"); break; }
+                    if (!(config.Permissions.Gesture && config.TosAcknowledged)) { skipped.Add("动作（权限或风险确认）"); break; }
                     // An Owner's ad-hoc action has no id, so it uses ForceApply's plain name match.
                     var gestureOk = action.GestureId.Length > 0
                         ? gesture.Apply(new GestureAliasDefinition { GestureId = action.GestureId, AnimationName = action.GestureAnimationName }, sourcePairingId)
@@ -76,15 +76,15 @@ public sealed class CustomTriggerCommand
                     if (gestureOk)
                     {
                         effects.Gesture = true;
-                        applied.Add("gesture");
+                        applied.Add("动作");
                     }
                     else
-                        skipped.Add("gesture (not found or failed to play)");
+                        skipped.Add("动作（未找到或播放失败）");
                     break;
 
                 case CustomTriggerActionKind.Moodle when action.CustomMoodle is { } custom:
                 {
-                    if (!moodles.CustomAllowed) { skipped.Add("custom moodle (permission)"); break; }
+                    if (!moodles.CustomAllowed) { skipped.Add("自定义状态（未授权）"); break; }
                     // Moodles matches the applier against friends/party as Name@World.
                     var applier = sourcePairingId is { } pid && config.FindPairingById(pid) is { PeerName: { } peerName, PeerWorld: { } peerWorld }
                         ? $"{peerName}@{peerWorld}" : "Owner";
@@ -93,29 +93,29 @@ public sealed class CustomTriggerCommand
                     {
                         if (!effects.CustomMoodleIds.Contains(custom.Id))
                             effects.CustomMoodleIds.Add(custom.Id);
-                        applied.Add("custom moodle");
+                        applied.Add("自定义状态");
                     }
                     else
-                        skipped.Add($"custom moodle ({result.Message})");
+                        skipped.Add($"自定义状态（{result.Message}）");
                     break;
                 }
 
                 case CustomTriggerActionKind.Moodle:
-                    if (!config.Permissions.Moodles) { skipped.Add("moodle (permission)"); break; }
+                    if (!config.Permissions.Moodles) { skipped.Add("状态（未授权）"); break; }
                     if (moodles.Apply(new MoodlesAliasDefinition { StatusId = action.MoodleStatusId, StatusName = action.MoodleStatusName }))
                     {
                         // Held under the "manual" ledger source so revert releases exactly this status.
                         if ((Guid.TryParse(action.MoodleStatusId, out var statusId) || moodles.TryResolveStatusId(action.MoodleStatusName, out statusId))
                             && !effects.MoodleStatusIds.Contains(statusId))
                             effects.MoodleStatusIds.Add(statusId);
-                        applied.Add("moodle");
+                        applied.Add("状态");
                     }
                     else
-                        skipped.Add("moodle (not found or failed to apply)");
+                        skipped.Add("状态（未找到或应用失败）");
                     break;
 
                 case CustomTriggerActionKind.Restraint:
-                    if (!(config.Permissions.Restraints && config.TosAcknowledged)) { skipped.Add("restraint (permission/acknowledgement)"); break; }
+                    if (!(config.Permissions.Restraints && config.TosAcknowledged)) { skipped.Add("束缚（权限或风险确认）"); break; }
                     // Which devices this action added - revert releases exactly these.
                     var activeBefore = restraints.ActiveDeviceIds.ToHashSet();
                     restraints.PendingStruggle = action.RestraintStruggle;
@@ -135,23 +135,23 @@ public sealed class CustomTriggerCommand
                     {
                         foreach (var id in restraints.ActiveDeviceIds.Where(id => !activeBefore.Contains(id) && !effects.RestraintDeviceIds.Contains(id)))
                             effects.RestraintDeviceIds.Add(id);
-                        applied.Add($"restraint \"{action.RestraintDeviceName}\"");
+                        applied.Add($"束缚「{action.RestraintDeviceName}」");
                     }
                     else
-                        skipped.Add($"restraint \"{action.RestraintDeviceName}\" ({restraints.LastFailureReason ?? "apply failed"})");
+                        skipped.Add($"束缚「{action.RestraintDeviceName}」（{restraints.LastFailureReason ?? "应用失败"}）");
                     break;
 
                 case CustomTriggerActionKind.Chat:
-                    if (!(config.Permissions.CustomChatMessages && config.CustomChatAcknowledged)) { skipped.Add("chat (permission/acknowledgement)"); break; }
+                    if (!(config.Permissions.CustomChatMessages && config.CustomChatAcknowledged)) { skipped.Add("聊天（权限或风险确认）"); break; }
                     if (action.ChatText.Trim().Length > 0)
                     {
                         PluginOutput.RecordChat(action.ChatText);
                         Chat.SendMessage(action.ChatText);
-                        applied.Add("chat");
+                        applied.Add("聊天");
                     }
                     else
                     {
-                        skipped.Add("chat (no text configured)");
+                        skipped.Add("聊天（未设置文本）");
                     }
                     break;
             }
@@ -160,10 +160,10 @@ public sealed class CustomTriggerCommand
         config.Save();
         if (applied.Count > 0)
             Applied?.Invoke();
-        var skippedSuffix = skipped.Count > 0 ? $" (skipped: {string.Join(", ", skipped)})" : "";
+        var skippedSuffix = skipped.Count > 0 ? $" （已跳过：{string.Join(", ", skipped)}）" : "";
         return applied.Count > 0
-            ? LocalTestResult.Ok($"Applied: {string.Join(", ", applied)}{skippedSuffix}")
-            : LocalTestResult.Fail($"Nothing applied{skippedSuffix}");
+            ? LocalTestResult.Ok($"已应用：{string.Join(", ", applied)}{skippedSuffix}")
+            : LocalTestResult.Fail($"未应用任何内容{skippedSuffix}");
     }
 
     /// Undoes only what Custom Triggers applied since the last revert. Sent chat can't be undone.
@@ -171,7 +171,7 @@ public sealed class CustomTriggerCommand
     {
         var effects = config.CustomTriggerEffects;
         if (!effects.Any)
-            return LocalTestResult.Fail("Nothing to revert - no Custom Trigger effects are active.");
+            return LocalTestResult.Fail("没有生效中的自定义触发器效果，无需还原。");
 
         var done = new List<string>();
         var failed = new List<string>();
@@ -187,24 +187,24 @@ public sealed class CustomTriggerCommand
         }
 
         // Restraints first: releasing their slot lock can hand a slot back to the outfit.
-        Step("restraints", effects.RestraintDeviceIds.Count > 0, () => restraints.ReleaseDevices(effects.RestraintDeviceIds));
-        Step("outfit", effects.Outfit, () => outfit.RevertToBase());
-        Step("title", effects.Title, title.ForceClear);
-        Step("animation", effects.Gesture, gesture.ResetActiveTemporary);
-        Step("moodles", effects.MoodleStatusIds.Count > 0, () =>
+        Step("束缚", effects.RestraintDeviceIds.Count > 0, () => restraints.ReleaseDevices(effects.RestraintDeviceIds));
+        Step("套装", effects.Outfit, () => outfit.RevertToBase());
+        Step("称号", effects.Title, title.ForceClear);
+        Step("动画", effects.Gesture, gesture.ResetActiveTemporary);
+        Step("状态", effects.MoodleStatusIds.Count > 0, () =>
         {
             foreach (var statusId in effects.MoodleStatusIds)
                 moodles.Ledger.Release(AttachedMoodleLedger.ManualSource(statusId));
         });
-        Step("custom moodles", effects.CustomMoodleIds.Count > 0, () =>
+        Step("自定义状态", effects.CustomMoodleIds.Count > 0, () =>
         {
             foreach (var id in effects.CustomMoodleIds)
                 moodles.RemoveCustom(id);
         });
 
         ForgetEffects();
-        var summary = $"Reverted Custom Trigger effects: {string.Join(", ", done)}.";
-        return failed.Count == 0 ? LocalTestResult.Ok(summary) : LocalTestResult.Fail($"{summary} Failed: {string.Join(", ", failed)}.");
+        var summary = $"已还原自定义触发器效果：{string.Join(", ", done)}。";
+        return failed.Count == 0 ? LocalTestResult.Ok(summary) : LocalTestResult.Fail($"{summary} 失败：{string.Join(", ", failed)}。");
     }
 
     /// The effects are already gone (revert all, panic), so a later revert never undoes something newer.

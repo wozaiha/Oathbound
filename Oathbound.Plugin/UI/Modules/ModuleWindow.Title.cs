@@ -39,19 +39,19 @@ public sealed partial class ModuleWindow
     private void DrawTitleModule()
     {
         var config = plugin.Configuration;
-        DrawFixedWordRow("titleFixed", new FixedWordInfo("Clear title", ControlWords.ClearTitle,
-            "Removes your current title. It can't be renamed, so your Owner always knows it."));
+        DrawFixedWordRow("titleFixed", new FixedWordInfo("清除称号", ControlWords.ClearTitle,
+            "移除当前称号。此指令固定，不能重命名。"));
 
         var titles = config.Aliases.Titles;
-        var items = titles.Select((t, i) => new ListDetailItem($"title:{i}", t.Alias, t.IsPrefix ? "prefix" : null, Tooltip: t.Text)).ToList();
+        var items = titles.Select((t, i) => new ListDetailItem($"title:{i}", t.Alias, t.IsPrefix ? "前缀" : null, Tooltip: t.Text)).ToList();
         if (titleList.Selected == NewTitleKey)
-            items.Add(new ListDetailItem(NewTitleKey, "New title alias"));
+            items.Add(new ListDetailItem(NewTitleKey, "新建称号别名"));
 
-        using (Section.Begin("titleAliases", "Your title aliases"))
+        using (Section.Begin("titleAliases", "你的称号别名"))
         {
             titleList.Draw("titles", items, () =>
                 {
-                    if (!ImGui.Button("+ New##titleAlias"))
+                    if (!ImGui.Button("+ 新建##titleAlias"))
                         return;
                     newTitleAlias = "";
                     newTitleText = "";
@@ -59,25 +59,25 @@ public sealed partial class ModuleWindow
                 },
                 item => DrawTitleAliasDetail(config, titles, item),
                 () => titleList.Selected == NewTitleKey && (newTitleAlias.Trim().Length > 0 || newTitleText.Trim().Length > 0),
-                null, "No title aliases yet. Use + New to add one.");
+                null, "暂无称号别名，点击「+ 新建」添加。");
         }
     }
 
     /// How a title reads next to a name, in its own colour.
     private static void DrawTitlePreview(string text, bool isPrefix, Vector3 color)
     {
-        ImGui.TextDisabled("Preview:");
+        ImGui.TextDisabled("预览：");
         ImGui.SameLine();
-        ImGui.TextColored(new Vector4(color, 1f), isPrefix ? $"«{text}»" : "Your Name");
+        ImGui.TextColored(new Vector4(color, 1f), isPrefix ? $"«{text}»" : "你的名字");
         ImGui.SameLine();
-        ImGui.TextColored(isPrefix ? Theme.TextMuted : new Vector4(color, 1f), isPrefix ? "Your Name" : $"«{text}»");
+        ImGui.TextColored(isPrefix ? Theme.TextMuted : new Vector4(color, 1f), isPrefix ? "你的名字" : $"«{text}»");
     }
 
     private void DrawTitleAliasDetail(PluginConfig config, List<TitleAliasDefinition> titles, ListDetailItem? item)
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose a title alias, or use + New to add one.");
+            IconGlyph.WrappedDisabled("选择称号别名或点击「+ 新建」。");
             return;
         }
         if (item.Key == NewTitleKey)
@@ -103,25 +103,25 @@ public sealed partial class ModuleWindow
         }
         DrawTitlePreview(t.Text, t.IsPrefix, t.Color);
 
-        if (DrawDeferredTextInput("Alias##titleEdit", (t, "alias"), t.Alias, 32, out var alias) && alias.Trim().Length > 0 && !IsReserved(alias))
+        if (DrawDeferredTextInput("别名##titleEdit", (t, "alias"), t.Alias, 32, out var alias) && alias.Trim().Length > 0 && !IsReserved(alias))
         {
             t.Alias = alias.Trim();
             config.Save();
         }
-        IconGlyph.HelpMarker("Short word your Owner sends to apply this title.");
-        if (DrawDeferredTextInput("Title text##titleEdit", (t, "text"), t.Text, 64, out var text) && text.Trim().Length > 0)
+        IconGlyph.HelpMarker("主人发送此短语即可应用称号。");
+        if (DrawDeferredTextInput("称号文本##titleEdit", (t, "text"), t.Text, 64, out var text) && text.Trim().Length > 0)
         {
             t.Text = text.Trim();
             config.Save();
         }
         var isPrefix = t.IsPrefix;
-        if (ImGui.Checkbox("Prefix (not suffix)##titleEdit", ref isPrefix))
+        if (ImGui.Checkbox("前缀（显示在名字前）##titleEdit", ref isPrefix))
         {
             t.IsPrefix = isPrefix;
             config.Save();
         }
         var color = t.Color;
-        if (ImGui.ColorEdit3("Color##titleEdit", ref color))
+        if (ImGui.ColorEdit3("颜色##titleEdit", ref color))
         {
             t.Color = color;
             config.Save();
@@ -140,20 +140,20 @@ public sealed partial class ModuleWindow
 
     private void DrawTitleAddForm(PluginConfig config, List<TitleAliasDefinition> titles)
     {
-        using var box = Section.Begin("titleAdd", "Add a title alias");
-        ImGui.InputText("Alias##newTitle", ref newTitleAlias, 32);
-        IconGlyph.HelpMarker("Short word your Owner sends to apply this title, e.g. \"goodgirl\".");
-        ImGui.InputText("Title text##newTitle", ref newTitleText, 64);
-        IconGlyph.HelpMarker("The exact title text applied via Honorific.");
-        ImGui.Checkbox("Prefix (not suffix)##newTitle", ref newTitleIsPrefix);
-        IconGlyph.HelpMarker("Show the title before your name instead of after it.");
-        ImGui.ColorEdit3("Color##newTitle", ref newTitleColor);
-        IconGlyph.HelpMarker("Honorific title color.");
+        using var box = Section.Begin("titleAdd", "添加称号别名");
+        ImGui.InputText("别名##newTitle", ref newTitleAlias, 32);
+        IconGlyph.HelpMarker("主人发送此短语即可应用称号，例如「goodgirl」。");
+        ImGui.InputText("称号文本##newTitle", ref newTitleText, 64);
+        IconGlyph.HelpMarker("通过 Honorific 应用的完整称号文本。");
+        ImGui.Checkbox("前缀（显示在名字前）##newTitle", ref newTitleIsPrefix);
+        IconGlyph.HelpMarker("在你的名字前显示称号。");
+        ImGui.ColorEdit3("颜色##newTitle", ref newTitleColor);
+        IconGlyph.HelpMarker("Honorific 称号颜色。");
         DrawGlowPicker("newTitle", ref newTitleHasGlow, ref newTitleGlow);
         if (newTitleText.Trim().Length > 0)
             DrawTitlePreview(newTitleText.Trim(), newTitleIsPrefix, newTitleColor);
         DrawReservedWordWarning(newTitleAlias);
-        if (ImGui.Button("Add title alias") && newTitleAlias.Trim().Length > 0 && newTitleText.Trim().Length > 0 && !IsReserved(newTitleAlias))
+        if (ImGui.Button("添加称号别名") && newTitleAlias.Trim().Length > 0 && newTitleText.Trim().Length > 0 && !IsReserved(newTitleAlias))
         {
             titles.Add(new TitleAliasDefinition { Alias = newTitleAlias.Trim(), Text = newTitleText.Trim(), IsPrefix = newTitleIsPrefix, Color = newTitleColor, Glow = newTitleHasGlow ? newTitleGlow : null });
             config.Save();
@@ -166,12 +166,12 @@ public sealed partial class ModuleWindow
     private void DrawTitleQuickSection(bool canSend)
     {
         var quick = plugin.Configuration.QuickCommands.Titles;
-        DrawCommandRow("titleQuickFixed", canSend, new RowCommand("Clear title", "title clear", FixedActionIds.ClearTitle, "Removes your Sub's title."));
+        DrawCommandRow("titleQuickFixed", canSend, new RowCommand("清除称号", "title clear", FixedActionIds.ClearTitle, "移除服从者的称号。"));
 
-        using (Section.Begin("titleQuickSaved", "Saved titles"))
+        using (Section.Begin("titleQuickSaved", "已保存的称号"))
         {
-            DrawSavedQuickListDetail("titleQuick", quick, canSend, cmd => new ListDetailItem("", cmd.Label, cmd.TitleIsPrefix ? "prefix" : null),
-                "No saved titles yet. Use + New to make one.", "New title", () => DrawTitleQuickAddForm(quick), () => newTitleQuickText.Trim().Length > 0,
+            DrawSavedQuickListDetail("titleQuick", quick, canSend, cmd => new ListDetailItem("", cmd.Label, cmd.TitleIsPrefix ? "前缀" : null),
+                "暂无已保存的称号，点击「+ 新建」添加。", "新建称号", () => DrawTitleQuickAddForm(quick), () => newTitleQuickText.Trim().Length > 0,
                 cmd =>
                 {
                     if (cmd.Command.StartsWith("title style ", StringComparison.OrdinalIgnoreCase)
@@ -185,21 +185,21 @@ public sealed partial class ModuleWindow
 
     private void DrawTitleQuickAddForm(List<QuickCommand> quick)
     {
-        using var addBox = Section.Begin("titleQuickAdd", "Add a title command");
+        using var addBox = Section.Begin("titleQuickAdd", "添加称号命令");
         ItemWidth(220);
         ImGui.InputText("##newQuickTitle", ref newTitleQuickText, 64);
-        IconGlyph.HelpMarker("The exact title text applied via Honorific.");
-        ImGui.Checkbox("Prefix (not suffix)##newQuickTitle", ref newTitleQuickIsPrefix);
-        IconGlyph.HelpMarker("Show the title before your Sub's name instead of after it.");
-        ImGui.ColorEdit3("Color##newQuickTitle", ref newTitleQuickColor);
-        IconGlyph.HelpMarker("Honorific title color - matches the Sub's own Title alias color picker.");
+        IconGlyph.HelpMarker("通过 Honorific 应用的完整称号文本。");
+        ImGui.Checkbox("前缀（显示在名字前）##newQuickTitle", ref newTitleQuickIsPrefix);
+        IconGlyph.HelpMarker("将称号显示在服从者名字前。");
+        ImGui.ColorEdit3("颜色##newQuickTitle", ref newTitleQuickColor);
+        IconGlyph.HelpMarker("Honorific 称号颜色，与服从者的称号别名选色器一致。");
         DrawGlowPicker("newQuickTitle", ref newTitleQuickHasGlow, ref newTitleQuickGlow);
         var lockSettings = new LockSettings(newTitleQuickLock);
         if (OwnerLockOption.Draw("newQuickTitle", ref lockSettings, LockKind.OwnerLock, LockLayout.Stacked))
             newTitleQuickLock = lockSettings.Seconds;
         if (newTitleQuickText.Trim().Length > 0)
             DrawTitlePreview(newTitleQuickText.Trim(), newTitleQuickIsPrefix, newTitleQuickColor);
-        if (ImGui.Button("Save title##quickTitle") && newTitleQuickText.Trim().Length > 0)
+        if (ImGui.Button("保存称号##quickTitle") && newTitleQuickText.Trim().Length > 0)
         {
             var text = newTitleQuickText.Trim();
             var glow = newTitleQuickHasGlow ? newTitleQuickGlow : (Vector3?)null;
@@ -221,6 +221,6 @@ public sealed partial class ModuleWindow
             newTitleQuickGlow = new Vector3(1, 1, 1);
             QuickList("titleQuick").Select($"titleQuick:{quick.Count - 1}");
         }
-        IconGlyph.HelpMarker("Saves a title that applies and locks on your Sub, until you clear it or for the time you set. Your Sub's own titles can't replace it meanwhile.");
+        IconGlyph.HelpMarker("保存并锁定称号，直到你清除或定时结束。期间服从者自己的称号无法覆盖它。");
     }
 }

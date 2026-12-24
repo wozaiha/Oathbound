@@ -44,8 +44,8 @@ public sealed class LegacyTellDetector : IDisposable
             message.PreventOriginal();
             messenger.SetRelayState(pairing, PeerRelayState.NeedsUpdate);
             if (explained.Add(pairing.Id))
-                OathboundChat.Print($"{name} sent you something from an older Oathbound, so it wasn't applied. "
-                    + "They need to update Oathbound for anything to work between you - \"Ask them to update\" in Settings sends them a reminder.");
+                OathboundChat.Print($"{name} 使用旧版 Oathbound 发送了内容，未能应用。 "
+                    + "对方需要更新 Oathbound 才能继续互动。可在设置中点击「提醒对方更新」。");
             return;
         }
     }

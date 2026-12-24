@@ -132,7 +132,7 @@ public static class CageLimits
     public const int DefaultArmSeconds = 3 * 86400;
     public const int MinPostRadius = 1;
     public const int MaxPostRadius = 15;
-    public const string PostName = "Hitching post";
+    public const string PostName = "拴柱";
     /// How high the rope is tied on the post, above its ground position.
     public const float PostTieHeight = 1.2f;
 
@@ -153,7 +153,7 @@ public static class CageLimits
         if (radius <= 0)
             return "pinned";
         var half = HalfExtents(radius, radiusZ);
-        return half.X == half.Y ? $"{half.X:0.#} yalm radius" : $"{half.X:0.#} yalms on X, {half.Y:0.#} on Z";
+        return half.X == half.Y ? $"半径 {half.X:0.#} 码" : $"X 轴 {half.X:0.#} 码，Z 轴 {half.Y:0.#} 码";
     }
 
     public static int ClampArmSeconds(int seconds) => Math.Clamp(seconds, MinArmSeconds, MaxArmSeconds);

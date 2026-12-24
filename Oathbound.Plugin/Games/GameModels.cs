@@ -91,9 +91,9 @@ public readonly record struct GameEnd(GameEndKind Kind, int Rounds = 0)
 
     public string Describe() => Kind switch
     {
-        GameEndKind.OutOfClothes => "When someone runs out of clothes",
-        GameEndKind.Rounds => $"First to lose {Rounds} rounds",
-        _ => "Only when we quit",
+        GameEndKind.OutOfClothes => "有人无衣可脱时",
+        GameEndKind.Rounds => $"先输 {Rounds} 轮者判负",
+        _ => "仅在退出时结束",
     };
 }
 
@@ -126,13 +126,13 @@ public readonly record struct GamePenalty(int Minutes)
         return true;
     }
 
-    public string Describe() => IsOff ? "No penalty" : $"Locked naked {DescribeLength()}";
+    public string Describe() => IsOff ? "无惩罚" : $"锁定裸装 {DescribeLength()}";
 
     public string DescribeLength() => Minutes switch
     {
-        < 60 => $"{Minutes} minutes",
-        60 => "1 hour",
-        _ => $"{Minutes / 60} hours",
+        < 60 => $"{Minutes} 分钟",
+        60 => "1 小时",
+        _ => $"{Minutes / 60} 小时",
     };
 }
 
@@ -195,25 +195,25 @@ public static class GameWords
 
     public static string Name(GameKind kind) => kind switch
     {
-        GameKind.Deathroll => "Deathroll",
-        GameKind.HighRoll => "High Roll",
-        GameKind.HigherLower => "Higher or Lower",
-        GameKind.TwentyOne => "Twenty-One",
-        _ => "Truth or Dare",
+        GameKind.Deathroll => "死亡掷骰",
+        GameKind.HighRoll => "比点数",
+        GameKind.HigherLower => "猜大小",
+        GameKind.TwentyOne => "二十一点",
+        _ => "真心话大冒险",
     };
 
     public static string Name(LossRule rule) => rule switch
     {
-        LossRule.Strip => "Strip",
-        LossRule.Forfeit => "Forfeit",
-        _ => "Strip and forfeit",
+        LossRule.Strip => "脱衣",
+        LossRule.Forfeit => "惩罚",
+        _ => "脱衣并接受惩罚",
     };
 
     public static string Name(PromptRating rating) => rating switch
     {
-        PromptRating.Mild => "Mild",
-        PromptRating.Spicy => "Spicy",
-        _ => "Explicit",
+        PromptRating.Mild => "温和",
+        PromptRating.Spicy => "刺激",
+        _ => "露骨",
     };
 
     /// The game's roll commands go up to 999.
@@ -243,21 +243,21 @@ public abstract class GameRules
     public virtual int? ExpectedMax(Seat seat) => null;
 
     /// Why `seat` can't roll now, for a roll that doesn't count.
-    public virtual string WhyNoRoll(Seat seat) => $"it's {Name(seat.Other())}'s turn";
+    public virtual string WhyNoRoll(Seat seat) => $"轮到 {Name(seat.Other())} 了";
 
     /// Called only with a roll whose maximum matched ExpectedMax.
-    public virtual GameOutcome Roll(Seat seat, int value) => GameOutcome.Refused("this game has no rolls");
+    public virtual GameOutcome Roll(Seat seat, int value) => GameOutcome.Refused("此游戏无需掷骰");
 
     public virtual bool CanCall(Seat seat) => false;
-    public virtual GameOutcome Call(Seat seat, bool higher) => GameOutcome.Refused("no call is due");
+    public virtual GameOutcome Call(Seat seat, bool higher) => GameOutcome.Refused("现在无需猜大小");
     public virtual bool CanStand(Seat seat) => false;
-    public virtual GameOutcome Stand(Seat seat) => GameOutcome.Refused("no stand is due");
+    public virtual GameOutcome Stand(Seat seat) => GameOutcome.Refused("现在无需停牌");
     public virtual bool CanPick(Seat seat) => false;
-    public virtual GameOutcome Pick(Seat seat, bool dare) => GameOutcome.Refused("no pick is due");
+    public virtual GameOutcome Pick(Seat seat, bool dare) => GameOutcome.Refused("现在无需选择");
     public virtual bool CanPrompt(Seat seat) => false;
-    public virtual GameOutcome Prompt(Seat seat, string text) => GameOutcome.Refused("no prompt is due");
+    public virtual GameOutcome Prompt(Seat seat, string text) => GameOutcome.Refused("现在无需出题");
     public virtual bool CanAnswer(Seat seat) => false;
-    public virtual GameOutcome Answer(Seat seat, bool done) => GameOutcome.Refused("no answer is due");
+    public virtual GameOutcome Answer(Seat seat, bool done) => GameOutcome.Refused("现在无需回答");
 
     /// Who is up and for what, in a few words.
     public abstract string Status();
@@ -285,7 +285,7 @@ public sealed class DeathrollRules : GameRules
     public override GameKind Kind => GameKind.Deathroll;
     public override int? ExpectedMax(Seat seat) => seat == Turn ? Current : null;
     public override bool IsTurnOf(Seat seat) => seat == Turn;
-    public override string Status() => $"{Name(Turn)} rolls up to {Current}.";
+    public override string Status() => $"{Name(Turn)} 掷骰，上限 {Current}。";
 
     public override GameOutcome Roll(Seat seat, int value)
     {
@@ -293,11 +293,11 @@ public sealed class DeathrollRules : GameRules
         {
             Current = Start;
             Turn = seat;
-            return GameOutcome.Lost(seat, $"{Name(seat)} rolled 1.");
+            return GameOutcome.Lost(seat, $"{Name(seat)} 掷出了 1 点。");
         }
         Current = value;
         Turn = seat.Other();
-        return GameOutcome.Ok($"{Name(seat)} rolled {value}.");
+        return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点。");
     }
 }
 
@@ -311,25 +311,25 @@ public sealed class HighRollRules : GameRules
     public int? RollOf(Seat seat) => rolls[(int)seat];
     public override GameKind Kind => GameKind.HighRoll;
     public override int? ExpectedMax(Seat seat) => rolls[(int)seat] is null ? Max : null;
-    public override string WhyNoRoll(Seat seat) => "you've already rolled this round";
+    public override string WhyNoRoll(Seat seat) => "本轮你已掷过骰";
     public override bool IsTurnOf(Seat seat) => rolls[(int)seat] is null;
 
     public override string Status()
     {
         var waiting = new[] { Seat.Inviter, Seat.Guest }.Where(s => rolls[(int)s] is null).Select(Name).ToList();
-        return waiting.Count == 2 ? $"Both roll up to {Max}." : $"Waiting for {waiting[0]}'s roll.";
+        return waiting.Count == 2 ? $"双方掷骰，上限 {Max}。" : $"等待 {waiting[0]} 掷骰。";
     }
 
     public override GameOutcome Roll(Seat seat, int value)
     {
         rolls[(int)seat] = value;
         if (rolls[0] is not { } a || rolls[1] is not { } b)
-            return GameOutcome.Ok($"{Name(seat)} rolled {value}.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点。");
         rolls[0] = rolls[1] = null;
         if (a == b)
-            return GameOutcome.Ok($"{Name(seat)} rolled {value} - a tie, both roll again.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点，平局，双方重掷。");
         var loser = a < b ? Seat.Inviter : Seat.Guest;
-        return GameOutcome.Lost(loser, $"{Name(seat)} rolled {value}. {Name(loser)} rolled lower.");
+        return GameOutcome.Lost(loser, $"{Name(seat)} 掷出了 {value} 点，{Name(loser)} 的点数较低。");
     }
 }
 
@@ -359,15 +359,15 @@ public sealed class HigherLowerRules : GameRules
     };
 
     public override string WhyNoRoll(Seat seat) =>
-        phase == Phase.Guess && seat == Guesser ? "call higher or lower first" : base.WhyNoRoll(seat);
+        phase == Phase.Guess && seat == Guesser ? "请先猜大或小" : base.WhyNoRoll(seat);
 
     public override bool IsTurnOf(Seat seat) => phase == Phase.Start ? seat == roller : seat == Guesser;
 
     public override string Status() => phase switch
     {
-        Phase.Start => $"{Name(roller)} rolls the starting number (up to {Max}).",
-        Phase.Guess => $"{Number} to beat. {Name(Guesser)} calls higher or lower.",
-        _ => $"{Number} to beat. {Name(Guesser)} called {(higher ? "higher" : "lower")} and rolls.",
+        Phase.Start => $"由 {Name(roller)} 掷出起始点数（上限 {Max}）。",
+        Phase.Guess => $"当前点数 {Number}，请 {Name(Guesser)} 猜大或小。",
+        _ => $"当前点数 {Number}，{Name(Guesser)} 猜{(higher ? "大" : "小")}并掷骰。",
     };
 
     public override bool CanCall(Seat seat) => phase == Phase.Guess && seat == Guesser;
@@ -375,10 +375,10 @@ public sealed class HigherLowerRules : GameRules
     public override GameOutcome Call(Seat seat, bool callHigher)
     {
         if (!CanCall(seat))
-            return GameOutcome.Refused("no call is due");
+            return GameOutcome.Refused("现在无需猜大小");
         higher = callHigher;
         phase = Phase.GuessRoll;
-        return GameOutcome.Ok($"{Name(seat)} called {(callHigher ? "higher" : "lower")} than {Number}.");
+        return GameOutcome.Ok($"{Name(seat)} 猜比 {Number} {(callHigher ? "大" : "小")}。");
     }
 
     public override GameOutcome Roll(Seat seat, int value)
@@ -388,10 +388,10 @@ public sealed class HigherLowerRules : GameRules
             Number = value;
             Guesser = seat.Other();
             phase = Phase.Guess;
-            return GameOutcome.Ok($"{Name(seat)} rolled {value} to start.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出的起始点数为 {value}。");
         }
         if (value == Number)
-            return GameOutcome.Ok($"{Name(seat)} rolled {value} - the same number, roll again.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点，点数相同，重掷。");
         var right = higher ? value > Number : value < Number;
         if (right)
         {
@@ -399,14 +399,14 @@ public sealed class HigherLowerRules : GameRules
             Streak++;
             Guesser = seat.Other();
             phase = Phase.Guess;
-            return GameOutcome.Ok($"{Name(seat)} rolled {value} - right. Streak {Streak}.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点，猜对了！已连续猜对 {Streak} 次。");
         }
         var streak = Streak;
         Streak = 0;
         Number = null;
         roller = seat;
         phase = Phase.Start;
-        return GameOutcome.Lost(seat, $"{Name(seat)} rolled {value} - wrong{(streak > 0 ? $", ending a streak of {streak}" : "")}.");
+        return GameOutcome.Lost(seat, $"{Name(seat)} 掷出了 {value} 点，猜错了{(streak > 0 ? $"，连续猜对 {streak} 次的纪录中断" : "")}。");
     }
 }
 
@@ -427,7 +427,7 @@ public sealed class TwentyOneRules : GameRules
     public override GameKind Kind => GameKind.TwentyOne;
     public override int? ExpectedMax(Seat seat) => seat == Playing ? Max : null;
     public override bool IsTurnOf(Seat seat) => seat == Playing;
-    public override string Status() => $"{Name(Playing)} is at {Total(Playing)}: hit (roll up to {Max}) or stand.";
+    public override string Status() => $"{Name(Playing)} 当前 {Total(Playing)} 点，可要牌（掷骰上限 {Max}）或停牌。";
     public override bool CanStand(Seat seat) => seat == Playing && totals[(int)seat] > 0;
 
     public override GameOutcome Roll(Seat seat, int value)
@@ -435,31 +435,31 @@ public sealed class TwentyOneRules : GameRules
         totals[(int)seat] += value;
         var total = totals[(int)seat];
         if (total <= Limit)
-            return GameOutcome.Ok($"{Name(seat)} drew {value}, {total} in all.");
+            return GameOutcome.Ok($"{Name(seat)} 抽到 {value} 点，共 {total} 点。");
         NewRound(seat);
-        return GameOutcome.Lost(seat, $"{Name(seat)} drew {value} and went over with {total}.");
+        return GameOutcome.Lost(seat, $"{Name(seat)} 抽到 {value} 点，共 {total} 点，爆牌。");
     }
 
     public override GameOutcome Stand(Seat seat)
     {
         if (!CanStand(seat))
-            return GameOutcome.Refused("no stand is due");
+            return GameOutcome.Refused("现在无需停牌");
         stood[(int)seat] = true;
         var mine = totals[(int)seat];
         if (!stood[(int)seat.Other()])
         {
             Playing = seat.Other();
-            return GameOutcome.Ok($"{Name(seat)} stands at {mine}.");
+            return GameOutcome.Ok($"{Name(seat)} 在 {mine} 点停牌。");
         }
         var theirs = totals[(int)seat.Other()];
         if (mine == theirs)
         {
             NewRound(starter.Other());
-            return GameOutcome.Ok($"{Name(seat)} stands at {mine} - a tie, nobody loses.");
+            return GameOutcome.Ok($"{Name(seat)} 在 {mine} 点停牌，双方平局。");
         }
         var loser = mine < theirs ? seat : seat.Other();
         NewRound(loser);
-        return GameOutcome.Lost(loser, $"{Name(seat)} stands at {mine} against {theirs}.");
+        return GameOutcome.Lost(loser, $"{Name(seat)} 在 {mine} 点停牌，对方为 {theirs} 点。");
     }
 
     private void NewRound(Seat first)
@@ -487,7 +487,7 @@ public sealed class TruthOrDareRules : GameRules
 
     public override GameKind Kind => GameKind.TruthOrDare;
     public override int? ExpectedMax(Seat seat) => phase == Phase.Roll && rolls[(int)seat] is null ? Max : null;
-    public override string WhyNoRoll(Seat seat) => phase == Phase.Roll ? "you've already rolled this round" : "the next roll comes after this truth or dare";
+    public override string WhyNoRoll(Seat seat) => phase == Phase.Roll ? "本轮你已掷过骰" : "完成本次真心话或大冒险后才能再次掷骰";
 
     public override bool IsTurnOf(Seat seat) => phase switch
     {
@@ -500,23 +500,23 @@ public sealed class TruthOrDareRules : GameRules
     {
         rolls[(int)seat] = value;
         if (rolls[0] is not { } a || rolls[1] is not { } b)
-            return GameOutcome.Ok($"{Name(seat)} rolled {value}.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点。");
         rolls[0] = rolls[1] = null;
         if (a == b)
-            return GameOutcome.Ok($"{Name(seat)} rolled {value} - a tie, both roll again.");
+            return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点，平局，双方重掷。");
         Answerer = a < b ? Seat.Inviter : Seat.Guest;
         phase = Phase.Pick;
-        return GameOutcome.Ok($"{Name(seat)} rolled {value}. {Name(Answerer)} rolled lower and answers.");
+        return GameOutcome.Ok($"{Name(seat)} 掷出了 {value} 点，{Name(Answerer)} 点数较低，负责回答。");
     }
 
     public override string Status() => phase switch
     {
         Phase.Roll => rolls[0] is null && rolls[1] is null
-            ? $"Both roll up to {Max}. The lower roll answers."
-            : $"Waiting for {Name(rolls[0] is null ? Seat.Inviter : Seat.Guest)}'s roll.",
-        Phase.Pick => $"{Name(Answerer)} picks truth or dare.",
-        Phase.Prompt => $"{Name(Answerer)} picked {(Dare ? "dare" : "truth")}. {Name(Answerer.Other())} sends one.",
-        _ => $"{Name(Answerer)}'s {(Dare ? "dare" : "truth")}: {PromptText}",
+            ? $"双方掷骰，上限 {Max}。点数低的一方回答。"
+            : $"等待 {Name(rolls[0] is null ? Seat.Inviter : Seat.Guest)} 掷骰。",
+        Phase.Pick => $"请 {Name(Answerer)} 选择真心话或大冒险。",
+        Phase.Prompt => $"{Name(Answerer)} 选择了{(Dare ? "大冒险" : "真心话")}，请 {Name(Answerer.Other())} 出题。",
+        _ => $"{Name(Answerer)} 的{(Dare ? "大冒险" : "真心话")}: {PromptText}",
     };
 
     public override bool CanPick(Seat seat) => phase == Phase.Pick && seat == Answerer;
@@ -526,16 +526,16 @@ public sealed class TruthOrDareRules : GameRules
     public override GameOutcome Pick(Seat seat, bool dare)
     {
         if (!CanPick(seat))
-            return GameOutcome.Refused("no pick is due");
+            return GameOutcome.Refused("现在无需选择");
         Dare = dare;
         phase = Phase.Prompt;
-        return GameOutcome.Ok($"{Name(seat)} picked {(dare ? "dare" : "truth")}.");
+        return GameOutcome.Ok($"{Name(seat)} 选择了{(dare ? "大冒险" : "真心话")}。");
     }
 
     public override GameOutcome Prompt(Seat seat, string text)
     {
         if (!CanPrompt(seat))
-            return GameOutcome.Refused("no prompt is due");
+            return GameOutcome.Refused("现在无需出题");
         PromptText = text;
         phase = Phase.Answer;
         return GameOutcome.Ok($"{Name(seat)}: {text}");
@@ -544,12 +544,12 @@ public sealed class TruthOrDareRules : GameRules
     public override GameOutcome Answer(Seat seat, bool done)
     {
         if (!CanAnswer(seat))
-            return GameOutcome.Refused("no answer is due");
-        var kind = Dare ? "dare" : "truth";
+            return GameOutcome.Refused("现在无需回答");
+        var kind = Dare ? "大冒险" : "真心话";
         phase = Phase.Roll;
         PromptText = null;
         return done
-            ? GameOutcome.Ok($"{Name(seat)} did the {kind}.")
-            : GameOutcome.Lost(seat, $"{Name(seat)} refused the {kind}.");
+            ? GameOutcome.Ok($"{Name(seat)} 完成了{kind}。")
+            : GameOutcome.Lost(seat, $"{Name(seat)} 拒绝了{kind}。");
     }
 }

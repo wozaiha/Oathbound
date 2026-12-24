@@ -20,13 +20,13 @@ public sealed class LookingForPairService : IDisposable
     private static readonly TimeSpan RefreshEvery = TimeSpan.FromDays(1);
 
     public static readonly string[] Races = ["hyur", "elezen", "lalafell", "miqote", "roegadyn", "aura", "hrothgar", "viera"];
-    public static readonly string[] RaceNames = ["Hyur", "Elezen", "Lalafell", "Miqo'te", "Roegadyn", "Au Ra", "Hrothgar", "Viera"];
+    public static readonly string[] RaceNames = ["人族", "精灵族", "拉拉菲尔族", "猫魅族", "鲁加族", "敖龙族", "硌狮族", "维埃拉族"];
     public static readonly string[] Genders = ["woman", "man", "nonbinary", "other"];
-    public static readonly string[] GenderNames = ["Woman", "Man", "Non-binary", "Other"];
+    public static readonly string[] GenderNames = ["女性", "男性", "非二元", "其他"];
     public static readonly string[] Roles = ["owner", "sub", "switch"];
-    public static readonly string[] RoleNames = ["Owner", "Sub", "Switch"];
+    public static readonly string[] RoleNames = ["主人", "服从者", "可切换"];
     public static readonly string[] Seeking = ["owner", "sub", "either"];
-    public static readonly string[] SeekingNames = ["an Owner", "a Sub", "either"];
+    public static readonly string[] SeekingNames = ["主人", "服从者", "均可"];
     public static readonly string[] DataCenters = ["aether", "crystal", "dynamis", "primal", "chaos", "light", "shadow", "elemental", "gaia", "mana", "meteor", "materia"];
     public static readonly string[] DataCenterNames = ["Aether", "Crystal", "Dynamis", "Primal", "Chaos", "Light", "Shadow", "Elemental", "Gaia", "Mana", "Meteor", "Materia"];
 
@@ -141,13 +141,13 @@ public sealed class LookingForPairService : IDisposable
     public static string? Validate(LfpProfileFields f)
     {
         var name = f.DisplayName.Trim();
-        if (name.EnumerateRunes().Count() is < 2 or > 32) return "Display name must be 2 to 32 characters.";
-        if ((f.Pronouns?.Trim().EnumerateRunes().Count() ?? 0) > 24) return "Pronouns can be at most 24 characters.";
-        if (f.Bio.Trim().EnumerateRunes().Count() > 1000) return "Bio can be at most 1000 characters.";
-        if (name.Any(char.IsControl) || (f.Pronouns ?? "").Any(char.IsControl)) return "Display name and pronouns can't contain control characters.";
-        if (f.Bio.Any(c => char.IsControl(c) && c is not '\n' and not '\t' and not '\r')) return "Bio can't contain control characters.";
-        if (!Races.Contains(f.Race) || !Genders.Contains(f.Gender) || !Roles.Contains(f.Role) || !Seeking.Contains(f.Seeking)) return "Pick a race, gender, role and what you're seeking.";
-        if (f.DataCenter is not null && !DataCenters.Contains(f.DataCenter)) return "Pick a data center or none.";
+        if (name.EnumerateRunes().Count() is < 2 or > 32) return "显示名称应为 2 至 32 个字符。";
+        if ((f.Pronouns?.Trim().EnumerateRunes().Count() ?? 0) > 24) return "称谓最多 24 个字符。";
+        if (f.Bio.Trim().EnumerateRunes().Count() > 1000) return "简介最多 1000 个字符。";
+        if (name.Any(char.IsControl) || (f.Pronouns ?? "").Any(char.IsControl)) return "显示名称和称谓不能包含控制字符。";
+        if (f.Bio.Any(c => char.IsControl(c) && c is not '\n' and not '\t' and not '\r')) return "简介不能包含控制字符。";
+        if (!Races.Contains(f.Race) || !Genders.Contains(f.Gender) || !Roles.Contains(f.Role) || !Seeking.Contains(f.Seeking)) return "请选择种族、性别、身份和寻找对象。";
+        if (f.DataCenter is not null && !DataCenters.Contains(f.DataCenter)) return "请选择数据中心或不限。";
         return null;
     }
 
@@ -172,20 +172,20 @@ public sealed class LookingForPairService : IDisposable
             State.Visibility = visibility;
             State.Hidden = hidden;
             Adopt(profile);
-            LastNotice = "Profile saved.";
+            LastNotice = "资料已保存。";
         });
     }
 
     public void NewCode() => Run(relay.LfpNewCodeAsync, profile =>
     {
         Adopt(profile);
-        LastNotice = "New profile code made - the old one no longer works.";
+        LastNotice = "已生成新资料码，旧码已失效。";
     });
 
     public void DeleteProfile() => Run(relay.LfpDeleteProfileAsync, () =>
     {
         ForgetProfileLocally();
-        LastNotice = "Your profile is deleted. Your matches and their chats stay.";
+        LastNotice = "资料已删除，匹配和聊天记录将保留。";
     });
 
     /// Shrinks the picture to the profile size and keeps it locally (for re-uploads after expiry). With a profile it's
@@ -209,7 +209,7 @@ public sealed class LookingForPairService : IDisposable
             State.PictureFile = result.fileName;
             config.Save();
             if (result.profile is { } own) Adopt(own);
-            LastNotice = result.profile is null ? "Picture ready - it's uploaded when you create your profile." : "Picture updated.";
+            LastNotice = result.profile is null ? "图片已就绪，创建资料时将上传。" : "图片已更新。";
         });
     }
 
@@ -366,7 +366,7 @@ public sealed class LookingForPairService : IDisposable
     {
         if (!State.Published)
         {
-            LastError = "Create your profile first - a match shows both of you to each other.";
+            LastError = "请先创建资料，匹配后双方可互相查看。";
             return;
         }
         Run(ct => relay.LfpLikeAsync(profile.ProfileId, ct), result =>
@@ -380,7 +380,7 @@ public sealed class LookingForPairService : IDisposable
             else
             {
                 if (Likes.All(l => l.ProfileId != profile.ProfileId)) Likes.Insert(0, profile);
-                LastNotice = $"You liked {profile.Fields.DisplayName}. If they like you back, you'll both be told.";
+                LastNotice = $"你喜欢了 {profile.Fields.DisplayName}。如果对方也喜欢你，双方都会收到通知。";
             }
         });
     }
@@ -400,13 +400,13 @@ public sealed class LookingForPairService : IDisposable
         if (CodeResult?.ProfileId == profile.ProfileId) CodeResult = null;
         foreach (var m in State.Matches.Where(m => m.IsActive && m.PeerProfileId == profile.ProfileId).ToList())
             End(m, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-        LastNotice = $"{profile.Fields.DisplayName} is blocked. Neither of you will see the other.";
+        LastNotice = $"已屏蔽 {profile.Fields.DisplayName}，双方将无法再看到彼此。";
     });
 
     public void BlockMatch(LfpMatchState match) => Run(ct => relay.LfpBlockAsync(null, match.MatchId, ct), () =>
     {
         End(match, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-        LastNotice = $"{match.Peer.DisplayName} is blocked. Neither of you will see the other.";
+        LastNotice = $"已屏蔽 {match.Peer.DisplayName}，双方将无法再看到彼此。";
     });
 
     public void Unblock(LfpBlockWire block) => Run(ct => relay.LfpUnblockAsync(block.BlockId, ct), () => Blocks.RemoveAll(b => b.BlockId == block.BlockId));
@@ -470,8 +470,8 @@ public sealed class LookingForPairService : IDisposable
         match.Announced = true;
         var notification = Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = "It's a match!",
-            Content = $"You and {match.Peer.DisplayName} liked each other. Say hi in Chat.",
+            Title = "匹配成功！",
+            Content = $"你与 {match.Peer.DisplayName} 互相喜欢，去聊天中打个招呼吧。",
             Type = NotificationType.Success,
             Minimized = false,
         });
@@ -633,14 +633,14 @@ public sealed class LookingForPairService : IDisposable
 
     private static string Describe(Exception ex) => ex switch
     {
-        RelayException { Code: "not_found" } => "Not found - it may have been hidden, deleted, given a new code, or it's someone you've blocked.",
-        RelayException { Code: "rate_limited", RetryAfterSeconds: { } s } => $"You've hit today's limit for that. Try again in {TimeSpan.FromSeconds(s):h\\h\\ m\\m}.",
-        RelayException { Code: "rate_limited" or "service_unavailable" } => "The relay is busy - try again later.",
-        RelayException { Code: "payload_too_large" } => "That picture is too large.",
-        RelayException { Code: "network" } => "The relay couldn't be reached.",
-        RelayException { Code: "invalid_request" } => "The relay didn't accept that. Check the fields and try again.",
-        RelayException r => $"The relay refused that ({r.Code}).",
+        RelayException { Code: "not_found" } => "未找到资料。资料可能已隐藏、删除、更换资料码，或者你已屏蔽对方。",
+        RelayException { Code: "rate_limited", RetryAfterSeconds: { } s } => $"已达到今日上限，请在 {TimeSpan.FromSeconds(s):h\\h\\ m\\m} 后重试。",
+        RelayException { Code: "rate_limited" or "service_unavailable" } => "中继服务器繁忙，请稍后重试。",
+        RelayException { Code: "payload_too_large" } => "图片过大。",
+        RelayException { Code: "network" } => "无法连接中继服务器。",
+        RelayException { Code: "invalid_request" } => "中继服务器未接受请求，请检查填写的内容后重试。",
+        RelayException r => $"中继服务器拒绝请求（{r.Code}）。",
         InvalidOperationException => ex.Message,
-        _ => "Something went wrong saving files - see /xllog.",
+        _ => "文件保存失败，详见 /xllog。",
     };
 }

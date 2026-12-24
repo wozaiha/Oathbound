@@ -42,10 +42,10 @@ public static class OwnerLockOption
 {
     private const string CastPrefix = "customtrigger cast ";
     private const string GesturePrefix = "gesture ";
-    private static readonly string[] ModeNames = ["Permanent", "Timed"];
-    private static readonly string[] GestureModeNames = ["Until stopped", "Timed"];
-    private static readonly string[] OwnerLockModeNames = ["Until cleared", "Timed"];
-    private static readonly string[] OutfitModeNames = ["Not locked", "Until cleared", "Timed"];
+    private static readonly string[] ModeNames = ["永久", "定时"];
+    private static readonly string[] GestureModeNames = ["直到停止", "定时"];
+    private static readonly string[] OwnerLockModeNames = ["直到清除", "定时"];
+    private static readonly string[] OutfitModeNames = ["未锁定", "直到清除", "定时"];
     private const string OutfitLockPrefix = "outfit lock ";
     private const string OutfitWearPrefix = "outfit wear ";
     private static readonly string[] OwnerLockPrefixes = ["title create ", "title style ", "outfit lock ", "outfit wear ", "moodle apply ", $"moodle {CustomMoodle.CustomWord} "];
@@ -104,9 +104,9 @@ public static class OwnerLockOption
             return null;
         var keyed = !IsGesture(cmd.Command) && !IsOwnerLock(cmd.Command) && RestraintKey.IsValidPassword(cmd.FavoriteLockKey);
         if (cmd.FavoriteLockSeconds is not { } seconds)
-            return keyed ? "with a key" : null;
-        return IsGesture(cmd.Command) ? $"holds {TimeText.Duration(TimeSpan.FromSeconds(ClampHold(seconds)))}"
-            : $"locks {TimeText.Duration(RestraintLock.FromSeconds(seconds).Duration!.Value)}{(keyed ? ", with a key" : "")}";
+            return keyed ? "带钥匙" : null;
+        return IsGesture(cmd.Command) ? $"保持 {TimeText.Duration(TimeSpan.FromSeconds(ClampHold(seconds)))}"
+            : $"锁定 {TimeText.Duration(RestraintLock.FromSeconds(seconds).Duration!.Value)}{(keyed ? "，带钥匙" : "")}";
     }
 
     private static int ClampHold(int seconds) => Math.Clamp(seconds, GestureCommand.MinHoldSeconds, GestureCommand.MaxHoldSeconds);
@@ -140,13 +140,13 @@ public static class OwnerLockOption
         cmd.Command = (settings.NotLocked ? OutfitWearPrefix : OutfitLockPrefix) + trimmed[OutfitLockPrefix.Length..];
     }
 
-    private const string GestureHelpText = "Until stopped: a looping animation or pose holds your Sub in place until you send Stop animation, and a one-shot until it finishes. Timed: your Sub is held for exactly this long, then the animation stops and they can move again by themselves. Needs your Sub on a plugin version that understands timed holds - older versions reject the command.";
+    private const string GestureHelpText = "直到停止：循环动画或姿势会将服从者固定在原地，直到你发送停止命令。单次动画会在播放结束后解除。定时：指定时间后停止动画并恢复移动。旧版插件会拒绝定时命令。";
 
-    private const string OwnerLockHelpText = "Until cleared: stays on, locked, until you clear it (or your Sub panics). Timed: locked for this long, then it comes off by itself - a title is removed, an outfit goes back to your Sub's own look, a moodle comes off. The timer keeps counting while your Sub is logged out. Needs your Sub on a plugin version that understands timers - older versions ignore a timed command.";
+    private const string OwnerLockHelpText = "直到清除：保持锁定，直到你清除或服从者紧急停止。定时：到期后自动移除称号或状态，套装恢复为原外观。离线期间继续计时。旧版插件会忽略定时命令。";
 
-    private const string OutfitHelpText = "Not locked: your Sub wears it and can change it freely. Until cleared: locked on until you unlock it (or your Sub panics). Timed: locked for this long, then it goes back to your Sub's own look - the timer keeps counting while your Sub is logged out. Needs your Sub on a plugin version that understands timers - older versions ignore a timed command.";
+    private const string OutfitHelpText = "未锁定：服从者可自由换装。直到清除：保持锁定，直到你解锁或服从者紧急停止。定时：到期后自动恢复原外观，离线期间继续计时。旧版插件会忽略定时命令。";
 
-    private const string HelpText = "Permanent: stays locked until you use \"Unlock restraints\" (or your Sub panics). Timed: your Sub's restraints come off by themselves when the time runs out - the timer keeps counting even if your Sub logs out. Sending another restraint command replaces the timer. Needs your Sub on a plugin version that understands timers - older versions ignore the whole command.";
+    private const string HelpText = "永久：持续锁定，直到你解除束缚或服从者紧急停止。定时：到期后自动解除，离线期间继续计时。再次发送束缚命令会替换计时器。旧版插件会忽略整条定时命令。";
 
     private static float InlineFieldWidth => Layout.Scaled(100f);
 
@@ -154,9 +154,9 @@ public static class OwnerLockOption
     private static float ModeComboWidth(string[] names) =>
         names.Max(n => ImGui.CalcTextSize(n).X) + ImGui.GetStyle().FramePadding.X * 2 + ImGui.GetFrameHeight();
 
-    private const string StruggleHelpText = "Whether your Sub may try to struggle free of this lock: one roll per try, with a wait between tries. Getting free takes the restraints off and tells you. A Sub on an older Oathbound version just can't struggle.";
+    private const string StruggleHelpText = "允许服从者尝试挣脱。每次尝试掷骰一次，尝试之间需等待。成功后解除束缚并通知你。旧版插件不支持挣扎。";
 
-    private const string KeyHelpText = "Optional key (4-20 characters). Your Sub can type it to unlock this restraint, and you're told when they do. It never shows in chat, but a determined Sub could work out a short key from their own files.";
+    private const string KeyHelpText = "可选钥匙（4 至 20 个字符）。服从者可输入钥匙解锁此束缚，你会收到通知。钥匙不会显示在聊天中，但过短的钥匙可能被对方从本地文件中推断出来。";
 
     /// Saves straight onto `cmd`: lock settings on a saved command are send options, not drafts.
     public static void DrawInline(string id, QuickCommand cmd, PluginConfig config) => DrawSaved(id, cmd, config, LockLayout.Inline);
@@ -183,7 +183,7 @@ public static class OwnerLockOption
         var labelWidth = 0f;
         if (stacked)
         {
-            string[] labels = [kind == LockKind.Gesture ? "Hold" : "Lock", "Key", "Struggle"];
+            string[] labels = [kind == LockKind.Gesture ? "按住" : "锁定", "按键", "挣扎"];
             labelWidth = labels.Take(restraint ? struggle ? 3 : 2 : 1).Max(l => ImGui.CalcTextSize(l).X) + ImGui.GetStyle().ItemSpacing.X * 2;
             StackedLabel(labels[0], labelWidth);
         }
@@ -193,18 +193,18 @@ public static class OwnerLockOption
             return settings != before;
 
         if (stacked)
-            StackedLabel("Key", labelWidth);
+            StackedLabel("按键", labelWidth);
         else
             Layout.ContinueRowOrWrap(InlineFieldWidth);
         DrawKeyField(id, ref settings, stacked ? Layout.Scaled(160f) : InlineFieldWidth);
         if (stacked && settings.Key is { } key && key.Trim().Length > 0 && !RestraintKey.IsValidPassword(key))
-            Status.Line(StatusKind.Caution, $"A key needs {RestraintKey.MinLength} to {RestraintKey.MaxLength} characters - this one won't be sent.");
+            Status.Line(StatusKind.Caution, $"钥匙长度应为 {RestraintKey.MinLength} 至 {RestraintKey.MaxLength} 个字符，当前钥匙不会发送。");
 
         if (!struggle)
             return settings != before;
         if (stacked)
-            StackedLabel("Struggle", labelWidth);
-        DrawStruggleFields(id, ref settings, stacked ? FirstThenSameLine() : Layout.ContinueRowOrWrap, stacked ? "min per failed try" : null);
+            StackedLabel("挣扎", labelWidth);
+        DrawStruggleFields(id, ref settings, stacked ? FirstThenSameLine() : Layout.ContinueRowOrWrap, stacked ? "每次失败增加的分钟数" : null);
         return settings != before;
     }
 
@@ -234,10 +234,10 @@ public static class OwnerLockOption
     {
         var key = settings.Key ?? "";
         ImGui.SetNextItemWidth(width);
-        if (ImGui.InputTextWithHint($"##ownerKeyInline_{id}", "Key (optional)", ref key, RestraintKey.MaxLength))
+        if (ImGui.InputTextWithHint($"##ownerKeyInline_{id}", "钥匙（可选）", ref key, RestraintKey.MaxLength))
             settings.Key = key.Trim().Length == 0 ? null : key;
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(settings.Key is { } k && !RestraintKey.IsValidPassword(k) ? $"Too short - not sent. {KeyHelpText}" : KeyHelpText);
+            ImGui.SetTooltip(settings.Key is { } k && !RestraintKey.IsValidPassword(k) ? $"过短，不会发送。{KeyHelpText}" : KeyHelpText);
     }
 
     /// `place` positions each control before it's drawn; `penaltyUnit` labels the penalty field when given.
@@ -259,7 +259,7 @@ public static class OwnerLockOption
         if (ImGui.InputInt($"##ownerStrugglePenalty_{id}", ref penalty, 1, 5))
             settings.PenaltyMinutes = Math.Clamp(penalty, 0, RestraintStruggle.MaxPenaltyMinutes);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Minutes added to the timer for each failed try (0 for none).");
+            ImGui.SetTooltip("每次挣扎失败增加的分钟数，0 表示不增加。");
         if (penaltyUnit is null)
             return;
         ImGui.SameLine();
@@ -312,9 +312,9 @@ public static class OwnerLockOption
             if (ImGui.InputInt($"##ownerHoldInlineSeconds_{id}", ref hold, 5, 30))
                 settings.Seconds = ClampHold(hold);
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip($"Seconds ({TimeText.Duration(ClampHold(settings.Seconds.Value))})");
+                ImGui.SetTooltip($"秒（{TimeText.Duration(ClampHold(settings.Seconds.Value))}）");
             ImGui.SameLine();
-            ImGui.TextDisabled("sec");
+            ImGui.TextDisabled("秒");
             return;
         }
         var minutes = Math.Max(1, seconds / 60);
@@ -323,8 +323,8 @@ public static class OwnerLockOption
         if (ImGui.InputInt($"##ownerLockInlineMinutes_{id}", ref minutes, 15, 60))
             settings.Seconds = Math.Clamp(minutes, (int)RestraintLock.MinDuration.TotalMinutes, (int)RestraintLock.MaxDuration.TotalMinutes) * 60;
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip($"Minutes ({TimeText.Duration(settings.Seconds.Value)})");
+            ImGui.SetTooltip($"分钟（{TimeText.Duration(settings.Seconds.Value)}）");
         ImGui.SameLine();
-        ImGui.TextDisabled("min");
+        ImGui.TextDisabled("分钟");
     }
 }

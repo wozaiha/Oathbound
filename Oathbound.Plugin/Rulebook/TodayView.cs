@@ -27,7 +27,7 @@ public sealed record TodayView(IReadOnlyList<TodayView.Item> DueNow, IReadOnlyLi
         {
             if (s is not { Status: OathStatus.Open, Terms: { } terms })
                 continue;
-            var name = string.IsNullOrWhiteSpace(terms.Name) ? "Oath" : terms.Name.Trim();
+            var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name.Trim();
 
             if (OathConditions.CountsTimes(terms.Condition))
             {
@@ -41,14 +41,14 @@ public sealed record TodayView(IReadOnlyList<TodayView.Item> DueNow, IReadOnlyLi
                 var item = new Item(name, RuleText.Cap(OathText.Describe(terms)) + progress, end,
                     RuleSentence.Outcome([], terms.LedgerPerDone) is { } reward ? $"done: {reward}" : null);
                 if (end - now <= RitualRiskWindow.TotalSeconds)
-                    risk.Add(item with { Stake = RuleSentence.Outcome(terms.Broken, terms.BrokenLedger + terms.LedgerPerMissed) is { } cost ? $"missed: {cost}" : "missing it breaks the oath" });
+                    risk.Add(item with { Stake = RuleSentence.Outcome(terms.Broken, terms.BrokenLedger + terms.LedgerPerMissed) is { } cost ? $"missed: {cost}" : "漏做即违约" });
                 else
                     due.Add(item);
                 continue;
             }
 
             if (terms.Condition == OathCondition.SayGoodnight)
-                due.Add(new Item(name, "Say goodnight before you log off", null, BrokenStake(terms)));
+                due.Add(new Item(name, "下线前请道晚安", null, BrokenStake(terms)));
 
             if (terms.Condition == OathCondition.Curfew)
             {
@@ -56,11 +56,11 @@ public sealed record TodayView(IReadOnlyList<TodayView.Item> DueNow, IReadOnlyLi
                 if (start < localNow)
                     start = start.AddDays(1);
                 if (start - localNow <= RiskWindow)
-                    risk.Add(new Item(name, $"Log off before {OathText.Clock(terms.CurfewStartMinutes)}", new DateTimeOffset(start.ToUniversalTime()).ToUnixTimeSeconds(), BrokenStake(terms)));
+                    risk.Add(new Item(name, $"请在 {OathText.Clock(terms.CurfewStartMinutes)} 前下线", new DateTimeOffset(start.ToUniversalTime()).ToUnixTimeSeconds(), BrokenStake(terms)));
             }
 
             if (OathConditions.CanStrike(terms.Condition) && terms.Strikes > 0 && s.StrikesUsed >= terms.Strikes)
-                risk.Add(new Item(name, "No strikes left: the next slip breaks it", null, BrokenStake(terms)));
+                risk.Add(new Item(name, "警告次数已用尽，再次失误即违约", null, BrokenStake(terms)));
         }
 
         var today = localNow.Date;

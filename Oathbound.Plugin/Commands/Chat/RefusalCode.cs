@@ -43,14 +43,14 @@ public static class RefusalCodes
     /// Follows "refused, ".
     public static string ToOwnerText(this RefusalCode code) => code switch
     {
-        RefusalCode.Permission => "that permission is off on their side",
-        RefusalCode.Unknown => "it isn't one of their aliases or commands",
-        RefusalCode.Unconfirmed => "they haven't confirmed the character you sent it from",
-        RefusalCode.Caged => "their cage holds them against it",
-        RefusalCode.Unavailable => "a plugin it needs isn't available on their side",
-        RefusalCode.Unsupported => "their version of Oathbound can't read it",
-        RefusalCode.Failed => "it failed on their side",
-        _ => "it didn't apply on their side",
+        RefusalCode.Permission => "对方未开启此权限",
+        RefusalCode.Unknown => "未匹配对方的别名或命令",
+        RefusalCode.Unconfirmed => "对方尚未确认你发送命令时使用的角色",
+        RefusalCode.Caged => "对方在笼中，无法执行",
+        RefusalCode.Unavailable => "对方缺少所需插件",
+        RefusalCode.Unsupported => "对方的 Oathbound 版本无法识别",
+        RefusalCode.Failed => "对方执行失败",
+        _ => "未在对方客户端生效",
     };
 
     public static RefusalCode ToRefusalCode(this TeleportRefusal code) => code switch

@@ -34,7 +34,7 @@ public sealed class IntifaceIpc : IDisposable
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
             {
-                LastError = "Invalid Intiface address.";
+                LastError = "Intiface 地址无效。";
                 return;
             }
             var connector = new ButtplugWebsocketConnector(uri);

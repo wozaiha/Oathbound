@@ -165,12 +165,12 @@ public sealed class ChatCommandListener : IDisposable
             return;
         }
 
-        var who = pairing.PeerName ?? "Your Owner";
+        var who = pairing.PeerName ?? "你的主人";
         if (message.Character is not { } sender || !pairing.IsConfirmedCharacter(sender.Name, sender.World))
         {
-            var from = message.Character is { } c ? $"{c.Name}@{c.World}" : "a character";
+            var from = message.Character is { } c ? $"{c.Name}@{c.World}" : "一个角色";
             Plugin.Log.Information($"Command ignored: sent from {from}, which isn't a confirmed character of that Owner.");
-            OathboundChat.Print(Sentence($"{who}'s command didn't apply: it was sent from {from}, which you haven't confirmed as theirs"));
+            OathboundChat.Print(Sentence($"{who} 的命令未生效：命令来自 {from}，你尚未确认这是对方的角色"));
             if (asksReceipt)
                 Receipts?.Add(pairing, seq, RefusalCode.Unconfirmed);
             return;
@@ -186,7 +186,7 @@ public sealed class ChatCommandListener : IDisposable
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, $"Failed to apply \"{text}\" from a paired Owner.");
-            outcome = LocalTestResult.Fail(ex.Message, $"sent \"{text}\", but it failed on your side", RefusalCode.Failed);
+            outcome = LocalTestResult.Fail(ex.Message, $"发送了「{text}」，但在你这边执行失败", RefusalCode.Failed);
         }
 
         if (asksReceipt)
@@ -197,7 +197,7 @@ public sealed class ChatCommandListener : IDisposable
 
         OathboundChat.Print(Sentence(outcome.Feedback is { } feedback
             ? $"{who} {feedback}"
-            : outcome.Success ? $"{who}: {outcome.Message}" : $"{who}'s command didn't apply: {outcome.Message}"));
+            : outcome.Success ? $"{who}: {outcome.Message}" : $"{who} 的命令未生效：{outcome.Message}"));
     }
 
     /// Only from the Sub of an Owner-side pairing; OwnerReceiptTracker checks each seq against what it sent.
@@ -289,8 +289,8 @@ public sealed class ChatCommandListener : IDisposable
         var what = restraint;
         Plugin.NotificationManager.AddNotification(new Dalamud.Interface.ImGuiNotification.Notification
         {
-            Title = usedKey ? "Key used" : "Struggled free",
-            Content = usedKey ? $"{ownerPairing.PeerName} used the key on {what}." : $"{ownerPairing.PeerName} struggled free of {what}.",
+            Title = usedKey ? "已使用钥匙" : "已挣脱",
+            Content = usedKey ? $"{ownerPairing.PeerName} 使用钥匙解开了 {what}。" : $"{ownerPairing.PeerName} 挣脱了 {what}。",
             Type = Dalamud.Interface.ImGuiNotification.NotificationType.Warning,
         });
         return true;
@@ -323,7 +323,7 @@ public sealed class ChatCommandListener : IDisposable
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, "A rulebook consequence threw.");
-            return LocalTestResult.Fail($"Threw an exception: {ex.Message}");
+            return LocalTestResult.Fail($"出现异常：{ex.Message}");
         }
     }
 
@@ -366,10 +366,10 @@ public sealed class ChatCommandListener : IDisposable
             var code = TeleportRefusalExtensions.FromNoticeWord(SplitFirstToken(rest).First);
             Plugin.NotificationManager.AddNotification(new Dalamud.Interface.ImGuiNotification.Notification
             {
-                Title = paused ? "Leash paused" : "Teleport didn't happen",
+                Title = paused ? "牵引已暂停" : "传送未执行",
                 Content = paused
-                    ? $"{ownerPairing.PeerName}'s leash is paused: {code.ToOwnerText()}"
-                    : $"Couldn't bring {ownerPairing.PeerName} to you: {code.ToOwnerText()}",
+                    ? $"{ownerPairing.PeerName} 的牵引已暂停：{code.ToOwnerText()}"
+                    : $"无法将 {ownerPairing.PeerName} 带到你身边：{code.ToOwnerText()}",
                 Type = Dalamud.Interface.ImGuiNotification.NotificationType.Info,
             });
             return true;
@@ -381,7 +381,7 @@ public sealed class ChatCommandListener : IDisposable
             Plugin.NotificationManager.AddNotification(new Dalamud.Interface.ImGuiNotification.Notification
             {
                 Title = "Leashed",
-                Content = $"Your presence rule leashed {ownerPairing.PeerName} to you.",
+                Content = $"你的在线状态规则已将 {ownerPairing.PeerName} 牵引到你身边。",
                 Type = Dalamud.Interface.ImGuiNotification.NotificationType.Info,
             });
             return true;
@@ -392,8 +392,8 @@ public sealed class ChatCommandListener : IDisposable
             return true;
         Plugin.NotificationManager.AddNotification(new Dalamud.Interface.ImGuiNotification.Notification
         {
-            Title = "Leash came off",
-            Content = $"{ownerPairing.PeerName}'s leash came off: {reason.ToOwnerText()}",
+            Title = "牵引已解除",
+            Content = $"{ownerPairing.PeerName} 的牵引已解除：{reason.ToOwnerText()}",
             Type = Dalamud.Interface.ImGuiNotification.NotificationType.Info,
         });
         return true;
@@ -427,27 +427,27 @@ public sealed class ChatCommandListener : IDisposable
             case "title":
                 return permissions.Title
                     ? HandleForceTitle(LockTimerOption.StripSeconds(rest, out var titleSeconds), LockExpiry(titleSeconds), sourcePairing)
-                    : LocalTestResult.Fail("Title permission is not enabled.", "tried to change your title - Title is turned off", code: RefusalCode.Permission);
+                    : LocalTestResult.Fail("未启用称号权限。", "尝试更改你的称号，但称号权限已关闭", code: RefusalCode.Permission);
             case "outfit":
                 return permissions.Outfit
                     ? HandleForceOutfit(MoodleOption.Strip(LockTimerOption.StripSeconds(rest, out var outfitSeconds), out var outfitMoodle), outfitMoodle, LockExpiry(outfitSeconds), outfitSeconds is not null)
-                    : LocalTestResult.Fail("Outfit permission is not enabled.", "tried to change your outfit - Outfit is turned off", code: RefusalCode.Permission);
+                    : LocalTestResult.Fail("未启用套装权限。", "尝试更换你的套装，但套装权限已关闭", code: RefusalCode.Permission);
             case "gesture":
-                return permissions.Gesture && config.TosAcknowledged ? HandleForceGesture(rest, sourcePairing) : LocalTestResult.Fail("Gesture permission or the automation-risk acknowledgement is not enabled.", "tried to play an animation on you - Gesture or the automation acknowledgement is off", code: RefusalCode.Permission);
+                return permissions.Gesture && config.TosAcknowledged ? HandleForceGesture(rest, sourcePairing) : LocalTestResult.Fail("未启用动画权限或未确认自动化风险。", "尝试让你播放动画，但未启用动画权限或未确认自动化风险", code: RefusalCode.Permission);
             case "collar":
-                return permissions.Collar ? HandleForceCollar(rest, sourcePairing) : LocalTestResult.Fail("Collar permission is not enabled.", "tried to use your collar - Collar is turned off", code: RefusalCode.Permission);
+                return permissions.Collar ? HandleForceCollar(rest, sourcePairing) : LocalTestResult.Fail("未启用项圈权限。", "尝试使用你的项圈，但项圈权限已关闭", code: RefusalCode.Permission);
             case "moodle":
                 return permissions.Moodles
                     ? HandleForceMoodle(LockTimerOption.StripSeconds(rest, out var moodleSeconds), moodleSeconds, sourcePairing)
-                    : LocalTestResult.Fail("Moodles permission is not enabled.", "tried to change your moodles - Moodles is turned off", code: RefusalCode.Permission);
+                    : LocalTestResult.Fail("未启用 Moodles 权限。", "尝试更改你的状态，但 Moodles 权限已关闭", code: RefusalCode.Permission);
             case "restraint":
                 // `lockfor:` comes off first, then the trailing `moodle:`. Unlock only ever removes, and the Sub's own
                 // reactions can put restraints on without this permission, so it skips both checks.
                 return permissions.Restraints && config.TosAcknowledged || IsRestraintUnlock(rest)
                     ? HandleForceRestraint(MoodleOption.Strip(LockTimerOption.Strip(rest, out var restraintLock), out var restraintMoodle), restraintMoodle, restraintLock)
-                    : LocalTestResult.Fail("Restraints permission or the automation-risk acknowledgement is not enabled.", "tried to restrain you - Restraints or the automation acknowledgement is off", code: RefusalCode.Permission);
+                    : LocalTestResult.Fail("未启用束缚权限或未确认自动化风险。", "尝试束缚你，但未启用束缚权限或未确认自动化风险", code: RefusalCode.Permission);
             case "toy":
-                return permissions.ToyControl && config.ToyControlAcknowledged ? HandleForceToy(rest) : LocalTestResult.Fail("Toy control permission or its dedicated acknowledgement is not enabled.", "tried to control your toy - Toy control or its acknowledgement is off", code: RefusalCode.Permission);
+                return permissions.ToyControl && config.ToyControlAcknowledged ? HandleForceToy(rest) : LocalTestResult.Fail("未启用玩具控制权限或未单独确认风险。", "尝试控制玩具，但未启用权限或未确认风险", code: RefusalCode.Permission);
             case "customtrigger":
                 // No outer gate: each bundled action checks its own permission.
                 return HandleForceCustomTrigger(LockTimerOption.Strip(rest, out var customTriggerLock), customTriggerLock, sourcePairing);
@@ -459,22 +459,22 @@ public sealed class ChatCommandListener : IDisposable
                     NotifyNotLeashed(sourcePairing);
                 else if (sourcePairing is not null)
                     follow.ReportTravelRefused(sourcePairing.Id, TeleportRefusal.Permission);
-                return LocalTestResult.Fail("Follow permission is not enabled.", "tried to pull you along on the leash - Follow is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用跟随权限。", "尝试牵引你，但跟随权限已关闭", code: RefusalCode.Permission);
             case "teleport":
                 // No outer gate: TeleportCommand owns every guard, each with its own reportable reason.
                 return HandleForceTeleport(rest, sourcePairing);
             case "cage":
                 // CageService owns the permission check, so `cage open` from the holding Owner always works.
-                return Cage is { } cage ? cage.Handle(rest, sourcePairing) : NotUnderstood("Cages aren't available.");
+                return Cage is { } cage ? cage.Handle(rest, sourcePairing) : NotUnderstood("笼子功能不可用。");
             case "revert":
                 // No outer gate: each category below checks its own permission.
                 return HandleForceRevert(rest);
             case Rulebook.ConsequenceValidator.DeckWord:
-                return RulebookSink is { } deckSink ? deckSink.DeckDraw(rest, sourcePairing) : LocalTestResult.Fail("Rulebooks aren't available.", "sent a rulebook command, but rulebooks aren't available", code: RefusalCode.Other);
+                return RulebookSink is { } deckSink ? deckSink.DeckDraw(rest, sourcePairing) : LocalTestResult.Fail("规则手册不可用。", "发送了规则手册命令，但规则手册不可用", code: RefusalCode.Other);
             case Rulebook.ConsequenceValidator.LedgerWord:
-                return RulebookSink is { } ledgerSink ? ledgerSink.Ledger(rest, sourcePairing) : LocalTestResult.Fail("Rulebooks aren't available.", "sent a rulebook command, but rulebooks aren't available", code: RefusalCode.Other);
+                return RulebookSink is { } ledgerSink ? ledgerSink.Ledger(rest, sourcePairing) : LocalTestResult.Fail("规则手册不可用。", "发送了规则手册命令，但规则手册不可用", code: RefusalCode.Other);
             case Rulebook.ConsequenceValidator.LadderWord:
-                return RulebookSink is { } ladderSink ? ladderSink.Ladder(rest, sourcePairing) : LocalTestResult.Fail("Rulebooks aren't available.", "sent a rulebook command, but rulebooks aren't available", code: RefusalCode.Other);
+                return RulebookSink is { } ladderSink ? ladderSink.Ladder(rest, sourcePairing) : LocalTestResult.Fail("规则手册不可用。", "发送了规则手册命令，但规则手册不可用", code: RefusalCode.Other);
         }
 
         return ResolveAlias(commandText, sourcePairing);
@@ -484,7 +484,7 @@ public sealed class ChatCommandListener : IDisposable
     private LocalTestResult HandleForceRevert(string rest)
     {
         if (!rest.Equals("all", StringComparison.OrdinalIgnoreCase))
-            return NotUnderstood($"Unrecognized \"revert\" override \"{rest}\" - expected \"all\".");
+            return NotUnderstood($"无法识别 revert 子命令「{rest}」，应为 all。");
 
         var permissions = config.Permissions;
         var done = new List<string>();
@@ -505,20 +505,20 @@ public sealed class ChatCommandListener : IDisposable
         }
 
         // Restraints first: releasing their slots can hand a slot back to the outfit, which the next step clears.
-        Step("restraints", permissions.Restraints, () => restraints.ForceUnlock());
+        Step("束缚", permissions.Restraints, () => restraints.ForceUnlock());
         // The outfit before the strips: a strip on top gets the outfit's earlier piece, so one write puts it back.
-        Step("outfit", permissions.Outfit, () =>
+        Step("套装", permissions.Outfit, () =>
         {
             outfit.RevertToBase();
             outfit.ReleaseStrips();
         });
-        Step("title", permissions.Title, title.ForceClear);
-        Step("leash", permissions.Follow, () => follow.Release(LeashEnd.OwnerRevertAll));
-        Step("animation", permissions.Gesture, gesture.ResetActiveTemporary);
-        Step("toy", permissions.ToyControl, () => toyControl.ForceStop());
-        Step("teleport", permissions.Teleport && teleport.IsInProgress, () => teleport.Stop("Owner sent Revert all"));
+        Step("称号", permissions.Title, title.ForceClear);
+        Step("牵引", permissions.Follow, () => follow.Release(LeashEnd.OwnerRevertAll));
+        Step("动画", permissions.Gesture, gesture.ResetActiveTemporary);
+        Step("玩具", permissions.ToyControl, () => toyControl.ForceStop());
+        Step("传送", permissions.Teleport && teleport.IsInProgress, () => teleport.Stop("主人发送了全部还原命令"));
         // Last, so the releases above have already dropped their own holds.
-        Step("moodles", permissions.Moodles, () =>
+        Step("状态", permissions.Moodles, () =>
         {
             moodles.EndAllLocks();
             moodles.Ledger.ClearAllExceptCollar();
@@ -527,11 +527,11 @@ public sealed class ChatCommandListener : IDisposable
         customTriggers.ForgetEffects();
 
         if (done.Count == 0 && failed.Count == 0)
-            return LocalTestResult.Fail("Revert all did nothing - every category it covers has its permission turned off.", "tried to revert everything on you, but none of those permissions are on", code: RefusalCode.Permission);
-        var summary = $"Reverted {string.Join(", ", done)} (collar and pairing untouched).";
+            return LocalTestResult.Fail("未还原任何内容，所有相关权限均已关闭。", "尝试全部还原，但你未开启任何相关权限", code: RefusalCode.Permission);
+        var summary = $"已还原 {string.Join(", ", done)}（项圈和配对不受影响）。";
         return failed.Count == 0
-            ? LocalTestResult.Ok(summary, $"reverted your {string.Join(", ", done)} (your collar stays on)")
-            : LocalTestResult.Fail($"{summary} Failed: {string.Join(", ", failed)}.", $"reverted your {string.Join(", ", done)}, but {string.Join(", ", failed)} failed", code: RefusalCode.Failed);
+            ? LocalTestResult.Ok(summary, $"还原了你的{string.Join(", ", done)}（项圈保留）")
+            : LocalTestResult.Fail($"{summary} 失败：{string.Join(", ", failed)}。", $"还原了你的{string.Join(", ", done)}，但 {string.Join(", ", failed)} 失败", code: RefusalCode.Failed);
     }
 
     /// Clamped like a restraint timer, counted from now.
@@ -543,7 +543,7 @@ public sealed class ChatCommandListener : IDisposable
         if (rest.Equals("clear", StringComparison.OrdinalIgnoreCase))
         {
             title.ForceClear();
-            return LocalTestResult.Ok("Title cleared.", "cleared your title");
+            return LocalTestResult.Ok("已清除称号。", "清除了你的称号");
         }
 
         const string createPrefix = "create ";
@@ -553,9 +553,9 @@ public sealed class ChatCommandListener : IDisposable
             if (text.Length > 0)
             {
                 title.ForceApply(text, expiresAtUtc, sourcePairing?.Id);
-                return LocalTestResult.Ok($"Title \"{text}\" applied{Until(expiresAtUtc)}.", $"set your title to \"{text}\"{Until(expiresAtUtc)}");
+                return LocalTestResult.Ok($"已应用称号「{text}」{Until(expiresAtUtc)}。", $"将你的称号设为「{text}」{Until(expiresAtUtc)}");
             }
-            return NotUnderstood("\"title create\" was given no text.");
+            return NotUnderstood("title create 未指定文本。");
         }
 
         const string stylePrefix = "style ";
@@ -564,16 +564,16 @@ public sealed class ChatCommandListener : IDisposable
             if (TitleCommand.TryParseStyleCommand(rest[stylePrefix.Length..], out var text, out var isPrefix, out var color, out var glow))
             {
                 title.ForceApply(text, isPrefix, color, glow, expiresAtUtc, sourcePairing?.Id);
-                return LocalTestResult.Ok($"Title \"{text}\" applied with style{Until(expiresAtUtc)}.", $"set your title to \"{text}\"{Until(expiresAtUtc)}");
+                return LocalTestResult.Ok($"已应用带样式的称号「{text}」{Until(expiresAtUtc)}。", $"将你的称号设为「{text}」{Until(expiresAtUtc)}");
             }
-            return NotUnderstood("\"title style\" was malformed - expected \"style \\\"<text>\\\" prefix:<0|1> color:<r>,<g>,<b> [glow:<r>,<g>,<b>]\".");
+            return NotUnderstood("\"title style\" 格式错误，应为 \"style \\\"<text>\\\" prefix:<0|1> color:<r>,<g>,<b> [glow:<r>,<g>,<b>]\".");
         }
 
-        return NotUnderstood($"Unrecognized \"title\" override \"{rest}\" - expected \"create <text>\", \"style \\\"<text>\\\" prefix:<0|1> color:<r>,<g>,<b>\", or \"clear\".");
+        return NotUnderstood($"无法识别 \"title\" 子命令 \"{rest}\"，应为 \"create <text>\", \"style \\\"<text>\\\" prefix:<0|1> color:<r>,<g>,<b>\", 或 \"clear\".");
     }
 
     private static string Until(DateTime? expiresAtUtc) =>
-        expiresAtUtc is { } end ? $", locked for {RestraintLock.Format(end - DateTime.UtcNow)}" : "";
+        expiresAtUtc is { } end ? $"，锁定 {RestraintLock.Format(end - DateTime.UtcNow)}" : "";
 
     private LocalTestResult HandleForceOutfit(string rest, string? moodleOverride, DateTime? expiresAtUtc, bool hadLockTimer)
     {
@@ -584,8 +584,8 @@ public sealed class ChatCommandListener : IDisposable
         if (rest.Equals("unlock", StringComparison.OrdinalIgnoreCase))
         {
             return outfit.ForceUnlock()
-                ? LocalTestResult.Ok("Outfit released (locks and attached moodle).", "released your outfit")
-                : LocalTestResult.Fail("Outfit unlock did nothing - no lock or attached moodle was held.", "tried to release your outfit, but nothing was locked", code: RefusalCode.Other);
+                ? LocalTestResult.Ok("已解锁套装并移除附加状态。", "解锁了你的套装")
+                : LocalTestResult.Fail("套装未锁定且没有附加状态，无需解锁。", "尝试解锁套装，但没有锁定的内容", code: RefusalCode.Other);
         }
 
         // `outfit wear <name>`: like `lock`, but nothing gets locked.
@@ -594,11 +594,11 @@ public sealed class ChatCommandListener : IDisposable
         {
             var name = StripQuotes(rest[wearPrefix.Length..].Trim());
             if (name.Length == 0)
-                return NotUnderstood("\"outfit wear\" was given no design name.");
+                return NotUnderstood("outfit wear 未指定设计名称。");
             var (worn, wearReason) = outfit.ForceApply(name, moodleOverride, lockOutfit: false, expiresAtUtc);
             return worn
-                ? LocalTestResult.Ok($"Outfit \"{name}\" applied ({(expiresAtUtc is null ? "not locked" : Until(expiresAtUtc).TrimStart(',', ' '))})." + (wearReason is null ? "" : $" {wearReason}"), $"dressed you in {name}{Until(expiresAtUtc)}")
-                : LocalTestResult.Fail($"Outfit \"{name}\" not applied: {wearReason}", $"tried to dress you in {name} - {wearReason}", code: FailedOr(DependencyId.Glamourer));
+                ? LocalTestResult.Ok($"已应用套装「{name}」（{(expiresAtUtc is null ? "未锁定" : Until(expiresAtUtc).TrimStart('，', ' '))}）。" + (wearReason is null ? "" : $" {wearReason}"), $"为你换上 {name}{Until(expiresAtUtc)}")
+                : LocalTestResult.Fail($"未应用套装「{name}」：{wearReason}", $"尝试为你换上 {name}：{wearReason}", code: FailedOr(DependencyId.Glamourer));
         }
 
         const string lockPrefix = "lock ";
@@ -609,13 +609,13 @@ public sealed class ChatCommandListener : IDisposable
             {
                 var (success, reason) = outfit.ForceApply(name, moodleOverride, expiresAtUtc: expiresAtUtc);
                 return success
-                    ? LocalTestResult.Ok($"Outfit \"{name}\" applied and locked{Until(expiresAtUtc)}." + (reason is null ? "" : $" {reason}"), $"locked your outfit: {name}{Until(expiresAtUtc)}")
-                    : LocalTestResult.Fail($"Outfit \"{name}\" not applied: {reason}", $"tried to lock your outfit {name} - {reason}", code: FailedOr(DependencyId.Glamourer));
+                    ? LocalTestResult.Ok($"已应用并锁定套装「{name}」{Until(expiresAtUtc)}。" + (reason is null ? "" : $" {reason}"), $"锁定了你的套装：{name}{Until(expiresAtUtc)}")
+                    : LocalTestResult.Fail($"未应用套装「{name}」：{reason}", $"尝试锁定你的套装 {name}：{reason}", code: FailedOr(DependencyId.Glamourer));
             }
-            return NotUnderstood("\"outfit lock\" was given no design name.");
+            return NotUnderstood("outfit lock 未指定设计名称。");
         }
 
-        return NotUnderstood($"Unrecognized \"outfit\" override \"{rest}\" - expected \"lock <design name>\", \"wear <design name>\", \"strip <slot>\", \"dress <slot|all>\" or \"unlock\".");
+        return NotUnderstood($"无法识别 \"outfit\" 子命令 \"{rest}\"，应为 \"lock <design name>\", \"wear <design name>\", \"strip <slot>\", \"dress <slot|all>\" 或 \"unlock\".");
     }
 
     /// `strip <slot>` / `dress <slot|all>`; there is deliberately no `strip all`.
@@ -623,7 +623,7 @@ public sealed class ChatCommandListener : IDisposable
     {
         var verb = words[0].ToLowerInvariant();
         if (hadOptions || words.Length != 2)
-            return NotUnderstood($"\"outfit {verb}\" takes exactly one slot and no options.");
+            return NotUnderstood($"「outfit {verb}」只接受一个装备部位，不接受其他选项。");
 
         if (verb == "dress")
         {
@@ -631,34 +631,34 @@ public sealed class ChatCommandListener : IDisposable
             if (!words[1].Equals("all", StringComparison.OrdinalIgnoreCase))
             {
                 if (!GearSlots.TryParseWireWord(words[1], out var parsed))
-                    return NotUnderstood($"\"outfit dress\" was given an unknown slot \"{words[1]}\".");
+                    return NotUnderstood($"outfit dress 无法识别装备部位「{words[1]}」。");
                 target = parsed;
             }
-            var what = target is { } one ? $"your {GearSlots.SlotName(one)}" : "you";
+            var what = target is { } one ? $"你的{GearSlots.SlotName(one)}" : "你";
             return outfit.Dress(target)
-                ? LocalTestResult.Ok($"Dressed {(target is { } d ? GearSlots.SlotName(d) : "every stripped slot")}.", $"dressed {what} again")
-                : LocalTestResult.Fail("Dress did nothing - no matching slot was stripped.", $"tried to dress {what}, but nothing was stripped", code: RefusalCode.Other);
+                ? LocalTestResult.Ok($"已穿回{(target is { } d ? GearSlots.SlotName(d) : "所有已脱下的装备")}。", $"为{what}重新穿上装备")
+                : LocalTestResult.Fail("对应部位未脱下装备，无需穿回。", $"尝试为{what}穿回装备，但没有脱下的装备", code: RefusalCode.Other);
         }
 
         if (!GearSlots.TryParseWireWord(words[1], out var slot))
-            return NotUnderstood($"\"outfit strip\" was given an unknown slot \"{words[1]}\".");
+            return NotUnderstood($"outfit strip 无法识别装备部位「{words[1]}」。");
         var name = GearSlots.SlotName(slot);
         var (result, detail) = outfit.Strip(slot);
         return result switch
         {
-            StripResult.Stripped => LocalTestResult.Ok($"Stripped {name}.", $"took off your {name}"),
-            StripResult.AlreadyStripped => LocalTestResult.Fail($"Strip {name} did nothing - it is already stripped.", $"tried to take off your {name}, but it's already off", code: RefusalCode.Other),
-            StripResult.AlreadyEmpty => LocalTestResult.Fail($"Strip {name} did nothing - nothing is worn there.", $"tried to take off your {name}, but nothing is worn there", code: RefusalCode.Other),
-            StripResult.HeldBy => LocalTestResult.Fail($"Strip {name} refused - the slot is locked by {detail}.", $"tried to take off your {name}, but your {SlotHolderLabel(detail)} holds it", code: RefusalCode.Other),
-            StripResult.Unavailable => LocalTestResult.Fail($"Strip {name} failed - Glamourer is not available.", $"tried to take off your {name}, but Glamourer isn't available", code: FailedOr(DependencyId.Glamourer)),
-            _ => LocalTestResult.Fail($"Strip {name} failed: {detail}", $"tried to take off your {name}, but it failed", code: RefusalCode.Failed),
+            StripResult.Stripped => LocalTestResult.Ok($"已脱下{name}装备。", $"脱下了你的{name}装备"),
+            StripResult.AlreadyStripped => LocalTestResult.Fail($"{name}装备已脱下，无需重复操作。", $"尝试脱下你的{name}装备，但该部位已经脱下", code: RefusalCode.Other),
+            StripResult.AlreadyEmpty => LocalTestResult.Fail($"{name}未穿戴装备，无需脱下。", $"尝试脱下你的{name}装备，但该部位为空", code: RefusalCode.Other),
+            StripResult.HeldBy => LocalTestResult.Fail($"无法脱下{name}装备，该部位已被 {detail} 锁定。", $"尝试脱下你的{name}装备，但该部位被{SlotHolderLabel(detail)}占用", code: RefusalCode.Other),
+            StripResult.Unavailable => LocalTestResult.Fail($"无法脱下{name}装备，Glamourer 不可用。", $"尝试脱下你的{name}装备，但 Glamourer 不可用", code: FailedOr(DependencyId.Glamourer)),
+            _ => LocalTestResult.Fail($"脱下{name}装备失败：{detail}", $"尝试脱下你的{name}装备，但执行失败", code: RefusalCode.Failed),
         };
     }
 
     private static string SlotHolderLabel(string? owner) => owner switch
     {
         CollarCommand.Owner => "collar",
-        Oathbound.Plugin.Games.StripService.PenaltyOwner => "game penalty",
+        Oathbound.Plugin.Games.StripService.PenaltyOwner => "游戏惩罚",
         RestraintCommand.SlotLockOwner => "restraint",
         _ => "lock",
     };
@@ -667,36 +667,36 @@ public sealed class ChatCommandListener : IDisposable
     {
         var name = LockTimerOption.StripSeconds(rest, out var holdSeconds).Trim();
         if (name.Length == 0)
-            return NotUnderstood("\"gesture\" was given no name.");
+            return NotUnderstood("gesture 未指定动作名称。");
         // Reserved, so no animation called "stop" can be sent by name.
         if (name.Equals(CommandComposer.StopGestureWord, StringComparison.OrdinalIgnoreCase))
-            return gesture.Stop() ? LocalTestResult.Ok("Animation stopped.", "stopped your animation") : LocalTestResult.Ok("No animation was playing.", "tried to stop your animation, but none was playing");
+            return gesture.Stop() ? LocalTestResult.Ok("已停止动画。", "停止了你的动画") : LocalTestResult.Ok("没有正在播放的动画。", "尝试停止你的动画，但当前没有播放动画");
 
         var result = gesture.ForceApplyDetailed(name, sourcePairing?.Id, holdSeconds);
-        var held = holdSeconds is { } s ? $", held for {RestraintLock.Format(TimeSpan.FromSeconds(Math.Clamp(s, GestureCommand.MinHoldSeconds, GestureCommand.MaxHoldSeconds)))}" : "";
+        var held = holdSeconds is { } s ? $"，保持 {RestraintLock.Format(TimeSpan.FromSeconds(Math.Clamp(s, GestureCommand.MinHoldSeconds, GestureCommand.MaxHoldSeconds)))}" : "";
         return result.Status switch
         {
-            GestureCommand.ApplyStatus.Success => LocalTestResult.Ok($"Gesture \"{result.DisplayName ?? name}\" queued for playback{held}.", $"made you play {result.DisplayName ?? name}{held}"),
-            GestureCommand.ApplyStatus.Missing => LocalTestResult.Fail($"Gesture \"{name}\" is missing or stale in the Sub's current animation catalog. Re-import and edit the Owner quick command.", $"tried to make you play {name} - it isn't in your animation list", code: RefusalCode.Failed),
-            GestureCommand.ApplyStatus.Ambiguous => LocalTestResult.Fail($"Gesture \"{name}\" matches more than one animation; choose a more specific selector.", $"tried to make you play {name} - it matches more than one of your animations", code: RefusalCode.Failed),
-            GestureCommand.ApplyStatus.Malformed => NotUnderstood($"Gesture selector \"{name}\" is malformed."),
-            GestureCommand.ApplyStatus.CollectionUnavailable => LocalTestResult.Fail("Gesture failed because the Sub's effective Penumbra collection is unavailable.", $"tried to make you play {name} - your Penumbra collection isn't available", code: RefusalCode.Unavailable),
-            GestureCommand.ApplyStatus.TemporarySettingsFailed => LocalTestResult.Fail($"Gesture \"{result.DisplayName ?? name}\" failed while applying temporary Penumbra settings ({result.PenumbraError?.ToString() ?? "unknown"}).", $"tried to make you play {result.DisplayName ?? name}, but Penumbra couldn't apply it{PenumbraRefusalReason(result.PenumbraError)}", code: FailedOr(DependencyId.Penumbra)),
-            GestureCommand.ApplyStatus.RedrawFailed => LocalTestResult.Fail($"Gesture \"{result.DisplayName ?? name}\" failed while redrawing; temporary settings were rolled back.", $"tried to make you play {result.DisplayName ?? name}, but the redraw failed", code: FailedOr(DependencyId.Penumbra)),
-            _ => LocalTestResult.Fail($"Gesture \"{name}\" failed.", $"tried to make you play {name}, but it failed", code: FailedOr(DependencyId.Penumbra)),
+            GestureCommand.ApplyStatus.Success => LocalTestResult.Ok($"动作「{result.DisplayName ?? name}」已加入播放队列{held}。", $"让你播放 {result.DisplayName ?? name}{held}"),
+            GestureCommand.ApplyStatus.Missing => LocalTestResult.Fail($"服从者的当前动画目录中缺少动作「{name}」或动作已失效。请重新导入并编辑主人的快捷命令。", $"尝试让你播放 {name}，但你的动画列表中没有该动画", code: RefusalCode.Failed),
+            GestureCommand.ApplyStatus.Ambiguous => LocalTestResult.Fail($"动作「{name}」匹配多个动画，请进一步指定。", $"尝试让你播放 {name}，但匹配到多个动画", code: RefusalCode.Failed),
+            GestureCommand.ApplyStatus.Malformed => NotUnderstood($"动作选择器「{name}」格式错误。"),
+            GestureCommand.ApplyStatus.CollectionUnavailable => LocalTestResult.Fail("服从者的当前 Penumbra 合集不可用，动作执行失败。", $"尝试让你播放 {name}，但你的 Penumbra 合集不可用", code: RefusalCode.Unavailable),
+            GestureCommand.ApplyStatus.TemporarySettingsFailed => LocalTestResult.Fail($"应用临时 Penumbra 设置时动作「{result.DisplayName ?? name}」失败（{result.PenumbraError?.ToString() ?? "未知"}）。", $"尝试让你播放 {result.DisplayName ?? name}，但 Penumbra 无法应用{PenumbraRefusalReason(result.PenumbraError)}", code: FailedOr(DependencyId.Penumbra)),
+            GestureCommand.ApplyStatus.RedrawFailed => LocalTestResult.Fail($"动作「{result.DisplayName ?? name}」重绘失败，已还原临时设置。", $"尝试让你播放 {result.DisplayName ?? name}，但重绘失败", code: FailedOr(DependencyId.Penumbra)),
+            _ => LocalTestResult.Fail($"动作「{name}」执行失败。", $"尝试让你播放 {name}，但播放失败", code: FailedOr(DependencyId.Penumbra)),
         };
     }
 
     private LocalTestResult HandleForceCollar(string rest, PairingState? sourcePairing)
     {
         if (sourcePairing is null)
-            return LocalTestResult.Fail("No pairing to attribute this command to.", code: RefusalCode.Other);
+            return LocalTestResult.Fail("找不到此命令对应的配对。", code: RefusalCode.Other);
 
         if (rest.Equals("unlock", StringComparison.OrdinalIgnoreCase))
         {
             return collar.ForceUnlock(sourcePairing.Id)
-                ? LocalTestResult.Ok("Collar unlocked.", "unlocked your collar")
-                : LocalTestResult.Fail("Collar unlock failed - nothing was locked by this pairing.", "tried to unlock your collar, but they hadn't locked it", code: RefusalCode.Other);
+                ? LocalTestResult.Ok("项圈已解锁。", "解锁了你的项圈")
+                : LocalTestResult.Fail("项圈解锁失败，此配对未锁定任何项圈。", "尝试解锁你的项圈，但该项圈并非由对方锁定", code: RefusalCode.Other);
         }
 
         var (verb, presetId) = SplitFirstToken(rest);
@@ -708,14 +708,14 @@ public sealed class ChatCommandListener : IDisposable
             var name = collar.CurrentPreset?.Name ?? "collar";
             return result switch
             {
-                CollarApplyResult.Applied => LocalTestResult.Ok($"Collar \"{name}\" applied and locked.", $"locked your {name} on"),
-                CollarApplyResult.NotAllowed => LocalTestResult.Fail("Collar apply refused - that collar doesn't exist or isn't one this Owner may use.", "tried to lock a collar on you that isn't one of theirs", code: RefusalCode.Unknown),
-                CollarApplyResult.NoCollar => LocalTestResult.Fail("Collar apply failed - no collar set up for this Owner.", "tried to lock your collar on, but no collar is set up for them", code: RefusalCode.Other),
-                _ => LocalTestResult.Fail("Collar apply failed - a collar slot couldn't be locked.", "tried to lock your collar on, but it couldn't be put on", code: RefusalCode.Failed),
+                CollarApplyResult.Applied => LocalTestResult.Ok($"已戴上并锁定项圈「{name}」。", $"为你锁上了 {name}"),
+                CollarApplyResult.NotAllowed => LocalTestResult.Fail("已拒绝佩戴项圈，项圈不存在或此主人无权使用。", "尝试为你戴上未获授权的项圈", code: RefusalCode.Unknown),
+                CollarApplyResult.NoCollar => LocalTestResult.Fail("佩戴失败，未为该主人设置项圈。", "尝试锁上你的项圈，但你尚未为对方设置项圈", code: RefusalCode.Other),
+                _ => LocalTestResult.Fail("佩戴失败，无法锁定项圈的装备栏。", "尝试锁上你的项圈，但佩戴失败", code: RefusalCode.Failed),
             };
         }
 
-        return NotUnderstood($"Unrecognized \"collar\" override \"{rest}\" - expected \"lock\" or \"unlock\".");
+        return NotUnderstood($"无法识别 collar 子命令「{rest}」，应为 lock 或 unlock。");
     }
 
     /// `lockSeconds` set locks the moodle for that long; a custom one is only locked when it has a timer.
@@ -726,9 +726,9 @@ public sealed class ChatCommandListener : IDisposable
         if (verb.Equals(CustomMoodle.CustomWord, StringComparison.OrdinalIgnoreCase))
         {
             if (!moodles.CustomAllowed)
-                return LocalTestResult.Fail("\"Allow moodles my Owner writes\" is not enabled.", "tried to give you a moodle they wrote - \"Allow moodles my Owner writes\" is off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用「允许主人自定义状态效果」。", "尝试应用自定义状态，但你未允许主人自定义状态效果", code: RefusalCode.Permission);
             if (!CustomMoodle.TryDecode(payload, out var custom))
-                return NotUnderstood("The custom moodle was malformed or over its limits.");
+                return NotUnderstood("自定义状态格式错误或超出限制。");
             // Moodles matches the applier against friends/party as Name@World.
             var applier = sourcePairing is { PeerName: { } name, PeerWorld: { } world } ? $"{name}@{world}" : "Owner";
             var applied = moodles.ApplyCustom(custom, applier, locked: lockSeconds is not null, expiresAtUtc, sourcePairing?.Id);
@@ -738,17 +738,17 @@ public sealed class ChatCommandListener : IDisposable
         if (lockSeconds is null && verb.Equals(CustomMoodle.RemoveWord, StringComparison.OrdinalIgnoreCase) && CustomMoodle.TryDecodeId(payload, out _))
         {
             if (!moodles.CustomAllowed)
-                return LocalTestResult.Fail("\"Allow moodles my Owner writes\" is not enabled.", "tried to remove a moodle they wrote - \"Allow moodles my Owner writes\" is off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用「允许主人自定义状态效果」。", "尝试移除自定义状态，但你未允许主人自定义状态效果", code: RefusalCode.Permission);
             return CustomMoodle.TryDecodeId(payload, out var id) && moodles.RemoveCustom(id)
-                ? LocalTestResult.Ok("Custom moodle removed.", "removed a moodle they wrote")
-                : LocalTestResult.Fail("The custom moodle couldn't be removed.", "tried to remove a moodle they wrote, but it couldn't be removed", code: FailedOr(DependencyId.Moodles));
+                ? LocalTestResult.Ok("已移除自定义状态。", "移除了对方编写的状态")
+                : LocalTestResult.Fail("无法移除自定义状态。", "尝试移除自定义状态，但移除失败", code: FailedOr(DependencyId.Moodles));
         }
 
         if (rest.Equals("clear", StringComparison.OrdinalIgnoreCase))
         {
             return moodles.ForceClear()
-                ? LocalTestResult.Ok("Moodle cleared.", "cleared your moodles")
-                : LocalTestResult.Fail("Moodle clear failed - Moodles may be unavailable.", "tried to clear your moodles - Moodles may be unavailable", code: FailedOr(DependencyId.Moodles));
+                ? LocalTestResult.Ok("已清除状态效果。", "清除了你的状态效果")
+                : LocalTestResult.Fail("清除失败，Moodles 可能不可用。", "尝试清除你的状态，但 Moodles 可能不可用", code: FailedOr(DependencyId.Moodles));
         }
 
         const string applyPrefix = "apply ";
@@ -758,10 +758,10 @@ public sealed class ChatCommandListener : IDisposable
             if (name.Length > 0)
             {
                 return moodles.ForceApply(name, expiresAtUtc, sourcePairing?.Id)
-                    ? LocalTestResult.Ok($"Moodle \"{name}\" applied{Until(expiresAtUtc)}.", $"gave you the moodle {StripQuotes(name)}{Until(expiresAtUtc)}")
-                    : LocalTestResult.Fail($"No Moodles status named \"{name}\" (or the apply failed).", $"tried to give you the moodle {StripQuotes(name)} - you don't have it, or it failed", code: FailedOr(DependencyId.Moodles));
+                    ? LocalTestResult.Ok($"已应用状态「{name}」{Until(expiresAtUtc)}。", $"为你添加了状态 {StripQuotes(name)}{Until(expiresAtUtc)}")
+                    : LocalTestResult.Fail($"未找到名为「{name}」的 Moodles 状态，或应用失败。", $"尝试为你添加状态 {StripQuotes(name)}，但状态不存在或应用失败", code: FailedOr(DependencyId.Moodles));
             }
-            return NotUnderstood("\"moodle apply\" was given no status name.");
+            return NotUnderstood("moodle apply 未指定状态名称。");
         }
 
         const string removePrefix = "remove ";
@@ -769,11 +769,11 @@ public sealed class ChatCommandListener : IDisposable
         {
             var name = rest[removePrefix.Length..].Trim();
             return moodles.Remove(name)
-                ? LocalTestResult.Ok($"Moodle {name} removed.", $"removed your moodle {StripQuotes(name)}")
-                : LocalTestResult.Fail($"No locked moodle or Moodles status named {name}.", $"tried to remove your moodle {StripQuotes(name)}, but you don't have it", code: FailedOr(DependencyId.Moodles));
+                ? LocalTestResult.Ok($"已移除状态 {name}。", $"移除了你的状态 {StripQuotes(name)}")
+                : LocalTestResult.Fail($"未找到名为 {name} 的锁定状态或 Moodles 状态。", $"尝试移除你的状态 {StripQuotes(name)}，但你没有该状态", code: FailedOr(DependencyId.Moodles));
         }
 
-        return NotUnderstood($"Unrecognized \"moodle\" override \"{rest}\" - expected \"apply <status name>\", \"remove <status name>\" or \"clear\".");
+        return NotUnderstood($"无法识别 \"moodle\" 子命令 \"{rest}\"，应为 \"apply <status name>\", \"remove <status name>\" 或 \"clear\".");
     }
 
     /// A refused apply never uses the redraw request, so it's cleared here rather than left for the next apply.
@@ -798,8 +798,8 @@ public sealed class ChatCommandListener : IDisposable
         if (rest.Equals("unlock", StringComparison.OrdinalIgnoreCase))
         {
             return restraints.ForceUnlock()
-                ? LocalTestResult.Ok("Restraints unlocked.", "unlocked your restraints")
-                : LocalTestResult.Fail("Restraint unlock failed - nothing was force-locked.", "tried to unlock your restraints, but nothing was locked", code: RefusalCode.Other);
+                ? LocalTestResult.Ok("已解锁束缚。", "解锁了你的束缚")
+                : LocalTestResult.Fail("解锁失败，没有强制锁定的束缚。", "尝试解锁你的束缚，但没有锁定的束缚", code: RefusalCode.Other);
         }
 
         const string unlockPrefix = "unlock ";
@@ -807,7 +807,7 @@ public sealed class ChatCommandListener : IDisposable
         {
             // Unlock carries no lock options; refusing them keeps a malformed command from unlocking.
             if (restraintLock.IsTimed || restraintLock.Key is not null)
-                return NotUnderstood("\"restraint unlock\" doesn't take lock options.");
+                return NotUnderstood("restraint unlock 不接受锁定选项。");
             return restraints.UnlockByReference(rest[unlockPrefix.Length..], restraints.PendingLockPairingId);
         }
 
@@ -816,10 +816,10 @@ public sealed class ChatCommandListener : IDisposable
         {
             // No lock option on this form; refusing one keeps a timed command from being misread.
             if (restraintLock.IsTimed)
-                return NotUnderstood("\"restraint timer\" doesn't take a lockfor: option.");
+                return NotUnderstood("restraint timer 不接受 lockfor: 选项。");
             return RestraintCommand.TryParseTimerAdjust(rest[timerPrefix.Length..], out var delta)
                 ? restraints.AdjustTimedLock(delta)
-                : NotUnderstood("\"restraint timer\" expects +<seconds> or -<seconds>, 60 to 604800.");
+                : NotUnderstood("restraint timer 需要 +<seconds> 或 -<seconds>，范围为 60 至 604800 秒。");
         }
 
         const string lockPrefix = "lock ";
@@ -830,20 +830,20 @@ public sealed class ChatCommandListener : IDisposable
             {
                 var applied = rules is { Count: > 0 } ? restraints.ForceApply(name, rules, moodleOverride, restraintLock) : restraints.ForceApply(name, moodleOverride, restraintLock);
                 return applied
-                    ? LocalTestResult.Ok($"Restraint device \"{name}\" applied.", $"locked you in {name}")
-                    : LocalTestResult.Fail($"No restraint device named \"{name}\" (or the apply failed).", $"tried to lock you in {name} - you don't have it, or it failed", code: RestraintCode());
+                    ? LocalTestResult.Ok($"已应用束缚设备「{name}」。", $"为你锁上了 {name}")
+                    : LocalTestResult.Fail($"未找到名为「{name}」的束缚设备，或应用失败。", $"尝试为你锁上 {name}，但设备不存在或应用失败", code: RestraintCode());
             }
-            return NotUnderstood("\"restraint lock\" was given no device name.");
+            return NotUnderstood("restraint lock 未指定设备名称。");
         }
 
         const string catalogPrefix = "catalog ";
         if (rest.StartsWith(catalogPrefix, StringComparison.OrdinalIgnoreCase))
         {
             if (!RestraintCommand.TryParseCatalogCommand(rest[catalogPrefix.Length..], out var id, out var label, out var itemId, out var rules))
-                return NotUnderstood("The catalog restraint command was malformed.");
+                return NotUnderstood("目录束缚命令格式错误。");
             return restraints.ForceApplyCatalog(id, itemId, rules, moodleOverride, restraintLock, label)
-                ? LocalTestResult.Ok("Shared restraint applied.", $"locked you in {label}")
-                : LocalTestResult.Fail(restraints.LastFailureReason ?? "The shared restraint could not be applied.", $"tried to lock you in {label} - {restraints.LastFailureReason ?? "it couldn't be applied"}", code: RestraintCode());
+                ? LocalTestResult.Ok("已应用共享束缚。", $"为你锁上了 {label}")
+                : LocalTestResult.Fail(restraints.LastFailureReason ?? "无法应用共享束缚。", $"尝试为你锁上 {label}：{restraints.LastFailureReason ?? "无法应用"}", code: RestraintCode());
         }
 
         const string wearPrefix = "wear ";
@@ -853,13 +853,13 @@ public sealed class ChatCommandListener : IDisposable
             if (RestraintCommand.TryParseWearCommand(remainder, out var slot, out var itemId, out var label, out var rules))
             {
                 return restraints.ForceApplyAdHoc(slot, itemId, label, rules, moodleOverride, restraintLock)
-                    ? LocalTestResult.Ok($"Ad-hoc restraint device \"{label}\" applied.", $"locked you in {label}")
-                    : LocalTestResult.Fail($"Ad-hoc restraint device \"{label}\" failed to apply.", $"tried to lock you in {label}, but it failed", code: RestraintCode());
+                    ? LocalTestResult.Ok($"已应用临时束缚设备「{label}」。", $"为你锁上了 {label}")
+                    : LocalTestResult.Fail($"无法应用临时束缚设备「{label}」。", $"尝试为你锁上 {label}，但执行失败", code: RestraintCode());
             }
-            return NotUnderstood("\"restraint wear\" was malformed - expected \"wear <slot> <itemId> \\\"<label>\\\" rules:...\".");
+            return NotUnderstood("\"restraint wear\" 格式错误，应为 \"wear <slot> <itemId> \\\"<label>\\\" rules:...\".");
         }
 
-        return NotUnderstood($"Unrecognized \"restraint\" override \"{rest}\" - expected \"catalog <id> \\\"<label>\\\" rules:...\", \"disable <id>\", \"wear <slot> <itemId> \\\"<label>\\\" rules:...\", \"timer +|-<seconds>\", or \"unlock\" (an apply form may be preceded by \"lockfor:<seconds>\").");
+        return NotUnderstood($"无法识别 \"restraint\" 子命令 \"{rest}\"，应为 \"catalog <id> \\\"<label>\\\" rules:...\", \"disable <id>\", \"wear <slot> <itemId> \\\"<label>\\\" rules:...\", \"timer +|-<seconds>\", 或 \"unlock\"（应用命令前可加 lockfor:<seconds>）.");
     }
 
     private LocalTestResult HandleForceToy(string rest)
@@ -867,8 +867,8 @@ public sealed class ChatCommandListener : IDisposable
         if (rest.Equals("stop", StringComparison.OrdinalIgnoreCase))
         {
             return toyControl.ForceStop()
-                ? LocalTestResult.Ok("Toy stopped.", "stopped your toy")
-                : LocalTestResult.Fail("Toy stop failed.", "tried to stop your toy, but it failed", code: FailedOr(DependencyId.Intiface));
+                ? LocalTestResult.Ok("玩具已停止。", "停止了你的玩具")
+                : LocalTestResult.Fail("玩具停止失败。", "尝试停止你的玩具，但执行失败", code: FailedOr(DependencyId.Intiface));
         }
 
         const string patternPrefix = "pattern:";
@@ -876,8 +876,8 @@ public sealed class ChatCommandListener : IDisposable
         {
             var name = rest[patternPrefix.Length..].Trim();
             return toyControl.ForceApplyPattern(name)
-                ? LocalTestResult.Ok($"Toy pattern \"{name}\" started.", $"started the {name} pattern on your toy")
-                : LocalTestResult.Fail($"Unrecognized toy pattern \"{name}\", or no toy is connected.", $"tried to start the {name} pattern - you don't have it, or no toy is connected", code: FailedOr(DependencyId.Intiface));
+                ? LocalTestResult.Ok($"已启动玩具模式「{name}」。", $"为你的玩具启动了 {name} 模式")
+                : LocalTestResult.Fail($"无法识别玩具模式「{name}」，或未连接玩具。", $"尝试启动 {name} 模式，但未找到模式或未连接玩具", code: FailedOr(DependencyId.Intiface));
         }
 
         const string vibratePrefix = "vibrate ";
@@ -886,10 +886,10 @@ public sealed class ChatCommandListener : IDisposable
             if (ToyControlCommand.TryParseVibrateCommand(rest[vibratePrefix.Length..], out var intensity, out var duration))
             {
                 return toyControl.ForceApplyVibrate(intensity, duration)
-                    ? LocalTestResult.Ok($"Toy vibrating at {intensity}%.", $"set your toy vibrating at {intensity}%")
-                    : LocalTestResult.Fail("Toy vibrate failed - no toy is connected.", "tried to vibrate your toy - no toy is connected", code: FailedOr(DependencyId.Intiface));
+                    ? LocalTestResult.Ok($"玩具正在以 {intensity}% 强度振动。", $"将玩具振动强度设为 {intensity}%")
+                    : LocalTestResult.Fail("振动失败，未连接玩具。", "尝试让玩具振动，但未连接玩具", code: FailedOr(DependencyId.Intiface));
             }
-            return NotUnderstood("\"toy vibrate\" was malformed - expected \"intensity:<0-100> [duration:<seconds>|duration:permanent]\".");
+            return NotUnderstood("\"toy vibrate\" 格式错误，应为 \"intensity:<0-100> [duration:<seconds>|duration:permanent]\".");
         }
 
         const string sequencePrefix = "sequence ";
@@ -898,13 +898,13 @@ public sealed class ChatCommandListener : IDisposable
             if (ToyControlCommand.TryParseCustomSequenceCommand(rest[sequencePrefix.Length..], out var steps, out var loop))
             {
                 return toyControl.ForceApplyCustomSequence(steps, loop)
-                    ? LocalTestResult.Ok($"Toy playing a {steps.Count}-step custom sequence.", $"started a {steps.Count}-step pattern on your toy")
-                    : LocalTestResult.Fail("Toy sequence failed - no toy is connected.", "tried to play a pattern on your toy - no toy is connected", code: FailedOr(DependencyId.Intiface));
+                    ? LocalTestResult.Ok($"玩具正在播放 {steps.Count} 步自定义序列。", $"为你的玩具启动了 {steps.Count} 步模式")
+                    : LocalTestResult.Fail("序列播放失败，未连接玩具。", "尝试播放玩具模式，但未连接玩具", code: FailedOr(DependencyId.Intiface));
             }
-            return NotUnderstood("\"toy sequence\" was malformed - expected \"steps:<intensity>=<ms>,... [loop:true]\".");
+            return NotUnderstood("\"toy sequence\" 格式错误，应为 \"steps:<intensity>=<ms>,... [loop:true]\".");
         }
 
-        return NotUnderstood($"Unrecognized \"toy\" override \"{rest}\" - expected \"vibrate intensity:<0-100> [duration:<seconds>|duration:permanent]\", \"pattern:<weak|medium|strong|pulse|a custom pattern name>\", \"sequence steps:<intensity>=<ms>,... [loop:true]\", or \"stop\".");
+        return NotUnderstood($"无法识别 \"toy\" 子命令 \"{rest}\"，应为 \"vibrate intensity:<0-100> [duration:<seconds>|duration:permanent]\", \"pattern:<weak|medium|strong|pulse|a custom pattern name>\", \"sequence steps:<intensity>=<ms>,... [loop:true]\", 或 \"stop\".");
     }
 
     private LocalTestResult HandleForceCustomTrigger(string rest, RestraintLock restraintLock, PairingState? sourcePairing)
@@ -921,33 +921,33 @@ public sealed class ChatCommandListener : IDisposable
             {
                 var result = customTriggers.Apply(actions, restraintLock, sourcePairing?.Id);
                 return result.Success
-                    ? LocalTestResult.Ok($"Custom trigger \"{label}\": {result.Message}", $"cast \"{label}\" on you - {result.Message}")
-                    : LocalTestResult.Fail($"Custom trigger \"{label}\": {result.Message}", $"tried to cast \"{label}\" on you - {result.Message}", code: RefusalCode.Other);
+                    ? LocalTestResult.Ok($"自定义触发器「{label}」：{result.Message}", $"对你执行了「{label}」：{result.Message}")
+                    : LocalTestResult.Fail($"自定义触发器「{label}」：{result.Message}", $"尝试对你执行「{label}」：{result.Message}", code: RefusalCode.Other);
             }
-            return NotUnderstood("\"customtrigger cast\" was malformed - expected \"cast \\\"<label>\\\" title=...;outfit=...;gesture=...;moodle=...;restraint=...;chat=<rest of line>\" (chat, if present, must be last).");
+            return NotUnderstood("\"customtrigger cast\" 格式错误，应为 \"cast \\\"<label>\\\" title=...;outfit=...;gesture=...;moodle=...;restraint=...;chat=<rest of line>\"（如有 chat，必须放在最后）.");
         }
 
-        return NotUnderstood($"Unrecognized \"customtrigger\" override \"{rest}\" - expected \"[lockfor:<seconds>] cast \\\"<label>\\\" ...\".");
+        return NotUnderstood($"无法识别 \"customtrigger\" 子命令 \"{rest}\"，应为 \"[lockfor:<seconds>] cast \\\"<label>\\\" ...\".");
     }
 
     private LocalTestResult HandleForceTeleport(string rest, PairingState? sourcePairing)
     {
         if (!TeleportTarget.TryParse(rest, out var destination))
-            return NotUnderstood($"Unrecognized \"teleport\" payload \"{rest}\" - expected \"world:\\\"<name>\\\" terr:<id> inst:<n> ward:<n> sub:<0|1> pos:<x>,<y>,<z>\" (your Owner may be on an older Oathbound build).");
+            return NotUnderstood($"无法识别 \"teleport\" 参数 \"{rest}\"，应为 \"world:\\\"<name>\\\" terr:<id> inst:<n> ward:<n> sub:<0|1> pos:<x>,<y>,<z>\"（主人可能使用了旧版 Oathbound）.");
 
         var (success, reason, code) = teleport.Apply(destination, sourcePairing, JourneyOrigin.Owner);
         if (!success && sourcePairing is { IsPaired: true, Direction: PairingDirection.SubSide })
             leashOffNotifier.NotifyTeleportRefused(sourcePairing, code);
         return success
-            ? LocalTestResult.Ok($"On the way to your Owner on \"{destination.World}\".", $"is bringing you to them on {destination.World}")
-            : LocalTestResult.Fail(reason ?? "Teleport failed.", $"tried to bring you to them - {reason ?? "the teleport failed"}", code: code.ToRefusalCode());
+            ? LocalTestResult.Ok($"正在前往「{destination.World}」的主人身边。", $"正在把你带到 {destination.World} 的主人身边")
+            : LocalTestResult.Fail(reason ?? "传送失败。", $"尝试将你带到身边：{reason ?? "传送失败"}", code: code.ToRefusalCode());
     }
 
     /// Only acts while leashed to the sender; Teleport's guards apply and a refusal pauses the leash.
     private LocalTestResult HandleLeashTravel(string payload, PairingState? sourcePairing)
     {
         if (!TeleportTarget.TryParse(payload, out var destination))
-            return NotUnderstood($"Unrecognized \"leash travel\" payload \"{payload}\".");
+            return NotUnderstood($"无法识别 leash travel 参数「{payload}」。");
 
         var wasLeashedToSender = sourcePairing is not null && follow.LeashedPairingId == sourcePairing.Id;
         var (success, reason) = follow.TravelTo(destination, sourcePairing);
@@ -955,8 +955,8 @@ public sealed class ChatCommandListener : IDisposable
         if (!success && !wasLeashedToSender)
             NotifyNotLeashed(sourcePairing);
         return success
-            ? LocalTestResult.Ok($"Leash travel: following your Owner to \"{destination.World}\".", $"is pulling you along on the leash to {destination.World}")
-            : LocalTestResult.Fail(reason ?? "Leash travel failed.", $"tried to pull you along on the leash - {reason ?? "it failed"}", code: RefusalCode.Other);
+            ? LocalTestResult.Ok($"牵引移动：正在跟随主人前往「{destination.World}」。", $"正牵引你前往 {destination.World}")
+            : LocalTestResult.Fail(reason ?? "牵引移动失败。", $"尝试牵引你移动：{reason ?? "执行失败"}", code: RefusalCode.Other);
     }
 
     private void NotifyLeashRefused(PairingState? sourcePairing)
@@ -982,7 +982,7 @@ public sealed class ChatCommandListener : IDisposable
 
     /// A command the Sub's version can't read: malformed, or newer than this build.
     private static LocalTestResult NotUnderstood(string message) =>
-        LocalTestResult.Fail(message, "sent a command your version of Oathbound doesn't understand", RefusalCode.Unsupported);
+        LocalTestResult.Fail(message, "发送了你的 Oathbound 版本无法识别的命令", RefusalCode.Unsupported);
 
     /// A failed apply whose plugin doesn't answer is reported as unavailable rather than failed.
     private RefusalCode FailedOr(DependencyId needs) => DependencyReady(needs) ? RefusalCode.Failed : RefusalCode.Unavailable;
@@ -991,9 +991,9 @@ public sealed class ChatCommandListener : IDisposable
     private static string PenumbraRefusalReason(Penumbra.Api.Enums.PenumbraApiEc? error) => error switch
     {
         Penumbra.Api.Enums.PenumbraApiEc.OptionMissing or Penumbra.Api.Enums.PenumbraApiEc.OptionGroupMissing
-            => " - the mod changed since your last scan, so rescan your animations",
-        Penumbra.Api.Enums.PenumbraApiEc.TemporarySettingDisallowed => " - another plugin is holding that mod's settings",
-        Penumbra.Api.Enums.PenumbraApiEc.ModMissing => " - that mod is no longer installed",
+            => " · 上次扫描后模组已更改，请重新扫描动画",
+        Penumbra.Api.Enums.PenumbraApiEc.TemporarySettingDisallowed => " · 其他插件正在控制此模组的设置",
+        Penumbra.Api.Enums.PenumbraApiEc.ModMissing => " · 此模组已卸载",
         _ => "",
     };
 
@@ -1013,17 +1013,17 @@ public sealed class ChatCommandListener : IDisposable
         if (Matches(alias, ControlWords.ClearTitle))
         {
             if (!permissions.Title)
-                return LocalTestResult.Fail("Title permission is not enabled.", "tried to change your title - Title is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用称号权限。", "尝试更改你的称号，但称号权限已关闭", code: RefusalCode.Permission);
             title.Clear();
-            return LocalTestResult.Ok($"\"{alias}\" matched clear-title.", "cleared your title");
+            return LocalTestResult.Ok($"「{alias}」匹配到清除称号命令。", "清除了你的称号");
         }
 
         if (Matches(alias, ControlWords.Unlock))
         {
             if (!permissions.Outfit)
-                return LocalTestResult.Fail("Outfit permission is not enabled.", "tried to change your outfit - Outfit is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用套装权限。", "尝试更换你的套装，但套装权限已关闭", code: RefusalCode.Permission);
             outfit.Unlock();
-            return LocalTestResult.Ok($"\"{alias}\" matched unlock-outfit.", "unlocked your outfit");
+            return LocalTestResult.Ok($"「{alias}」匹配到解锁套装命令。", "解锁了你的套装");
         }
 
         // `leash [style:..] [duty:pause] [length:N] [moodle:"..."]`: stripped from the end, moodle first.
@@ -1034,87 +1034,87 @@ public sealed class ChatCommandListener : IDisposable
             if (!permissions.Follow)
             {
                 NotifyLeashRefused(sourcePairing);
-                return LocalTestResult.Fail("Follow permission is not enabled.", "tried to leash you - Follow is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用跟随权限。", "尝试牵引你，但跟随权限已关闭", code: RefusalCode.Permission);
             }
             if (follow.Engage(sourcePairing, leashLength ?? LengthOption.DefaultYalms, leashMoodle, leashDutyPause, leashLook))
-                return LocalTestResult.Ok($"\"{alias}\" matched leash-engage ({follow.EffectiveLength:0} yalms).", $"leashed you ({follow.EffectiveLength:0} yalms)");
+                return LocalTestResult.Ok($"「{alias}」匹配到牵引命令（{follow.EffectiveLength:0} 码）。", $"为你系上牵引绳（{follow.EffectiveLength:0} 码）");
             NotifyLeashRefused(sourcePairing);
-            return LocalTestResult.Fail("Leash engage failed - movement lock is unavailable, or no Owner to follow.", "tried to leash you, but the leash couldn't engage", code: RefusalCode.Failed);
+            return LocalTestResult.Fail("牵引失败，移动锁定不可用或没有可跟随的主人。", "尝试牵引你，但未能系上牵引绳", code: RefusalCode.Failed);
         }
 
         if (Matches(alias, ControlWords.Unleash))
         {
             if (!permissions.Follow)
-                return LocalTestResult.Fail("Follow permission is not enabled.", "tried to take your leash off - Follow is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用跟随权限。", "尝试解除牵引，但跟随权限已关闭", code: RefusalCode.Permission);
             // An unleash from a different Owner still releases the leash; the holding Owner is told.
             follow.Release(sourcePairing is not null && follow.LeashedPairingId == sourcePairing.Id ? LeashEnd.OwnerUnleash : LeashEnd.Other);
-            return LocalTestResult.Ok($"\"{alias}\" matched leash-release.", "took your leash off");
+            return LocalTestResult.Ok($"「{alias}」匹配到解除牵引命令。", "解除了你的牵引");
         }
 
         if (Matches(alias, ControlWords.ClearMoodle))
         {
             if (!permissions.Moodles)
-                return LocalTestResult.Fail("Moodles permission is not enabled.", "tried to change your moodles - Moodles is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用 Moodles 权限。", "尝试更改你的状态，但 Moodles 权限已关闭", code: RefusalCode.Permission);
             return moodles.Clear()
-                ? LocalTestResult.Ok($"\"{alias}\" matched clear-moodle.", "cleared your moodles")
-                : LocalTestResult.Fail($"\"{alias}\" matched clear-moodle, but Moodles may be unavailable.", "tried to clear your moodles - Moodles may be unavailable", code: FailedOr(DependencyId.Moodles));
+                ? LocalTestResult.Ok($"「{alias}」匹配到清除状态命令。", "清除了你的状态效果")
+                : LocalTestResult.Fail($"「{alias}」匹配到清除状态命令，但 Moodles 可能不可用。", "尝试清除你的状态，但 Moodles 可能不可用", code: FailedOr(DependencyId.Moodles));
         }
 
         var titleAlias = aliases.Titles.FirstOrDefault(a => Matches(alias, a.Alias));
         if (titleAlias is not null)
         {
             if (!permissions.Title)
-                return LocalTestResult.Fail("Title permission is not enabled.", "tried to change your title - Title is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用称号权限。", "尝试更改你的称号，但称号权限已关闭", code: RefusalCode.Permission);
             title.Apply(titleAlias);
-            return LocalTestResult.Ok($"Alias \"{alias}\" matched a title.", $"changed your title (\"{alias}\")");
+            return LocalTestResult.Ok($"别名「{alias}」匹配到称号。", $"更改了你的称号（「{alias}」）");
         }
 
         var outfitAlias = aliases.Outfits.FirstOrDefault(a => Matches(alias, a.Alias));
         if (outfitAlias is not null)
         {
             if (!permissions.Outfit)
-                return LocalTestResult.Fail("Outfit permission is not enabled.", "tried to change your outfit - Outfit is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用套装权限。", "尝试更换你的套装，但套装权限已关闭", code: RefusalCode.Permission);
             var (outfitApplied, outfitReason) = outfit.Apply(outfitAlias);
             return outfitApplied
-                ? LocalTestResult.Ok($"Alias \"{alias}\" matched an outfit." + (outfitReason is null ? "" : $" {outfitReason}"), $"changed your outfit (\"{alias}\")")
-                : LocalTestResult.Fail($"Alias \"{alias}\" matched an outfit, but it wasn't applied: {outfitReason}", $"tried to change your outfit (\"{alias}\") - {outfitReason}", code: FailedOr(DependencyId.Glamourer));
+                ? LocalTestResult.Ok($"别名「{alias}」匹配到套装。" + (outfitReason is null ? "" : $" {outfitReason}"), $"更换了你的套装（「{alias}」）")
+                : LocalTestResult.Fail($"别名「{alias}」匹配到套装，但未应用：{outfitReason}", $"尝试更换你的套装（「{alias}」）：{outfitReason}", code: FailedOr(DependencyId.Glamourer));
         }
 
         var gestureAlias = aliases.Gestures.FirstOrDefault(a => Matches(alias, a.Alias));
         if (gestureAlias is not null)
         {
             if (!(permissions.Gesture && config.TosAcknowledged))
-                return LocalTestResult.Fail("Gesture permission or the automation-risk acknowledgement is not enabled.", "tried to play an animation on you - Gesture or the automation acknowledgement is off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用动画权限或未确认自动化风险。", "尝试让你播放动画，但未启用动画权限或未确认自动化风险", code: RefusalCode.Permission);
             return gesture.Apply(gestureAlias, sourcePairing?.Id)
-                ? LocalTestResult.Ok($"Alias \"{alias}\" matched a gesture.", $"made you play \"{alias}\"")
-                : LocalTestResult.Fail($"Alias \"{alias}\" matched a gesture, but it failed to play.", $"tried to make you play \"{alias}\", but it failed", code: FailedOr(DependencyId.Penumbra));
+                ? LocalTestResult.Ok($"别名「{alias}」匹配到动作。", $"让你播放「{alias}」")
+                : LocalTestResult.Fail($"别名「{alias}」匹配到动作，但播放失败。", $"尝试让你播放「{alias}」，但播放失败", code: FailedOr(DependencyId.Penumbra));
         }
 
         if (restraints.MatchesWord(alias))
         {
             if (!(permissions.Restraints && config.TosAcknowledged))
-                return LocalTestResult.Fail("Restraints permission or the automation-risk acknowledgement is not enabled.", "tried to restrain you - Restraints or the automation acknowledgement is off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用束缚权限或未确认自动化风险。", "尝试束缚你，但未启用束缚权限或未确认自动化风险", code: RefusalCode.Permission);
             return restraints.ToggleByWord(alias)
-                ? LocalTestResult.Ok($"\"{alias}\" matched a restraint (toggled).", $"toggled your restraint \"{alias}\"")
-                : LocalTestResult.Fail($"\"{alias}\" matched a restraint, but it wasn't toggled: {restraints.LastFailureReason ?? "the apply failed"}.", $"tried to toggle your restraint \"{alias}\" - {restraints.LastFailureReason ?? "the apply failed"}", code: RestraintCode());
+                ? LocalTestResult.Ok($"「{alias}」匹配到束缚，已切换。", $"切换了你的束缚「{alias}」")
+                : LocalTestResult.Fail($"「{alias}」匹配到束缚，但未切换：{restraints.LastFailureReason ?? "应用失败"}。", $"尝试切换你的束缚「{alias}」：{restraints.LastFailureReason ?? "应用失败"}", code: RestraintCode());
         }
 
         var moodleAlias = aliases.Moodles.FirstOrDefault(a => Matches(alias, a.Alias));
         if (moodleAlias is not null)
         {
             if (!permissions.Moodles)
-                return LocalTestResult.Fail("Moodles permission is not enabled.", "tried to change your moodles - Moodles is turned off", code: RefusalCode.Permission);
+                return LocalTestResult.Fail("未启用 Moodles 权限。", "尝试更改你的状态，但 Moodles 权限已关闭", code: RefusalCode.Permission);
             return moodles.Apply(moodleAlias)
-                ? LocalTestResult.Ok($"Alias \"{alias}\" matched a Moodle.", $"gave you the moodle \"{alias}\"")
-                : LocalTestResult.Fail($"Alias \"{alias}\" matched a Moodle, but it failed to apply.", $"tried to give you the moodle \"{alias}\", but it failed", code: FailedOr(DependencyId.Moodles));
+                ? LocalTestResult.Ok($"别名「{alias}」匹配到 Moodles 状态。", $"为你添加了状态「{alias}」")
+                : LocalTestResult.Fail($"别名「{alias}」匹配到 Moodles 状态，但应用失败。", $"尝试为你添加状态「{alias}」，但应用失败", code: FailedOr(DependencyId.Moodles));
         }
 
         // No permission gate: each bundled action checks its own.
         var customTrigger = aliases.CustomTriggers.FirstOrDefault(t => Matches(alias, t.Alias));
         if (customTrigger is not null)
-            return WithFeedback(customTriggers.Apply(customTrigger.Actions, sourcePairingId: sourcePairing?.Id), $"used \"{alias}\" on you", $"tried \"{alias}\" on you");
+            return WithFeedback(customTriggers.Apply(customTrigger.Actions, sourcePairingId: sourcePairing?.Id), $"对你使用了「{alias}」", $"尝试对你使用「{alias}」");
 
-        return new LocalTestResult(false, $"No matching alias or reserved-word command for \"{alias}\".", $"sent \"{alias}\", which isn't one of your aliases or commands", Unmatched: true);
+        return new LocalTestResult(false, $"「{alias}」未匹配任何别名或保留命令。", $"发送了「{alias}」，但它不在你的别名或命令中", Unmatched: true);
     }
 
     private static bool Matches(string received, string configured) =>

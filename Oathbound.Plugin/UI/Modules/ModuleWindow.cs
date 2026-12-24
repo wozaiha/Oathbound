@@ -28,7 +28,7 @@ public sealed partial class ModuleWindow : Window, IDisposable
         {
             Icon = FontAwesomeIcon.QuestionCircle,
             Click = _ => plugin.Tutorial.Start(activeModule, lastViewIsOwner),
-            ShowTooltip = () => ImGui.SetTooltip("Tour of this module"),
+            ShowTooltip = () => ImGui.SetTooltip("本模块教程"),
         });
     }
 
@@ -70,7 +70,7 @@ public sealed partial class ModuleWindow : Window, IDisposable
         if (DependencyGates.ModuleBlockedReason(plugin, activeModule) is { } blockedReason)
         {
             Status.Line(StatusKind.Error, blockedReason);
-            IconGlyph.WrappedDisabled("Install or enable it from /xlplugins. This window updates once it's detected.");
+            IconGlyph.WrappedDisabled("请在 /xlplugins 中安装或启用它。检测到后此窗口会自动更新。");
             return;
         }
 
@@ -123,11 +123,11 @@ public sealed partial class ModuleWindow : Window, IDisposable
             case "customtriggers":
                 if (isOwner)
                 {
-                    DrawCommandRow("ctqRevert", canSend, new RowCommand("Revert custom triggers", "customtrigger revert", FixedActionIds.CustomTriggerRevert,
-                        "Undoes the title, outfit, animation, moodles and restraints your Custom Triggers applied. Sent chat can't be taken back."));
-                    using (Section.Begin("ctqSaved", "Bundles"))
+                    DrawCommandRow("ctqRevert", canSend, new RowCommand("撤销自定义触发器", "customtrigger revert", FixedActionIds.CustomTriggerRevert,
+                        "还原自定义触发器应用的称号、套装、动画、状态和束缚。已发送的聊天消息无法撤回。"));
+                    using (Section.Begin("ctqSaved", "组合"))
                         DrawOwnerBundles(canSend);
-                    using (Section.Begin("freeformComposer", "One-off command"))
+                    using (Section.Begin("freeformComposer", "一次性命令"))
                         DrawFreeformComposer(canSend);
                 }
                 else
@@ -177,23 +177,23 @@ public sealed partial class ModuleWindow : Window, IDisposable
     /// Every module's heading, drawn by the window so heading, banner and send notice always sit in the same order.
     private static readonly Dictionary<string, ModuleChromeEntry> ModuleChrome = new()
     {
-        ["title"] = new(FontAwesomeIcon.Heading, "Title", "Title Aliases", true),
-        ["outfit"] = new(FontAwesomeIcon.Tshirt, "Outfit", "Outfit", true),
-        ["animation"] = new(FontAwesomeIcon.TheaterMasks, "Animation", "Animation", true),
-        ["moodles"] = new(FontAwesomeIcon.Smile, "Moodles", "Moodles Aliases", true),
-        ["restraints"] = new(FontAwesomeIcon.Handcuffs, "Restraints", "Restraints", true),
-        ["toycontrol"] = new(FontAwesomeIcon.Plug, "Toy Control", "Toy Control (Intiface)", true),
-        ["customtriggers"] = new(FontAwesomeIcon.BoltLightning, "Custom Triggers", "Custom Triggers", true),
-        ["collar"] = new(FontAwesomeIcon.Lock, "Collar", "Collar", true),
-        ["follow"] = new(FontAwesomeIcon.Link, "Follow / Leash", "Follow / Leash", true),
-        ["cage"] = new(FontAwesomeIcon.Dungeon, "Cage", "Cage", true),
+        ["title"] = new(FontAwesomeIcon.Heading, "称号", "称号别名", true),
+        ["outfit"] = new(FontAwesomeIcon.Tshirt, "套装", "套装", true),
+        ["animation"] = new(FontAwesomeIcon.TheaterMasks, "动画", "动画", true),
+        ["moodles"] = new(FontAwesomeIcon.Smile, "Moodles", "Moodles 别名", true),
+        ["restraints"] = new(FontAwesomeIcon.Handcuffs, "束缚", "束缚", true),
+        ["toycontrol"] = new(FontAwesomeIcon.Plug, "玩具控制", "玩具控制（Intiface）", true),
+        ["customtriggers"] = new(FontAwesomeIcon.BoltLightning, "自定义触发器", "自定义触发器", true),
+        ["collar"] = new(FontAwesomeIcon.Lock, "项圈", "项圈", true),
+        ["follow"] = new(FontAwesomeIcon.Link, "跟随 / 牵引", "跟随 / 牵引", true),
+        ["cage"] = new(FontAwesomeIcon.Dungeon, "笼子", "笼子", true),
         // The rulebook names its own pairing problems; its sends say why on hover.
-        ["rulebook"] = new(FontAwesomeIcon.Book, "Rulebook", "Rulebook", false),
-        ["sync"] = new(FontAwesomeIcon.CloudDownloadAlt, "Sync", "Sync", false),
-        ["reactions"] = new(FontAwesomeIcon.Magic, "Reactions", "Reactions", false),
-        ["games"] = new(FontAwesomeIcon.Dice, "Games", "Games", false),
-        ["achievements"] = new(FontAwesomeIcon.Trophy, "Achievements", "Achievements", false),
-        ["lookingforpair"] = new(FontAwesomeIcon.Heart, "Looking for pair", "Looking for pair", false),
+        ["rulebook"] = new(FontAwesomeIcon.Book, "规则手册", "规则手册", false),
+        ["sync"] = new(FontAwesomeIcon.CloudDownloadAlt, "同步", "同步", false),
+        ["reactions"] = new(FontAwesomeIcon.Magic, "反应", "反应", false),
+        ["games"] = new(FontAwesomeIcon.Dice, "游戏", "游戏", false),
+        ["achievements"] = new(FontAwesomeIcon.Trophy, "成就", "成就", false),
+        ["lookingforpair"] = new(FontAwesomeIcon.Heart, "寻找伙伴", "寻找伙伴", false),
     };
 
     /// The action is right-aligned, or wraps under the heading when the window is too narrow.
@@ -268,15 +268,15 @@ public sealed partial class ModuleWindow : Window, IDisposable
     private void DrawOpenPermissionButton(bool acknowledged, string id)
     {
         if (!acknowledged)
-            DrawOpenSettingsButton($"Open acknowledgements##{id}", SettingsTab.Tos);
-        else if (ImGui.Button($"Open Permissions##{id}"))
+            DrawOpenSettingsButton($"查看风险确认##{id}", SettingsTab.Tos);
+        else if (ImGui.Button($"打开权限设置##{id}"))
             plugin.SettingsWindow.ShowPermissionsTab();
     }
 
     private void DrawGoToSyncTabPrompt(string message)
     {
         IconGlyph.WrappedDisabled(message);
-        if (ImGui.Button("Go to Sync"))
+        if (ImGui.Button("前往同步"))
             Show("sync");
     }
 
@@ -307,7 +307,7 @@ public sealed partial class ModuleWindow : Window, IDisposable
                     onPick(id);
             }
             if (locked?.Invoke(anim) == true && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip("Save or cancel your edit first.");
+                ImGui.SetTooltip("请先保存或取消编辑。");
             if (id == selectedId && ImGui.IsWindowAppearing())
                 ImGui.SetScrollHereY();
             if (badge.Length > 0)
@@ -343,9 +343,9 @@ public sealed partial class ModuleWindow : Window, IDisposable
 
     private static void DrawGlowPicker(string idSuffix, ref bool hasGlow, ref Vector3 glow)
     {
-        ImGui.Checkbox($"Glow##{idSuffix}", ref hasGlow);
+        ImGui.Checkbox($"发光##{idSuffix}", ref hasGlow);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Honorific title glow color - optional, off by default.");
+            ImGui.SetTooltip("Honorific 称号发光颜色，可选，默认关闭。");
         if (hasGlow)
         {
             ImGui.SameLine();
@@ -371,7 +371,7 @@ public sealed partial class ModuleWindow : Window, IDisposable
     private static void DrawReservedWordWarning(string alias)
     {
         if (IsReserved(alias))
-            Status.Line(StatusKind.Caution, $"\"{alias.Trim()}\" is reserved for a fixed Owner command - pick a different alias.");
+            Status.Line(StatusKind.Caution, $"「{alias.Trim()}」是主人固定命令的保留字，请选择其他别名。");
     }
 
     private static void DrawFixedWord(string label, string word)
@@ -387,23 +387,23 @@ public sealed partial class ModuleWindow : Window, IDisposable
     private bool DrawAttachedMoodlePicker(string id, AttachedMoodleRef? current, PluginConfig config, out AttachedMoodleRef? picked, float? width = 220)
     {
         picked = current;
-        var preview = current is null ? "None" : MoodlesTextFormat.StripMarkup(current.StatusName);
+        var preview = current is null ? "无" : MoodlesTextFormat.StripMarkup(current.StatusName);
         if (width is { } w)
             ItemWidth(w);
 
         if (DependencyGates.FeatureBlockedReason(plugin, DependencyId.Moodles) is { } blocked)
         {
             using (ImRaii.Disabled())
-                if (ImGui.BeginCombo($"Moodle (optional)##{id}", preview))
+                if (ImGui.BeginCombo($"状态效果（可选）##{id}", preview))
                     ImGui.EndCombo();
             Status.Line(StatusKind.Error, blocked);
             return false;
         }
 
         var changed = false;
-        if (ImGui.BeginCombo($"Moodle (optional)##{id}", preview))
+        if (ImGui.BeginCombo($"状态效果（可选）##{id}", preview))
         {
-            if (ImGui.Selectable($"None##{id}", current is null))
+            if (ImGui.Selectable($"无##{id}", current is null))
             {
                 picked = null;
                 changed = true;
@@ -411,8 +411,8 @@ public sealed partial class ModuleWindow : Window, IDisposable
             var statuses = config.MoodlesMapping.LocalCatalog.Values.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
             if (statuses.Count == 0)
             {
-                ImGui.TextDisabled("No scanned Moodles statuses yet.");
-                if (ImGui.Selectable($"Go to Sync to scan your Moodles##{id}_sync"))
+                ImGui.TextDisabled("尚未扫描到 Moodles 状态。");
+                if (ImGui.Selectable($"前往同步页扫描 Moodles##{id}_sync"))
                     Show("sync");
             }
             foreach (var status in statuses)
@@ -427,7 +427,7 @@ public sealed partial class ModuleWindow : Window, IDisposable
             }
             ImGui.EndCombo();
         }
-        IconGlyph.HelpMarker("Added with this and removed when it's cleared.");
+        IconGlyph.HelpMarker("随此项一起添加和移除。");
         return changed;
     }
 }

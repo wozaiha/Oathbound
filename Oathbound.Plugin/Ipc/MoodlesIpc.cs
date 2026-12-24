@@ -53,7 +53,7 @@ public sealed class MoodlesIpc
     {
         var player = Player.Object;
         if (player is null)
-            return "Your character isn't ready.";
+            return "你的角色尚未就绪。";
         MoodleTuple data = (MoodleTupleVersion, moodle.Id, moodle.IconId, moodle.Title, moodle.Description, "",
             moodle.Seconds == 0 ? -1L : moodle.Seconds * 1000L, (MoodlesStatusType)moodle.Kind, 1, 0, 0u, Guid.Empty,
             MoodlesChainTrigger.Dispel, applier, "", false);
@@ -62,12 +62,12 @@ public sealed class MoodlesIpc
             addOrUpdateMoodleByDataByPlayer.InvokeAction(data, player);
             if (getClientStatusManagerInfo.InvokeFunc().Any(s => s.GUID == moodle.Id))
                 return null;
-            return "Moodles didn't accept it. In Moodles' settings, turn on \"Allow other plugins apply Moodles.\" and allow your Owner (friends, party members or everyone).";
+            return "Moodles 拒绝了请求。请在 Moodles 设置中开启「Allow other plugins apply Moodles.」，并允许主人所属的分组（好友、队员或所有人）。";
         }
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, "Failed to apply a custom moodle.");
-            return "Moodles isn't available, or is too old for moodles your Owner writes.";
+            return "Moodles 不可用或版本过旧，不支持主人自定义状态效果。";
         }
     }
 
@@ -91,7 +91,7 @@ public sealed class MoodlesIpc
                 BuiltinProblem = null;
                 return true;
             }
-            BuiltinProblem = "Moodles didn't accept Oathbound's moodles. In Moodles' settings, turn on \"Allow other plugins apply Moodles.\"";
+            BuiltinProblem = "Moodles 拒绝了 Oathbound 的状态。请在 Moodles 设置中开启「Allow other plugins apply Moodles.」。";
             return false;
         }
         catch (Dalamud.Plugin.Ipc.Exceptions.IpcNotReadyError)
@@ -103,7 +103,7 @@ public sealed class MoodlesIpc
         catch (Exception ex)
         {
             Plugin.Log.Warning(ex, "Failed to apply one of Oathbound's moodles.");
-            BuiltinProblem = "Moodles isn't available, or is a version Oathbound doesn't know.";
+            BuiltinProblem = "Moodles 不可用或版本不受支持。";
             return false;
         }
     }
@@ -118,7 +118,7 @@ public sealed class MoodlesIpc
         catch (Dalamud.Plugin.Ipc.Exceptions.IpcNotReadyError ex)
         {
             Plugin.Log.Warning(ex, "Moodles is not available while reading statuses.");
-            return new MoodlesScanResult(MoodlesScanStatus.Unavailable, [], "Moodles is not installed or ready.");
+            return new MoodlesScanResult(MoodlesScanStatus.Unavailable, [], "Moodles 未安装或尚未就绪。");
         }
         catch (Exception ex)
         {

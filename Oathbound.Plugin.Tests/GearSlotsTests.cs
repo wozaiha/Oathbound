@@ -125,7 +125,9 @@ public class GearSlotsTests
     {
         foreach (var slot in GearSlots.Strippable)
             Assert.Equal(GearSlots.SlotName(slot), StripService.SlotName(slot));
-        Assert.Equal("hands", GearSlots.SlotName(ApiEquipSlot.Hands));
-        Assert.Equal("feet", GearSlots.SlotName(ApiEquipSlot.Feet));
+        Assert.Equal("手部", GearSlots.SlotName(ApiEquipSlot.Hands));
+        Assert.Equal("脚部", GearSlots.SlotName(ApiEquipSlot.Feet));
+        Assert.Equal("hands", GearSlots.GameSlotName(ApiEquipSlot.Hands));
+        Assert.Equal("left ring", GearSlots.GameSlotName(ApiEquipSlot.LFinger));
     }
 }

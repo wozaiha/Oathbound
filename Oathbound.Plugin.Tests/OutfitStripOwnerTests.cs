@@ -60,9 +60,9 @@ public class OutfitStripOwnerTests
     // ---- The Owner's chat line ----
 
     [Theory]
-    [InlineData("outfit strip hands", "strip hands")]
-    [InlineData("outfit dress hands", "dress hands")]
-    [InlineData("outfit dress all", "dress all")]
+    [InlineData("outfit strip hands", "脱下手部装备")]
+    [InlineData("outfit dress hands", "穿回手部装备")]
+    [InlineData("outfit dress all", "穿回全部装备")]
     public void Describer_names_strip_and_dress(string command, string expected)
     {
         Assert.Equal(expected, CommandDescriber.Describe(command));
@@ -71,13 +71,13 @@ public class OutfitStripOwnerTests
     [Fact]
     public void Describer_keeps_existing_outfit_wording()
     {
-        Assert.Equal("unlock outfit", CommandDescriber.Describe("outfit unlock"));
-        Assert.Equal("lock outfit Maid", CommandDescriber.Describe("outfit lock \"Maid\""));
+        Assert.Equal("解锁套装", CommandDescriber.Describe("outfit unlock"));
+        Assert.Equal("锁定套装 Maid", CommandDescriber.Describe("outfit lock \"Maid\""));
     }
 
     // ---- Requirement: Not available to rulebooks or Custom Triggers ----
 
-    private const string RulebookBan = "Stripping pieces can't be a rulebook consequence.";
+    private const string RulebookBan = "规则手册不能将脱下单件装备作为执行结果。";
 
     [Theory]
     [InlineData("outfit strip hands")]

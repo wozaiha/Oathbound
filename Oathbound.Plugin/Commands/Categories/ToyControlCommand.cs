@@ -74,12 +74,12 @@ public sealed class ToyControlCommand
 
         var intensity = Math.Clamp(intensityPercent, 0, 100);
         var step = new PatternStep { IntensityPercent = intensity, DurationMs = 0 };
-        var description = duration.Type == ToyDuration.Kind.Permanent ? $"Vibrate {intensity}% (permanent)" : $"Vibrate {intensity}%";
+        var description = duration.Type == ToyDuration.Kind.Permanent ? $"振动 {intensity}%（永久）" : $"振动 {intensity}%";
         StartSequence(new[] { step }, loop: false, EffectiveCeilingSeconds(duration), description, source);
         return true;
     }
 
-    public const string OwnerSource = "Owner command";
+    public const string OwnerSource = "主人命令";
 
     /// Built-in names first (they can't be shadowed), then the Sub's own patterns. Fails closed without changing state.
     public bool ForceApplyPattern(string patternName, string source = OwnerSource)
@@ -88,7 +88,7 @@ public sealed class ToyControlCommand
 
         if (BuiltInPatterns.TryGetValue(patternName, out var builtInSteps))
         {
-            StartSequence(builtInSteps, BuiltInLoop[patternName], EffectiveDefaultCeilingSeconds(), $"Pattern \"{patternName.ToLowerInvariant()}\"", source);
+            StartSequence(builtInSteps, BuiltInLoop[patternName], EffectiveDefaultCeilingSeconds(), $"模式「{patternName.ToLowerInvariant()}」", source);
             return true;
         }
 
@@ -96,7 +96,7 @@ public sealed class ToyControlCommand
         if (custom is null || custom.Steps.Count == 0)
             return false;
 
-        StartSequence(custom.Steps, custom.Loop, EffectiveDefaultCeilingSeconds(), $"Pattern \"{custom.Name}\"", source);
+        StartSequence(custom.Steps, custom.Loop, EffectiveDefaultCeilingSeconds(), $"模式「{custom.Name}」", source);
         return true;
     }
 
@@ -106,7 +106,7 @@ public sealed class ToyControlCommand
         if (!intiface.IsConnected || sequence.Count == 0) return false;
 
         var clamped = sequence.Select(s => new PatternStep { IntensityPercent = Math.Clamp(s.IntensityPercent, 0, 100), DurationMs = Math.Max(0, s.DurationMs) }).ToList();
-        StartSequence(clamped, loop, EffectiveDefaultCeilingSeconds(), $"Custom sequence ({clamped.Count} steps)", source);
+        StartSequence(clamped, loop, EffectiveDefaultCeilingSeconds(), $"自定义序列（{clamped.Count} 步）", source);
         return true;
     }
 

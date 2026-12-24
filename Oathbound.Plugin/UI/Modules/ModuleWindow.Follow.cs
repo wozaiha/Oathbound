@@ -21,23 +21,23 @@ public sealed partial class ModuleWindow
     {
         var config = plugin.Configuration;
         DrawFixedWordRow("leashFixed",
-            new FixedWordInfo("Leash", ControlWords.Leash, "Puts on a leash of your Owner's chosen length. You move freely inside it and get pulled along."),
-            new FixedWordInfo("Unleash", ControlWords.Unleash, "Takes the leash off and gives you full control back."));
+            new FixedWordInfo("牵引", ControlWords.Leash, "系上主人指定长度的牵引绳。你可在范围内自由移动，超出时会被牵着走。"),
+            new FixedWordInfo("解除牵引", ControlWords.Unleash, "解除牵引，恢复完整的移动控制。"));
 
-        using (Section.Begin("leashLimit", "Leash length"))
+        using (Section.Begin("leashLimit", "牵引绳长度"))
         {
             var follow = config.Aliases.Follow;
             var maxLength = follow.MaxLeashLengthYalms;
             ItemWidth(200);
-            if (ImGui.SliderInt("Longest leash I'll accept (yalms)##subLeashMax", ref maxLength, LengthOption.MinYalms, LengthOption.MaxYalms))
+            if (ImGui.SliderInt("可接受的最大长度（码）##subLeashMax", ref maxLength, LengthOption.MinYalms, LengthOption.MaxYalms))
             {
                 follow.MaxLeashLengthYalms = Math.Clamp(maxLength, LengthOption.MinYalms, LengthOption.MaxYalms);
                 config.Save();
             }
-            IconGlyph.HelpMarker("A longer leash from your Owner is shortened to this.");
+            IconGlyph.HelpMarker("主人设置的长度超过上限时，将缩短至此值。");
         }
 
-        using (Section.Begin("leashMoodle", "Attached moodle"))
+        using (Section.Begin("leashMoodle", "附加状态"))
         {
             var follow = config.Aliases.Follow;
             if (DrawAttachedMoodlePicker("leash", follow.AttachedMoodle, config, out var leashMoodle))
@@ -53,54 +53,54 @@ public sealed partial class ModuleWindow
     private void DrawSharedStatusNote()
     {
         if (plugin.SimpleHeelsIpc.IsAvailable)
-            IconGlyph.WrappedDisabled("SimpleHeels is installed, so your leash and status icons are visible to Oathbound players you're synced with, and theirs to you. This can't be turned off; uninstalling SimpleHeels stops it.");
+            IconGlyph.WrappedDisabled("已安装 SimpleHeels。与你同步且使用 Oathbound 的玩家与你互相可见牵引绳和状态图标。仅卸载 SimpleHeels 才能关闭此功能。");
         else
-            IconGlyph.WrappedDisabled("With SimpleHeels installed, your leash and status icons would be visible to Oathbound players you're synced with, and theirs to you.");
+            IconGlyph.WrappedDisabled("安装 SimpleHeels 后，你可以与同步的 Oathbound 玩家互相看到牵引绳和状态图标。");
     }
 
     private void DrawLeashLineSection(PluginConfig config, bool isOwner)
     {
-        using var box = Section.Begin("leashAppearance", "Leash line");
+        using var box = Section.Begin("leashAppearance", "牵引线");
         DrawSharedStatusNote();
         var shown = config.ShowLeashLine;
         var rows = new List<OptionRow>
         {
-            new("Show", "Only changes what you see. Hiding it doesn't release the leash.", _ =>
+            new("显示", "仅影响本地显示。隐藏不会解除牵引。", _ =>
             {
                 var showLeash = config.ShowLeashLine;
-                if (ImGui.Checkbox("Show leash line", ref showLeash))
+                if (ImGui.Checkbox("显示牵引线", ref showLeash))
                 {
                     config.ShowLeashLine = showLeash;
                     config.Save();
                 }
             }),
-            new("Style", "A chain held by a handle, or a plain line. Only changes what you see.", width =>
+            new("样式", "带手柄的链条或普通线条，仅影响本地显示。", width =>
             {
                 using var disabled = ImRaii.Disabled(!shown);
                 var style = (int)config.LeashStyle;
                 ImGui.SetNextItemWidth(Math.Min(width, Scaled(140)));
-                if (ImGui.Combo("##leashStyle", ref style, "Chain\0Line\0"))
+                if (ImGui.Combo("##leashStyle", ref style, "链条\0线条\0"))
                 {
                     config.LeashStyle = (LeashStyle)style;
                     config.Save();
                 }
             }),
-            new("3D leash", "Experimental. Shows the leashes nearest you as a 3D model in the world instead of a drawn line. Needs Penumbra. Only on your screen: nothing is sent and no one's character is changed.", _ =>
+            new("3D 牵引绳", "实验功能。使用 3D 模型显示附近的牵引绳。需要 Penumbra，仅本机可见，不发送数据也不更改角色。", _ =>
             {
                 using var disabled = ImRaii.Disabled(!shown);
                 var show3D = config.Show3DLeash;
-                if (ImGui.Checkbox("3D leash (experimental)", ref show3D))
+                if (ImGui.Checkbox("3D 牵引绳（实验性）", ref show3D))
                 {
                     config.Show3DLeash = show3D;
                     config.Save();
                 }
                 Status.Line(plugin.LeashModel.Status);
             }),
-            new("Over windows", "Draws the leash on top of game windows and hotbars instead of under them. Walls still hide it. Also applies to drawn restraints and cage bounds.", _ =>
+            new("在窗口上方", "在游戏窗口和快捷栏上方绘制，仍会被墙壁遮挡。也适用于束缚和笼子边界。", _ =>
             {
                 using var disabled = ImRaii.Disabled(!shown);
                 var overUi = config.DrawOverGameUi;
-                if (ImGui.Checkbox("Draw over game windows", ref overUi))
+                if (ImGui.Checkbox("在游戏窗口上方绘制", ref overUi))
                 {
                     config.DrawOverGameUi = overUi;
                     config.Save();
@@ -108,18 +108,18 @@ public sealed partial class ModuleWindow
             }),
         };
         if (!isOwner)
-            rows.Add(new("Others see", "Synced players with Oathbound and SimpleHeels see your leash. Off, a nipple chain or plug leash shows to them as a chain from your collar.", _ =>
+            rows.Add(new("他人可见内容", "安装了 Oathbound 和 SimpleHeels 的同步玩家可看到牵引绳。关闭后，乳夹链和尾塞牵引绳在对方看来都是连接项圈的链条。", _ =>
             {
                 var showIntimate = config.ShowIntimateLeashesToOthers;
-                if (ImGui.Checkbox("Show intimate leashes to others", ref showIntimate))
+                if (ImGui.Checkbox("向他人显示私密部位的牵引绳", ref showIntimate))
                 {
                     config.ShowIntimateLeashesToOthers = showIntimate;
                     config.Save();
                 }
             }));
-        rows.Add(new("Reset", "Puts brightness and opacity back to full. The leash's colours are the ones your Owner chose.", _ =>
+        rows.Add(new("重置", "恢复最大亮度和不透明度，颜色由主人选择。", _ =>
         {
-            if (ImGui.Button("Reset##leashAppearance"))
+            if (ImGui.Button("重置##leashAppearance"))
             {
                 config.LeashBrightness = 1f;
                 config.LeashOpacity = 1f;
@@ -128,7 +128,7 @@ public sealed partial class ModuleWindow
         }));
         rows.AddRange(
         [
-            new("Brightness", "How bright the line is drawn.", width =>
+            new("亮度", "线条亮度。", width =>
             {
                 using var disabled = ImRaii.Disabled(!shown);
                 var brightness = (int)MathF.Round(config.LeashBrightness * 100f);
@@ -139,7 +139,7 @@ public sealed partial class ModuleWindow
                     config.Save();
                 }
             }),
-            new("Opacity", "How see-through the line is.", width =>
+            new("不透明度", "线条透明程度。", width =>
             {
                 using var disabled = ImRaii.Disabled(!shown);
                 var opacity = (int)MathF.Round(config.LeashOpacity * 100f);
@@ -150,12 +150,12 @@ public sealed partial class ModuleWindow
                     config.Save();
                 }
             }),
-            new("Nipple clamps", "Moves the drawn nipple clamps if they don't sit right on a body. Ctrl+click a slider to type a value. Only changes what you see, on every Sub.", width =>
+            new("乳夹", "调整乳夹在身体上的显示位置。按住 Ctrl 点击滑块可输入数值。仅影响本地所有服从者的显示。", width =>
             {
-                ClampSlider("Out##clampOut", config.NippleClampOut, v => config.NippleClampOut = v);
-                ClampSlider("Height##clampHeight", config.NippleClampHeight, v => config.NippleClampHeight = v);
-                ClampSlider("Spread##clampSpread", config.NippleClampSpread, v => config.NippleClampSpread = v);
-                if (ImGui.Button("Reset##clampAdjust"))
+                ClampSlider("向外##clampOut", config.NippleClampOut, v => config.NippleClampOut = v);
+                ClampSlider("高度##clampHeight", config.NippleClampHeight, v => config.NippleClampHeight = v);
+                ClampSlider("间距##clampSpread", config.NippleClampSpread, v => config.NippleClampSpread = v);
+                if (ImGui.Button("重置##clampAdjust"))
                 {
                     config.NippleClampOut = config.NippleClampHeight = config.NippleClampSpread = 0;
                     config.Save();
@@ -183,7 +183,7 @@ public sealed partial class ModuleWindow
     {
         if (config.ActivePairing is not { Direction: PairingDirection.OwnerSide, IsPaired: true } pairing)
         {
-            yield return new("Default metal", "The metal a new Sub's leash starts with.", _ =>
+            yield return new("默认金属", "新服从者的牵引绳默认金属颜色。", _ =>
             {
                 var metal = config.DefaultLeashMetal;
                 if (LeashPickerWindow.Swatches("defMetal", LeashPalette.PickerMetals, LeashPalette.Metals, ref metal, LeashPalette.MetalLabel))
@@ -192,7 +192,7 @@ public sealed partial class ModuleWindow
                     config.Save();
                 }
             });
-            yield return new("Default handle", "The handle colour a new Sub's leash starts with.", _ =>
+            yield return new("默认手柄", "新服从者的牵引绳默认手柄颜色。", _ =>
             {
                 var handle = config.DefaultLeashHandle;
                 if (LeashPickerWindow.Swatches("defHandle", LeashPalette.Handles.Keys, LeashPalette.Handles, ref handle, LeashPalette.MetalLabel))
@@ -205,13 +205,13 @@ public sealed partial class ModuleWindow
         }
 
         var supportsTypes = pairing.PeerLeashTypes is not null;
-        yield return new("Leash", $"The leash Leash puts on {pairing.PeerName}.", _ =>
+        yield return new("牵引", $"为 {pairing.PeerName} 使用的牵引绳。", _ =>
         {
             var look = LeashPickerWindow.Remembered(config, pairing);
             if (LeashPickerWindow.TypeRadios("ownerLeashType", look.Type, type => LeashPickerWindow.UnavailableReason(pairing, type)) is { } picked)
                 SaveLeashLook(config, pairing, look with { Type = picked });
         });
-        yield return new("Metal", "Your Sub sees the colours you pick.", _ =>
+        yield return new("金属", "服从者可以看到你选择的颜色。", _ =>
         {
             var look = LeashPickerWindow.Remembered(config, pairing);
             var metal = look.Metal;
@@ -219,7 +219,7 @@ public sealed partial class ModuleWindow
                 if (LeashPickerWindow.Swatches("ownerMetal", LeashPalette.PickerMetals, LeashPalette.Metals, ref metal, LeashPalette.MetalLabel))
                     SaveLeashLook(config, pairing, look with { Metal = metal });
         });
-        yield return new("Handle", "The handle in your hand.", _ =>
+        yield return new("手柄", "你手中的手柄。", _ =>
         {
             var look = LeashPickerWindow.Remembered(config, pairing);
             var handle = look.Handle;
@@ -232,18 +232,18 @@ public sealed partial class ModuleWindow
             && estimate.LeashLook != LeashPickerWindow.ToSend(config, pairing))
             yield return new("", "", _ =>
             {
-                Status.Line(StatusKind.Info, $"{pairing.PeerName} is still wearing the {LeashPalette.TypeLabel(estimate.LeashLook.Type).ToLowerInvariant()} leash.");
-                SendButton.Draw(plugin, new SendSpec("leashSwap", "Put this one on now")
+                Status.Line(StatusKind.Info, $"{pairing.PeerName} 仍戴着 {LeashPalette.TypeLabel(estimate.LeashLook.Type).ToLowerInvariant()} 牵引绳。");
+                SendButton.Draw(plugin, new SendSpec("leashSwap", "立即换成此款")
                 {
                     Command = OwnerMoodleOverride.ForSend(config, ControlWords.Leash, null),
                     Pairing = pairing,
-                    BlockedReason = canSend ? null : "Can't send right now.",
+                    BlockedReason = canSend ? null : "暂时无法发送。",
                 });
             });
-        yield return new("Which leash?", "On, Leash opens a picker each time. Off, it sends the leash chosen here.", _ =>
+        yield return new("选择牵引绳", "开启后每次牵引都要选择款式，关闭后直接使用此处的选择。", _ =>
         {
             var ask = pairing.AskLeashLook;
-            if (ImGui.Checkbox($"Ask every time for {pairing.PeerName}", ref ask))
+            if (ImGui.Checkbox($"每次牵引 {pairing.PeerName} 时询问", ref ask))
             {
                 pairing.AskLeashLook = ask;
                 config.Save();
@@ -262,63 +262,63 @@ public sealed partial class ModuleWindow
     private void DrawDebugLeashTest()
     {
         var renderer = plugin.DebugLeashRenderer;
-        ImGui.TextDisabled("Debug");
+        ImGui.TextDisabled("调试");
         if (renderer.DebugTarget is null)
         {
             var target = Plugin.TargetManager.Target as Dalamud.Game.ClientState.Objects.Types.ICharacter;
             using (ImRaii.Disabled(target is null))
-                if (ImGui.Button("Leash my target (visual test)"))
+                if (ImGui.Button("牵引当前目标（外观测试）"))
                 {
                     renderer.DebugTarget = target!.GameObjectId;
                     renderer.DebugOwner = null;
                 }
             ImGui.SameLine();
             using (ImRaii.Disabled(Plugin.ObjectTable.LocalPlayer is null))
-                if (ImGui.Button("Leash myself (visual test)"))
+                if (ImGui.Button("牵引自己（外观测试）"))
                 {
                     renderer.DebugTarget = Plugin.ObjectTable.LocalPlayer!.GameObjectId;
                     renderer.DebugOwner = target?.GameObjectId;
                 }
-            IconGlyph.HelpMarker("Leash myself: your target holds the leash, or your own hand with nothing targeted.");
+            IconGlyph.HelpMarker("由当前目标握住牵引绳，未选中目标时由自己握住。");
         }
-        else if (ImGui.Button("Stop leash test"))
+        else if (ImGui.Button("停止牵引测试"))
         {
             renderer.DebugTarget = null;
             renderer.DebugOwner = null;
         }
 
         ImGui.SameLine();
-        if (ImGui.Button("Log skeleton bones"))
+        if (ImGui.Button("记录骨骼"))
         {
             var who = (renderer.DebugTarget is { } id ? Plugin.ObjectTable.SearchById(id) : Plugin.ObjectTable.LocalPlayer)
                 as Dalamud.Game.ClientState.Objects.Types.ICharacter;
             if (who is not null)
                 Plugin.Log.Information($"Skeleton bones of the leash test's Sub: {string.Join(", ", Oathbound.Plugin.Safety.BoneLocator.AllBoneNames(who))}");
         }
-        IconGlyph.HelpMarker("Writes every bone of the leash test's Sub (or you) to the Dalamud log (/xllog).");
+        IconGlyph.HelpMarker("将测试对象或你自己的全部骨骼写入 Dalamud 日志（/xllog）。");
 
         var length = renderer.DebugLength;
         ImGui.SetNextItemWidth(Scaled(200));
-        if (ImGui.SliderInt("Test leash length##debugLength", ref length, LengthOption.MinYalms, LengthOption.MaxYalms, "%d yalms"))
+        if (ImGui.SliderInt("测试牵引绳长度##debugLength", ref length, LengthOption.MinYalms, LengthOption.MaxYalms, "%d 码"))
             renderer.DebugLength = length;
 
-        IconGlyph.WrappedDisabled($"Leash: {renderer.DebugStatus}");
-        IconGlyph.WrappedDisabled($"Drawing: {plugin.DebugWorldStrokes.DebugState}");
+        IconGlyph.WrappedDisabled($"牵引：{renderer.DebugStatus}");
+        IconGlyph.WrappedDisabled($"绘制：{plugin.DebugWorldStrokes.DebugState}");
         var showBones = renderer.DebugShowBones;
-        if (ImGui.Checkbox("Show fitting bones and ground", ref showBones))
+        if (ImGui.Checkbox("显示定位骨骼和地面", ref showBones))
             renderer.DebugShowBones = showBones;
-        IconGlyph.HelpMarker("Ground marks under the leash: green where the ground was found, red where it was filled in.");
+        IconGlyph.HelpMarker("牵引绳下方的绿色标记表示检测到地面，红色表示补全的地面。");
         var tuning = renderer.Tuning;
         ImGui.SetNextItemWidth(Scaled(200));
-        ImGui.SliderFloat("Nipple reach##debugFit", ref tuning.NippleReach, 0f, 0.5f, "%.3f");
+        ImGui.SliderFloat("乳夹距离##debugFit", ref tuning.NippleReach, 0f, 0.5f, "%.3f");
         ImGui.SetNextItemWidth(Scaled(200));
-        ImGui.SliderFloat("Nipple reach (IVCS)##debugFit", ref tuning.NippleReachPhysics, 0f, 0.5f, "%.3f");
+        ImGui.SliderFloat("乳夹距离（IVCS）##debugFit", ref tuning.NippleReachPhysics, 0f, 0.5f, "%.3f");
         ImGui.SetNextItemWidth(Scaled(200));
-        ImGui.SliderFloat("Ring drop##debugFit", ref tuning.NippleRingDrop, 0f, 0.4f, "%.3f");
+        ImGui.SliderFloat("环下垂距离##debugFit", ref tuning.NippleRingDrop, 0f, 0.4f, "%.3f");
         ImGui.SetNextItemWidth(Scaled(200));
-        ImGui.SliderFloat("Plug depth##debugFit", ref tuning.PlugDepth, 0f, 1.5f, "%.3f");
+        ImGui.SliderFloat("尾塞深度##debugFit", ref tuning.PlugDepth, 0f, 1.5f, "%.3f");
         ImGui.SetNextItemWidth(Scaled(200));
-        ImGui.SliderFloat("Plug drop##debugFit", ref tuning.PlugDrop, -0.3f, 0.4f, "%.3f");
+        ImGui.SliderFloat("尾塞下垂距离##debugFit", ref tuning.PlugDrop, -0.3f, 0.4f, "%.3f");
 
         var look = renderer.DebugLook;
         if (LeashPickerWindow.TypeRadios("debugLeashType", look.Type) is { } picked)
@@ -341,30 +341,30 @@ public sealed partial class ModuleWindow
     {
         if (plugin.Configuration.ActivePairing is not { Direction: PairingDirection.OwnerSide } pairing)
             return;
-        using var box = Section.Begin("leashPost", "Hitching post");
-        var name = pairing.PeerName ?? "your Sub";
+        using var box = Section.Begin("leashPost", "拴柱");
+        var name = pairing.PeerName ?? "你的服从者";
         if (plugin.OwnerCageStatus.HoldingPost(pairing) is { } post)
         {
-            IconGlyph.WrappedDisabled($"You tied {name} to a post at {post.PlaceLabel} ({post.Radius:0} yalms of rope).");
-            SendButton.Draw(plugin, new SendSpec("leashUntie", "Untie") { Custom = SendNotice.Cage(() => CageSendAction.TryOpen(plugin)) });
-            IconGlyph.HelpMarker("Opens the post. If they're still on your leash, it picks them up and pulls them after you again.");
+            IconGlyph.WrappedDisabled($"已将 {name} 拴在 {post.PlaceLabel} 的柱子上（绳长 {post.Radius:0} 码）。");
+            SendButton.Draw(plugin, new SendSpec("leashUntie", "解开") { Custom = SendNotice.Cage(() => CageSendAction.TryOpen(plugin)) });
+            IconGlyph.HelpMarker("解除拴柱。如果仍处于牵引状态，对方会继续跟随你。");
             return;
         }
 
         if (plugin.OwnerCageStatus.RefusalFor(pairing) is { Post: true } refusedPost)
-            Status.Line(StatusKind.Error, $"{name}'s client refused the post: {refusedPost.Code.ToOwnerText()}.");
+            Status.Line(StatusKind.Error, $"{name} 的客户端拒绝了拴柱：{refusedPost.Code.ToOwnerText()}。");
 
         // A leash counts once it's in the estimate: applied, unanswered, or sent to a version that doesn't confirm.
         if (plugin.OwnerStatusEstimates.For(pairing) is not { Leashed: true } estimate)
         {
             var leashMark = plugin.OwnerStatusEstimates.ForBanner(pairing)?.MarkFor("follow");
             IconGlyph.WrappedDisabled(leashMark?.State == CommandConfirmation.Waiting
-                ? $"Waiting for {name}'s client to confirm the leash before you can tie them off."
-                : $"Leash {name} first, then tie them off here.");
+                ? $"等待 {name} 的客户端确认牵引后才能拴住。"
+                : $"请先牵引 {name}，再将其拴在这里。");
             return;
         }
 
-        IconGlyph.WrappedDisabled($"Ties {name} to a post where you stand, with {estimate.LeashLength:0} yalms of rope. It works like a cage: they can't leave or change their permissions until you untie them. Needs their Cage permission. Panic always frees them.");
+        IconGlyph.WrappedDisabled($"把 {name} 拴在脚下的柱子上，绳长 {estimate.LeashLength:0} 码。与笼子一样，解开前对方不能离开或更改权限。需要笼子权限，紧急停止始终可解除。");
         Layout.ItemWidth(120);
         var mode = tieOffTimed ? 1 : 0;
         if (ImGui.Combo("##tieOffLock", ref mode, TieOffLockModes, TieOffLockModes.Length))
@@ -373,45 +373,45 @@ public sealed partial class ModuleWindow
         {
             ImGui.SameLine();
             Layout.ItemWidth(80);
-            if (ImGui.InputInt("min##tieOffMinutes", ref tieOffMinutes, 5, 60))
+            if (ImGui.InputInt("分钟##tieOffMinutes", ref tieOffMinutes, 5, 60))
                 tieOffMinutes = Math.Clamp(tieOffMinutes, 1, 7 * 24 * 60);
         }
         ImGui.SameLine();
-        SendButton.Draw(plugin, new SendSpec("leashTieOff", "Tie off here")
+        SendButton.Draw(plugin, new SendSpec("leashTieOff", "拴在此处")
         {
             Custom = SendNotice.Cage(() => CageSendAction.TryTieOff(plugin, (int)MathF.Round(estimate.LeashLength), tieOffTimed ? tieOffMinutes * 60 : null)),
         });
     }
 
-    private static readonly string[] TieOffLockModes = ["Until untied", "Timed"];
+    private static readonly string[] TieOffLockModes = ["直到解开", "定时"];
 
     private void DrawFollowQuickSectionBody(bool canSend)
     {
         var quick = plugin.Configuration.QuickCommands.Follow;
 
         // Custom follow words saved by an older version are listed so they can be removed.
-        using (Section.Begin("followQuickCommands", "Commands"))
+        using (Section.Begin("followQuickCommands", "命令"))
         {
             var quickConfig = plugin.Configuration.QuickCommands;
             DrawCommandButtons(canSend,
-                new RowCommand("Leash", ControlWords.Leash, FixedActionIds.LeashDefault, "Sent with the options below."),
-                new RowCommand("Unleash", ControlWords.Unleash, FixedActionIds.UnleashDefault));
+                new RowCommand("牵引", ControlWords.Leash, FixedActionIds.LeashDefault, "发送时使用下方选项。"),
+                new RowCommand("解除牵引", ControlWords.Unleash, FixedActionIds.UnleashDefault));
 
-            Section.SubHeading("Leash options");
+            Section.SubHeading("牵引选项");
             // Used wherever the Leash command is sent.
             var leashRows = new List<OptionRow>(OwnerLeashLookRows(plugin.Configuration, canSend));
             leashRows.AddRange([
-                new OptionRow("Length", "How far your Sub can move from you, in yalms. They may have set a shorter limit.", width =>
+                new OptionRow("长度", "服从者可以离开你的最远距离，单位为码。对方可能设置了更短的上限。", width =>
                 {
                     var leashLength = quickConfig.LeashLengthYalms;
                     ImGui.SetNextItemWidth(Math.Min(width, Scaled(280)));
-                    if (ImGui.SliderInt("##ownerLeashLength", ref leashLength, LengthOption.MinYalms, LengthOption.MaxYalms, "%d yalms"))
+                    if (ImGui.SliderInt("##ownerLeashLength", ref leashLength, LengthOption.MinYalms, LengthOption.MaxYalms, "%d 码"))
                     {
                         quickConfig.LeashLengthYalms = Math.Clamp(leashLength, LengthOption.MinYalms, LengthOption.MaxYalms);
                         plugin.Configuration.Save();
                     }
                 }),
-                new OptionRow("Moodle", "Which moodle goes on your Sub with the leash. \"Sub's default\" uses their own pick.", width =>
+                new OptionRow("状态效果", "牵引时施加的状态效果。「服从者默认值」使用对方自己的选择。", width =>
                 {
                     var leashMoodle = quickConfig.LeashMoodleOverride;
                     ImGui.SetNextItemWidth(Math.Min(width, Scaled(280)));
@@ -422,10 +422,10 @@ public sealed partial class ModuleWindow
                         plugin.Configuration.Save();
                     }
                 }),
-                new OptionRow("In duties", "While your Sub is in a duty, their leash pauses as if you were apart, and picks back up once they leave. Applies from the next time you send Leash.", _ =>
+                new OptionRow("副本内", "服从者进入副本时暂停牵引，离开后恢复。下次发送牵引命令时生效。", _ =>
                 {
                     var pauseInDuties = quickConfig.PauseLeashInDuties;
-                    if (ImGui.Checkbox("Pause the leash##ownerPauseLeashInDuties", ref pauseInDuties))
+                    if (ImGui.Checkbox("暂停牵引##ownerPauseLeashInDuties", ref pauseInDuties))
                     {
                         quickConfig.PauseLeashInDuties = pauseInDuties;
                         plugin.Configuration.Save();
@@ -441,46 +441,46 @@ public sealed partial class ModuleWindow
         if (quick.Count == 0)
             return;
 
-        using var legacyBox = Section.Begin("followQuickLegacy", "Old custom follow words");
-        IconGlyph.WrappedDisabled("Saved by an older version - your Sub's plugin now only understands leash / unleash, so these can be removed.");
+        using var legacyBox = Section.Begin("followQuickLegacy", "旧版自定义跟随指令");
+        IconGlyph.WrappedDisabled("当前版本仅识别 leash / unleash，可删除旧版保存的这些指令。");
         foreach (var cmd in quick.ToArray())
             DrawSavedQuickRow(cmd, quick, canSend);
     }
 
-    private static readonly string[] LeashHotkeyModeNames = ["Press to leash, press again to unleash", "Leashed only while held"];
+    private static readonly string[] LeashHotkeyModeNames = ["按一次牵引，再按一次解除", "仅按住时牵引"];
 
     private void DrawLeashHotkeySection()
     {
         var config = plugin.Configuration;
         var hotkey = plugin.LeashHotkey;
-        using var box = Section.Begin("leashHotkey", "Leash hotkey");
+        using var box = Section.Begin("leashHotkey", "牵引热键");
         DrawOptionRows("leashHotkeyOptions",
-            new OptionRow("Key", "Leashes or unleashes the Sub selected at the top, sending the same leash as the Leash button. The game still sees the key too.", _ =>
+            new OptionRow("按键", "对顶部选中的服从者切换牵引状态，使用与牵引按钮相同的款式。游戏也会响应此按键。", _ =>
             {
                 if (hotkey.Capturing)
                 {
                     ImGui.AlignTextToFramePadding();
-                    Status.Line(StatusKind.Info, "Press the key to use (Escape cancels)...");
-                    ContinueRowOrWrap(ButtonWidth("Cancel"));
-                    if (ImGui.Button("Cancel##leashHotkeyCapture"))
+                    Status.Line(StatusKind.Info, "请按下要使用的键（Esc 取消）…");
+                    ContinueRowOrWrap(ButtonWidth("取消"));
+                    if (ImGui.Button("取消##leashHotkeyCapture"))
                         hotkey.CancelCapture();
                     return;
                 }
                 var bound = config.LeashHotkey != VirtualKey.NO_KEY;
-                if (ImGui.Button($"{(bound ? config.LeashHotkey.GetFancyName() : "Not set")}##leashHotkeyBind"))
+                if (ImGui.Button($"{(bound ? config.LeashHotkey.GetFancyName() : "未设置")}##leashHotkeyBind"))
                     hotkey.BeginCapture();
                 if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip("Click, then press the key to use.");
+                    ImGui.SetTooltip("点击后按下要使用的键。");
                 if (bound)
                 {
-                    ContinueRowOrWrap(ButtonWidth("Clear"));
-                    if (ImGui.Button("Clear##leashHotkey"))
+                    ContinueRowOrWrap(ButtonWidth("清除"));
+                    if (ImGui.Button("清除##leashHotkey"))
                         hotkey.Clear();
                 }
                 if (hotkey.CaptureError is { } error)
                     Status.Line(StatusKind.Error, error);
             }),
-            new OptionRow("Mode", "Press toggles the leash; Hold keeps your Sub leashed only while you hold the key down.", width =>
+            new OptionRow("模式", "单击模式切换牵引，按住模式仅在按住期间牵引。", width =>
             {
                 var mode = (int)config.LeashHotkeyMode;
                 ImGui.SetNextItemWidth(Math.Min(width, Scaled(280)));

@@ -82,8 +82,8 @@ public sealed class WorldStrokeRenderer : IDisposable
     public bool LastBeginRefused { get; private set; }
 
     public string DebugState =>
-        $"Pictomancy {(pictomancy is null ? "off (flat fallback)" : "on")}, {uiRects.Count} window cut-outs, " +
-        $"draw list {(LastBeginRefused ? "refused" : "given")}, over windows {config.DrawOverGameUi}";
+        $"Pictomancy {(pictomancy is null ? "关闭（使用平面绘制）" : "开启")}，{uiRects.Count} 个窗口裁剪区域，" +
+        $"绘制列表{(LastBeginRefused ? "不可用" : "可用")}，覆盖窗口 {config.DrawOverGameUi}";
 
     /// Subscribed to UiBuilder.Draw after every renderer, so all of a frame's strokes are submitted together.
     public void EndFrame()

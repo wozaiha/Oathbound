@@ -22,7 +22,7 @@ public sealed class ItemPickerWindow : Window, IDisposable
     private Dictionary<uint, string> gameNames = [];
     private string? modLabel;
 
-    public ItemPickerWindow(Plugin plugin) : base("Choose item###CollarItemPicker")
+    public ItemPickerWindow(Plugin plugin) : base("选择物品###CollarItemPicker")
     {
         this.plugin = plugin;
         Flags = ImGuiWindowFlags.NoCollapse;
@@ -132,13 +132,13 @@ public sealed class ItemPickerWindow : Window, IDisposable
 
     public override void Draw()
     {
-        IconGlyph.Text(FontAwesomeIcon.Tshirt, modLabel is not null ? $"Changed items - {modLabel}" : slot == default ? "Item Library" : $"Item Library - {slot}");
+        IconGlyph.Text(FontAwesomeIcon.Tshirt, modLabel is not null ? $"已修改的物品 · {modLabel}" : slot == default ? "物品库" : $"物品库 · {slot}");
         ImGui.SameLine();
-        IconGlyph.WrappedDisabled("Choose any item valid for this slot - it does not need to be equipped or owned.");
+        IconGlyph.WrappedDisabled("可选择适用于此装备栏的任意物品，无需装备或持有。");
         using var card = Card.Begin("itemPickerCard", noScroll: true);
 
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##itemPickerSearch", "Search item name...", ref search, 128);
+        ImGui.InputTextWithHint("##itemPickerSearch", "搜索物品名称…", ref search, 128);
 
         var filter = search.Trim();
         var visible = filter.Length == 0
@@ -146,15 +146,15 @@ public sealed class ItemPickerWindow : Window, IDisposable
             : slotItems.Where(i => i.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
                 || gameNames.TryGetValue(i.ItemId, out var game) && game.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        IconGlyph.WrappedDisabled(modLabel is not null ? $"{visible.Count} shown / {slotItems.Count} equipment items changed by this mod" : slot == default ? $"{visible.Count} shown / {slotItems.Count} equipment items" : $"{visible.Count} shown / {slotItems.Count} valid for {slot}");
+        IconGlyph.WrappedDisabled(modLabel is not null ? $"显示 {visible.Count} / 模组修改的 {slotItems.Count} 件装备" : slot == default ? $"显示 {visible.Count} / 共 {slotItems.Count} 件装备" : $"显示 {visible.Count} / 适用于 {slot} 的 {slotItems.Count} 件装备");
         ImGui.Separator();
         using var child = ImRaii.Child("itemPickerResults", Vector2.Zero, false);
-        if (visible.Count == 0) { IconGlyph.WrappedDisabled("No items match this search."); return; }
+        if (visible.Count == 0) { IconGlyph.WrappedDisabled("没有匹配的物品。"); return; }
 
         foreach (var (itemId, name) in visible)
         {
-            Layout.TextWithActions(name, Layout.ButtonWidth("Choose"));
-            if (ImGui.Button($"Choose##itemPicker_{itemId}"))
+            Layout.TextWithActions(name, Layout.ButtonWidth("选择"));
+            if (ImGui.Button($"选择##itemPicker_{itemId}"))
             {
                 onChosen?.Invoke(itemId, name);
                 IsOpen = false;

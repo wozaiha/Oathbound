@@ -38,15 +38,15 @@ public sealed class DependencyStatusService : IDisposable
 
     public static readonly IReadOnlyList<DependencyInfo> All =
     [
-        new(DependencyId.Glamourer, "Glamourer", "Outfits, restraint gear, collar piece, Reaction outfit/item actions", "Sub (required). Owners don't need it to send commands."),
-        new(DependencyId.Penumbra, "Penumbra", "Animations, mod-based restraints, Reaction mod actions", "Sub (required). Owners don't need it to send commands."),
-        new(DependencyId.Honorific, "Honorific", "Titles", "Sub, for titles. Owners don't need it to send commands."),
-        new(DependencyId.Moodles, "Moodles", "Moodles, attached moodles, Reaction moodle actions", "Sub (optional). Owners don't need it to send commands."),
-        new(DependencyId.CustomizePlus, "Customize+", "Restraints' gag profile", "Sub (optional). Owners don't need it to send commands."),
-        new(DependencyId.Lifestream, "Lifestream", "Teleport (world change, aetheryte and housing-ward travel)", "Sub, for Teleport. Owners don't need it to send Teleport."),
-        new(DependencyId.Vnavmesh, "vnavmesh", "Teleport (navigating to the Owner's side)", "Sub, for Teleport. Owners don't need it to send Teleport."),
-        new(DependencyId.Intiface, "Intiface Central", "Toy control (desktop app, connected from Toy Control)", "Sub, for toys."),
-        new(DependencyId.SimpleHeels, "SimpleHeels", "Sharing your leash and status icons with Oathbound players you're synced with, and seeing theirs", "Optional, for both roles. While it's installed, your leash and status icons are always shared."),
+        new(DependencyId.Glamourer, "Glamourer", "套装、束缚装备、项圈部件，以及反应中的套装和物品操作", "服从者必需，主人发送命令无需安装。"),
+        new(DependencyId.Penumbra, "Penumbra", "动画、模组束缚和反应中的模组操作", "服从者必需，主人发送命令无需安装。"),
+        new(DependencyId.Honorific, "Honorific", "称号", "服从者使用称号时需要，主人发送命令无需安装。"),
+        new(DependencyId.Moodles, "Moodles", "状态效果、附加状态和反应中的状态操作", "服从者可选，主人发送命令无需安装。"),
+        new(DependencyId.CustomizePlus, "Customize+", "束缚中的口塞预设", "服从者可选，主人发送命令无需安装。"),
+        new(DependencyId.Lifestream, "Lifestream", "传送（跨服、以太之光及住宅区移动）", "服从者使用传送时需要，主人发送传送命令无需安装。"),
+        new(DependencyId.Vnavmesh, "vnavmesh", "传送（导航至主人身边）", "服从者使用传送时需要，主人发送传送命令无需安装。"),
+        new(DependencyId.Intiface, "Intiface Central", "玩具控制（通过玩具控制模块连接的桌面应用）", "服从者使用玩具时需要。"),
+        new(DependencyId.SimpleHeels, "SimpleHeels", "与同步的 Oathbound 玩家互相显示牵引绳和状态图标", "双方均为可选。安装期间会始终共享你的牵引绳和状态图标。"),
     ];
 
     private static readonly Dictionary<DependencyId, string> InternalNames = new()
@@ -112,12 +112,12 @@ public sealed class DependencyStatusService : IDisposable
 
     public static string Describe(DependencyState state) => state switch
     {
-        DependencyState.Ready => "detected",
-        DependencyState.NotInstalled => "not installed",
-        DependencyState.Disabled => "installed but disabled",
-        DependencyState.NotResponding => "loaded but not responding - possibly an incompatible version",
-        DependencyState.NotConnected => "not connected",
-        _ => "unknown",
+        DependencyState.Ready => "已检测到",
+        DependencyState.NotInstalled => "未安装",
+        DependencyState.Disabled => "已安装但未启用",
+        DependencyState.NotResponding => "已加载但无响应，可能版本不兼容",
+        DependencyState.NotConnected => "未连接",
+        _ => "未知",
     };
 
     private void EnsureFresh()

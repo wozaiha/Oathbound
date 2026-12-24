@@ -22,14 +22,14 @@ public sealed partial class ModuleWindow
     private void DrawCollarModule()
     {
         var config = plugin.Configuration;
-        IconGlyph.WrappedDisabled("Make a collar for each Owner, or one for all of them. Each Owner locks on one they may use; their default goes on when you accept the pairing.");
+        IconGlyph.WrappedDisabled("可为每位主人分别制作项圈，也可共用。主人可锁上获准使用的项圈，接受配对时会戴上对应的默认项圈。");
 
         if (plugin.RuntimeState.CollarForceLocked && plugin.CollarCommand.CurrentPreset is { } locked)
-            Status.Line(StatusKind.Info, $"\"{locked.Name}\" is locked on. Only that Owner's \"collar unlock\" or ending that pairing releases it. Your safeword leaves the collar on.");
+            Status.Line(StatusKind.Info, $"已锁上「{locked.Name}」。仅对应主人发送「collar unlock」或解除该配对才能解锁。安全词不会移除项圈。");
 
-        using (Section.Begin("collarPresets", "Collars"))
+        using (Section.Begin("collarPresets", "项圈"))
             DrawCollarPresetList(config);
-        using (Section.Begin("collarDefaults", "Default collar per Owner"))
+        using (Section.Begin("collarDefaults", "各主人的默认项圈"))
             DrawCollarDefaults(config);
     }
 
@@ -37,7 +37,7 @@ public sealed partial class ModuleWindow
 
     private List<SubOwnerPairing> SubSidePairings() =>
         plugin.Configuration.Pairings.Where(p => p is { Direction: PairingDirection.SubSide, IsPaired: true })
-            .Select(p => new SubOwnerPairing(p.Id, p.PeerName ?? "Owner")).ToList();
+            .Select(p => new SubOwnerPairing(p.Id, p.PeerName ?? "主人")).ToList();
 
     private readonly record struct SubOwnerPairing(Guid Id, string Name);
 
@@ -45,15 +45,15 @@ public sealed partial class ModuleWindow
     {
         var items = config.Collars.Presets.Select(p => new ListDetailItem(CollarKey(p), p.Name,
             Badge: AccessBadge(p),
-            Marker: plugin.CollarCommand.IsLockedPreset(p.Id) ? "locked" : null,
+            Marker: plugin.CollarCommand.IsLockedPreset(p.Id) ? "已锁定" : null,
             Icon: FontAwesomeIcon.Lock)).ToList();
         if (collarDraftKey == NewCollarKey)
-            items.Add(new ListDetailItem(NewCollarKey, collarDraft?.Name is { Length: > 0 } n ? n : "New collar", Icon: FontAwesomeIcon.Plus));
+            items.Add(new ListDetailItem(NewCollarKey, collarDraft?.Name is { Length: > 0 } n ? n : "新建项圈", Icon: FontAwesomeIcon.Plus));
 
         collarList.Draw("collarList", items,
             () =>
             {
-                if (ImGui.Button("+ New##collarPreset"))
+                if (ImGui.Button("+ 新建##collarPreset"))
                 {
                     collarDraft = new CollarPreset();
                     collarDraftKey = NewCollarKey;
@@ -63,7 +63,7 @@ public sealed partial class ModuleWindow
             item => DrawCollarDetail(config, item),
             () => collarDraftKey is { } key && CollarDraftDirty(config, key),
             item => LoadCollarDraft(config, item?.Key),
-            "No collars yet - use + New to make one.");
+            "暂无项圈，点击「+ 新建」添加。");
     }
 
     private string? AccessBadge(CollarPreset preset)
@@ -71,7 +71,7 @@ public sealed partial class ModuleWindow
         if (preset.AllOwners)
             return null;
         var names = SubSidePairings().Where(p => preset.PairingIds.Contains(p.Id)).Select(p => p.Name).ToList();
-        return names.Count == 0 ? "no Owner" : string.Join(", ", names);
+        return names.Count == 0 ? "无主人" : string.Join(", ", names);
     }
 
     private void LoadCollarDraft(PluginConfig config, string? key)
@@ -105,7 +105,7 @@ public sealed partial class ModuleWindow
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose a collar, or use + New to make one.");
+            IconGlyph.WrappedDisabled("选择一个项圈，或点击「+ 新建」。");
             return;
         }
         // + New changes the selection mid-frame; drawing the old item now would load it over the new draft.
@@ -120,7 +120,7 @@ public sealed partial class ModuleWindow
         var locked = saved is not null && plugin.CollarCommand.IsLockedPreset(saved.Id);
         var key = item.Key;
 
-        ImGui.TextColored(Theme.AccentHover, saved?.Name ?? "New collar");
+        ImGui.TextColored(Theme.AccentHover, saved?.Name ?? "新建项圈");
         if (saved is not null && !locked && ConfirmDelete.Button($"delete_{key}", saved.Name))
         {
             plugin.CollarCommand.DeletePreset(saved.Id);
@@ -130,28 +130,28 @@ public sealed partial class ModuleWindow
             return;
         }
         if (locked)
-            Status.Line(StatusKind.Info, "Locked on you - its pieces and moodle can't change until it's unlocked. Who may use it still can.");
+            Status.Line(StatusKind.Info, "已锁定在你身上。解锁前无法更改部件和状态效果，仍可更改使用者。");
 
         using (ImRaii.Disabled(locked))
         {
-            Section.SubHeading("Name");
+            Section.SubHeading("名称");
             ItemWidth(220);
             var name = draft.Name;
             if (ImGui.InputText($"##collarName{key}", ref name, 60))
                 draft.Name = name;
-            IconGlyph.HelpMarker("What your Owner sees when they pick a collar - for example their name.");
+            IconGlyph.HelpMarker("主人选择项圈时看到的名称，例如主人的名字。");
             if (draft.Name.Trim().Length > 0 && config.Collars.NameTaken(draft.Name, saved?.Id))
-                Status.Line(StatusKind.Caution, "Another collar already has this name.");
+                Status.Line(StatusKind.Caution, "已有同名项圈。");
 
-            Section.SubHeading("Neck item");
-            DrawCollarPiece(key + "neck", ApiEquipSlot.Neck, "Any Neck item - it doesn't need to be owned.",
+            Section.SubHeading("颈部装备");
+            DrawCollarPiece(key + "neck", ApiEquipSlot.Neck, "可选任意颈部装备，无需实际持有。",
                 draft.ItemId, id => { draft.ItemId = id; if (id is null) draft.Stain = draft.Stain2 = 0; }, () => (draft.Stain, draft.Stain2), (a, b) => (draft.Stain, draft.Stain2) = (a, b));
 
-            Section.SubHeading("Ring");
-            DrawCollarPiece(key + "ring", ApiEquipSlot.LFinger, "Optional ring that locks with this collar. It doesn't need to be owned.",
+            Section.SubHeading("环");
+            DrawCollarPiece(key + "ring", ApiEquipSlot.LFinger, "可选一枚随项圈一起锁定的戒指，无需实际持有。",
                 draft.RingItemId, id => { draft.RingItemId = id; if (id is null) draft.RingStain = draft.RingStain2 = 0; }, () => (draft.RingStain, draft.RingStain2), (a, b) => (draft.RingStain, draft.RingStain2) = (a, b));
 
-            Section.SubHeading("Moodle");
+            Section.SubHeading("状态效果");
             var current = Guid.TryParse(draft.MoodleStatusId, out var statusId) ? new AttachedMoodleRef { StatusId = statusId, StatusName = draft.MoodleStatusName ?? "" } : null;
             if (DrawAttachedMoodlePicker($"collarMoodle{key}", current, config, out var picked))
             {
@@ -159,16 +159,16 @@ public sealed partial class ModuleWindow
                 draft.MoodleStatusName = picked?.StatusName;
             }
             IconGlyph.HelpMarker(config.UseBuiltinMoodles
-                ? "Optional status shown while this collar is locked; Oathbound's Collared otherwise. Your safeword leaves it on."
-                : "Optional status shown while this collar is locked. Your safeword leaves it on.");
+                ? "可选，锁定时显示此状态，否则显示 Oathbound 内置项圈状态。使用安全词后仍保留。"
+                : "可选，锁定时显示此状态。使用安全词后仍保留。");
         }
 
-        Section.SubHeading("Who may use it");
+        Section.SubHeading("允许使用的主人");
         DrawCollarAccess(key, draft, locked ? config.CollarOwningPairingId : null);
 
-        var invalid = draft.Name.Trim().Length == 0 ? "Give it a name."
-            : config.Collars.NameTaken(draft.Name, saved?.Id) ? "Another collar already has this name."
-            : !draft.IsConfigured ? "Choose a Neck item or a ring."
+        var invalid = draft.Name.Trim().Length == 0 ? "请填写名称。"
+            : config.Collars.NameTaken(draft.Name, saved?.Id) ? "已有同名项圈。"
+            : !draft.IsConfigured ? "请选择颈部装备或戒指。"
             : null;
         var dirty = CollarDraftDirty(config, key);
         DrawSaveBar(key, dirty, invalid,
@@ -203,22 +203,22 @@ public sealed partial class ModuleWindow
     private void DrawCollarPiece(string id, ApiEquipSlot slot, string help, ulong? itemId, Action<ulong?> setItem,
         Func<(byte, byte)> getStains, Action<byte, byte> setStains)
     {
-        var label = itemId is { } chosen ? GetItemName(chosen) : "(none chosen)";
-        TextWithActions($"Item: {label}", ButtonWidth("Choose item...") + (itemId is null ? 0 : ButtonWidth("Clear") + ImGui.GetStyle().ItemSpacing.X));
-        if (ImGui.Button($"Choose item...##{id}"))
+        var label = itemId is { } chosen ? GetItemName(chosen) : "（未选择）";
+        TextWithActions($"物品：{label}", ButtonWidth("选择物品…") + (itemId is null ? 0 : ButtonWidth("清除") + ImGui.GetStyle().ItemSpacing.X));
+        if (ImGui.Button($"选择物品…##{id}"))
             plugin.ItemPickerWindow.Open(slot, (chosenId, _) => setItem(chosenId));
         if (itemId is not null)
         {
             ImGui.SameLine();
-            if (ImGui.Button($"Clear##{id}"))
+            if (ImGui.Button($"清除##{id}"))
                 setItem(null);
         }
         IconGlyph.HelpMarker(help);
         if (itemId is null)
             return;
         var (stain, stain2) = getStains();
-        var changed = DyePicker.Draw($"Dye 1##{id}", ref stain, Scaled(170));
-        changed |= DyePicker.Draw($"Dye 2##{id}", ref stain2, Scaled(170));
+        var changed = DyePicker.Draw($"染色 1##{id}", ref stain, Scaled(170));
+        changed |= DyePicker.Draw($"染色 2##{id}", ref stain2, Scaled(170));
         if (changed)
             setStains(stain, stain2);
     }
@@ -227,10 +227,10 @@ public sealed partial class ModuleWindow
     private void DrawCollarAccess(string key, CollarPreset draft, Guid? owner)
     {
         var all = draft.AllOwners;
-        if (ImGui.RadioButton($"Every Owner##{key}", all))
+        if (ImGui.RadioButton($"所有主人##{key}", all))
             draft.AllOwners = true;
         ImGui.SameLine();
-        if (ImGui.RadioButton($"Only these Owners##{key}", !all))
+        if (ImGui.RadioButton($"仅以下主人##{key}", !all))
         {
             draft.AllOwners = false;
             if (owner is { } lockedBy && !draft.PairingIds.Contains(lockedBy))
@@ -241,7 +241,7 @@ public sealed partial class ModuleWindow
 
         var pairings = SubSidePairings();
         if (pairings.Count == 0)
-            IconGlyph.WrappedDisabled("You have no Owners yet.");
+            IconGlyph.WrappedDisabled("你还没有主人。");
         foreach (var pairing in pairings)
         {
             var on = draft.PairingIds.Contains(pairing.Id);
@@ -254,10 +254,10 @@ public sealed partial class ModuleWindow
                 }
             }
             if (pairing.Id == owner && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip("They locked this collar on you.");
+                ImGui.SetTooltip("该主人为你锁上了此项圈。");
         }
         if (draft.PairingIds.Count == 0)
-            Status.Line(StatusKind.Caution, "No Owner may use this collar.");
+            Status.Line(StatusKind.Caution, "没有主人可以使用此项圈。");
     }
 
     private void DrawCollarDefaults(PluginConfig config)
@@ -265,7 +265,7 @@ public sealed partial class ModuleWindow
         var pairings = config.Pairings.Where(p => p is { Direction: PairingDirection.SubSide, IsPaired: true }).ToList();
         if (pairings.Count == 0)
         {
-            IconGlyph.WrappedDisabled("Once you have an Owner, choose here which collar their \"collar lock\" and your pairing put on.");
+            IconGlyph.WrappedDisabled("有主人后，可在这里选择配对或执行「collar lock」时戴上的项圈。");
             return;
         }
         foreach (var pairing in pairings)
@@ -273,12 +273,12 @@ public sealed partial class ModuleWindow
             var usable = config.Collars.UsableBy(pairing.Id).ToList();
             var current = plugin.CollarCommand.DefaultFor(pairing.Id);
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(pairing.PeerName ?? "Owner");
+            ImGui.TextUnformatted(pairing.PeerName ?? "主人");
             ImGui.SameLine(Scaled(160));
             ItemWidth(220);
             using (ImRaii.Disabled(usable.Count == 0))
             {
-                if (ImGui.BeginCombo($"##collarDefault{pairing.Id}", current?.Name ?? "(no collar they may use)"))
+                if (ImGui.BeginCombo($"##collarDefault{pairing.Id}", current?.Name ?? "（没有可用的项圈）"))
                 {
                     foreach (var preset in usable)
                         if (ImGui.Selectable($"{preset.Name}##{preset.Id}", preset.Id == current?.Id))
@@ -299,12 +299,12 @@ public sealed partial class ModuleWindow
             if (pairing?.PeerCollars is { } collars)
             {
                 if (!CollarPicker.Draw(plugin, pairing, "collarModule", Scaled(220)))
-                    Status.Line(StatusKind.Caution, collars.Count == 0 ? "Your Sub hasn't made a collar you may use." : "Choose a collar.");
+                    Status.Line(StatusKind.Caution, collars.Count == 0 ? "服从者尚未制作你有权使用的项圈。" : "选择项圈。");
                 ImGui.SameLine();
             }
             DrawCommandButtons(canSend,
-                new RowCommand("Collar lock", pairing is null ? "collar lock" : CollarPicker.LockCommand(pairing), FixedActionIds.CollarLock, "Puts the chosen collar on your Sub and locks it."),
-                new RowCommand("Collar unlock", "collar unlock", FixedActionIds.CollarUnlock, "Unlocks your Sub's collar. It stays on, just unlocked."));
+                new RowCommand("锁上项圈", pairing is null ? "collar lock" : CollarPicker.LockCommand(pairing), FixedActionIds.CollarLock, "为服从者戴上选中的项圈并锁定。"),
+                new RowCommand("解锁项圈", "collar unlock", FixedActionIds.CollarUnlock, "解锁服从者的项圈，仍保持佩戴。"));
         }
     }
 }

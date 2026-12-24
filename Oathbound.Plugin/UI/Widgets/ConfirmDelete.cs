@@ -11,12 +11,12 @@ public static class ConfirmDelete
     private const string PopupId = "confirmDelete";
 
     /// True only in the frame the popup's Delete is pressed. `detail` adds what else goes with it.
-    public static bool Button(string id, string itemName, string label = "Delete", string? detail = null, bool small = false)
+    public static bool Button(string id, string itemName, string label = "删除", string? detail = null, bool small = false)
     {
         ImGui.PushID(id);
         if (small ? ImGui.SmallButton(label) : ImGui.Button(label))
             ImGui.OpenPopup(PopupId);
-        var confirmed = Popup($"Delete \"{itemName}\"?", detail, "Delete");
+        var confirmed = Popup($"删除「{itemName}」吗？", detail, "删除");
         ImGui.PopID();
         return confirmed;
     }
@@ -27,18 +27,18 @@ public static class ConfirmDelete
         ImGui.PushID(id);
         using (ImRaii.Disabled(count == 0))
         {
-            if (ImGui.Button("Clear imported"))
+            if (ImGui.Button("清除已导入内容"))
                 ImGui.OpenPopup(PopupId);
         }
         if (count == 0 && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip($"No {noun} from your Sub to clear.");
-        var confirmed = Popup($"Remove the {count} {noun} imported from your Sub?",
-            "Anything you wrote or saved yourself stays. A later sync brings the imported ones back.", "Clear imported");
+            ImGui.SetTooltip($"没有从服从者导入的{noun}可清除。");
+        var confirmed = Popup($"移除从服从者导入的 {count} {noun} 吗？",
+            "自己编写或保存的内容会保留。下次同步会重新导入。", "清除已导入内容");
         ImGui.PopID();
         return confirmed;
     }
 
-    public static float ClearImportedWidth => Layout.ButtonWidth("Clear imported");
+    public static float ClearImportedWidth => Layout.ButtonWidth("清除已导入内容");
 
     /// A button filled in the destructive colour, for the step that confirms an end, revert or delete.
     public static bool DestructiveButton(string label, bool small = false)
@@ -67,7 +67,7 @@ public static class ConfirmDelete
             ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel"))
+        if (ImGui.Button("取消"))
             ImGui.CloseCurrentPopup();
         ImGui.EndPopup();
         return confirmed;

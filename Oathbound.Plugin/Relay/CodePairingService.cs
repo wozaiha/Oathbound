@@ -82,7 +82,7 @@ public sealed class CodePairingService
     /// Replaces (and withdraws on the relay) any earlier unused code. Null on failure (see LastError).
     public async Task<string?> CreateCodeAsync(PairingDirection direction, PairingCharacter self, CancellationToken ct)
     {
-        if (!DirectionAllowed(direction)) { Fail("The current Role does not support that pairing direction."); return null; }
+        if (!DirectionAllowed(direction)) { Fail("当前身份不支持此配对方向。"); return null; }
         try
         {
             identity.EnsureIdentity();
@@ -159,12 +159,12 @@ public sealed class CodePairingService
             return false;
         if (state.PeerNeedsUpdate)
         {
-            Fail($"{state.PeerName}@{state.PeerWorld} needs to update Oathbound before you can pair. Reject this acceptance and make a new code once they have.");
+            Fail($"{state.PeerName}@{state.PeerWorld} 需要更新 Oathbound 才能配对。请拒绝此次申请，待对方更新后生成新码。");
             return false;
         }
         if (config.FindActivePairingWithDevice(state.PeerDeviceKeyId, state.Direction) is { } already)
         {
-            Fail(PluginConfig.AlreadyPairedMessage(already) + " Reject this acceptance.");
+            Fail(PluginConfig.AlreadyPairedMessage(already) + " 请拒绝此次申请。");
             return false;
         }
         try
@@ -173,7 +173,7 @@ public sealed class CodePairingService
             var peerKey = new EcPublicKeyJwk { X = state.PeerPublicKeyX, Y = state.PeerPublicKeyY };
             if (!pairing.ActivateLocally(pair, state.Direction, Guid.NewGuid(), state.PeerName!, state.PeerWorld!, state.PeerDeviceKeyId, peerKey, state.PeerTriggerPhrase))
             {
-                Fail("The relay returned pairing data that did not match the verified devices and roles.");
+                Fail("中继服务器返回的配对数据与已验证的设备和身份不符。");
                 return false;
             }
             Remove(state);
@@ -185,7 +185,7 @@ public sealed class CodePairingService
             if (ex.Code is "expired" or "not_found")
             {
                 Remove(state);
-                Notice = "That invitation expired before it was confirmed - create a new code.";
+                Notice = "邀请在确认前已过期，请生成新码。";
             }
             Fail(Describe(ex));
             return false;
@@ -201,7 +201,7 @@ public sealed class CodePairingService
     {
         Preview = null;
         var code = PairingCodes.Normalize(typedCode, PairingCodes.PairingCodeChars);
-        if (code is null) { Fail("That doesn't look like a pairing code - it's 16 letters and numbers, like K7QM-3XRP-9DTA-WV2E."); return false; }
+        if (code is null) { Fail("配对码应包含 16 位字母和数字，例如 K7QM-3XRP-9DTA-WV2E。"); return false; }
 
         try
         {
@@ -210,40 +210,40 @@ public sealed class CodePairingService
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (invitation.Kind != "code" || invitation.Type != "invitation" || invitation.SchemaVersion != 1 || invitation.ExpiresAt <= now)
             {
-                Fail("That pairing code has expired - ask for a new one.");
+                Fail("配对码已过期，请索取新码。");
                 return false;
             }
             if (invitation.Status is "cancelled" or "rejected" or "consumed" or "accepted")
             {
-                Fail("That pairing code has already been used or withdrawn - ask for a new one.");
+                Fail("配对码已被使用或撤回，请索取新码。");
                 return false;
             }
             if (invitation.InviterDeviceKeyId != RelayCrypto.DeviceKeyId(invitation.InviterPublicKey) ||
                 !RelayCrypto.VerifyRaw(invitation.InviterPublicKey, invitation.Signature ?? "", EnvelopeCanonical.SerializeExcludingSignature(invitation)))
             {
-                Fail("That invitation couldn't be verified.");
+                Fail("无法验证邀请。");
                 return false;
             }
             if (invitation.InviterDeviceKeyId == identity.DeviceKeyId)
             {
-                Fail("That's your own code - give it to the other person to enter.");
+                Fail("这是你自己的配对码，请交给对方输入。");
                 return false;
             }
             var inviter = PairingCodes.DecryptCharacter(code, invitationId, inviter: true, invitation.EncryptedCharacter);
-            if (inviter is null) { Fail("That invitation couldn't be read."); return false; }
+            if (inviter is null) { Fail("无法读取邀请。"); return false; }
             if (!inviter.SupportsLive)
             {
-                Fail($"{inviter.Name}@{inviter.World} made this code on an older Oathbound. Ask them to update, then make a new code.");
+                Fail($"{inviter.Name}@{inviter.World} 使用旧版 Oathbound 生成了此码，请对方更新后重新生成。");
                 return false;
             }
-            if (invitation.Role is not ("owner" or "sub")) { Fail("That invitation couldn't be read."); return false; }
+            if (invitation.Role is not ("owner" or "sub")) { Fail("无法读取邀请。"); return false; }
 
             var ownDirection = invitation.Role == "owner" ? PairingDirection.SubSide : PairingDirection.OwnerSide;
             if (!DirectionAllowed(ownDirection))
             {
                 Fail(invitation.Role == "owner"
-                    ? "This invites you as a Sub, but your Role is Owner. Change Role in Settings to accept."
-                    : "This invites you as an Owner, but your Role is Sub. Change Role in Settings to accept.");
+                    ? "邀请要求你作为服从者，但你的身份是主人。请先在设置中更改身份。"
+                    : "邀请要求你作为主人，但你的身份是服从者。请先在设置中更改身份。");
                 return false;
             }
 
@@ -259,7 +259,7 @@ public sealed class CodePairingService
         }
         catch (RelayException ex)
         {
-            Fail(ex.Code is "not_found" or "expired" ? "No invitation matches that code - check it, or ask for a new one." : Describe(ex));
+            Fail(ex.Code is "not_found" or "expired" ? "未找到对应邀请，请核对配对码或索取新码。" : Describe(ex));
             return false;
         }
     }
@@ -319,7 +319,7 @@ public sealed class CodePairingService
         }
         catch (RelayException ex)
         {
-            Fail(ex.Code == "expired" ? "That invitation is no longer available - ask for a new code." : Describe(ex));
+            Fail(ex.Code == "expired" ? "邀请已失效，请索取新码。" : Describe(ex));
             return false;
         }
     }
@@ -365,7 +365,7 @@ public sealed class CodePairingService
         catch (RelayException ex) when (ex.Code is "expired" or "not_found")
         {
             Remove(state);
-            Notice = "Your pairing code expired without being used.";
+            Notice = "配对码已过期，未被使用。";
             return;
         }
         catch (RelayException)
@@ -396,10 +396,10 @@ public sealed class CodePairingService
                 state.PeerPublicKeyY = acceptance.AccepterPublicKey.Y;
                 config.SaveNow();
                 OathboundChat.Print(state.PeerNeedsUpdate
-                    ? $"{character.Name}@{character.World} accepted your pairing code on an older Oathbound - reject it in Settings and ask them to update first."
+                    ? $"{character.Name}@{character.World} 使用旧版 Oathbound 接受了你的配对码。请在设置中拒绝，并让对方先更新。"
                     : config.FindActivePairingWithDevice(state.PeerDeviceKeyId, state.Direction) is not null
-                    ? $"{character.Name}@{character.World} accepted your pairing code, but you're already paired with that person - reject it in Settings and have them link the character instead."
-                    : $"{character.Name}@{character.World} accepted your pairing code - open Settings to confirm.");
+                    ? $"{character.Name}@{character.World} 接受了你的配对码，但你们已经配对。请在设置中拒绝，改由对方关联角色。"
+                    : $"{character.Name}@{character.World} 已接受配对码，请打开设置确认。");
                 break;
             case "cancelled" or "rejected" or "consumed":
                 Remove(state);
@@ -427,7 +427,7 @@ public sealed class CodePairingService
                 if (pairing.ActivateLocally(pair, state.Direction, state.PairingId, state.PeerName!, state.PeerWorld!, state.PeerDeviceKeyId, peerKey, state.PeerTriggerPhrase))
                 {
                     Remove(state);
-                    OathboundChat.Print($"{state.PeerName}@{state.PeerWorld} confirmed - you're paired.");
+                    OathboundChat.Print($"{state.PeerName}@{state.PeerWorld} 已确认，配对成功。");
                     return;
                 }
             }
@@ -444,11 +444,11 @@ public sealed class CodePairingService
         {
             var invitation = await relay.FetchInvitationAsync(state.InvitationId, ct).ConfigureAwait(false);
             if (invitation.Status is "rejected" or "cancelled")
-                EndAccepted(state, $"{state.PeerName}@{state.PeerWorld} declined the pairing.");
+                EndAccepted(state, $"{state.PeerName}@{state.PeerWorld} 拒绝了配对。");
         }
         catch (RelayException ex) when (ex.Code is "expired" or "not_found")
         {
-            EndAccepted(state, $"The pairing with {state.PeerName}@{state.PeerWorld} was never confirmed and has expired.");
+            EndAccepted(state, $"与 {state.PeerName}@{state.PeerWorld} 的配对未获确认，现已过期。");
         }
         catch (RelayException)
         {
@@ -472,12 +472,12 @@ public sealed class CodePairingService
 
     private static string Describe(RelayException ex) => ex.Code switch
     {
-        "network" => "Could not reach the relay - check your connection and try again.",
-        "rate_limited" => "Too many attempts - try again shortly.",
-        "expired" => "That invitation is no longer valid.",
-        "unauthorized" => "The relay rejected this request.",
-        "service_unavailable" => "The relay is temporarily unavailable - try again shortly.",
-        "invalid_request" => "The relay didn't accept this request - both of you may need the latest plugin version.",
-        _ => "The relay request failed.",
+        "network" => "无法连接中继服务器，请检查网络连接后重试。",
+        "rate_limited" => "尝试次数过多，请稍后重试。",
+        "expired" => "邀请已失效。",
+        "unauthorized" => "中继服务器拒绝了此请求。",
+        "service_unavailable" => "中继服务器暂时不可用，请稍后重试。",
+        "invalid_request" => "中继服务器未接受请求，双方可能都需要更新插件。",
+        _ => "中继请求失败。",
     };
 }

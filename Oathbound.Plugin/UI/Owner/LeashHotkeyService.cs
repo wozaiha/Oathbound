@@ -64,7 +64,7 @@ public sealed class LeashHotkeyService
             return;
         if (pressed == config.PanicHotkey)
         {
-            CaptureError = $"{pressed.GetFancyName()} is your panic hotkey, so it can't also be the leash hotkey.";
+            CaptureError = $"{pressed.GetFancyName()} 已用作紧急停止热键，无法同时用于牵引。";
             return;
         }
         config.LeashHotkey = pressed;
@@ -85,11 +85,11 @@ public sealed class LeashHotkeyService
         var config = plugin.Configuration;
         var pairing = pairingId is { } id ? config.Pairings.FirstOrDefault(p => p.Id == id) : null;
         var command = action == LeashHotkeyAction.Leash ? OwnerMoodleOverride.ForSend(config, ControlWords.Leash, null) : ControlWords.Unleash;
-        var spec = new SendSpec("leashHotkey", action == LeashHotkeyAction.Leash ? "Leash" : "Unleash") { Command = command, Pairing = pairing };
+        var spec = new SendSpec("leashHotkey", action == LeashHotkeyAction.Leash ? "牵引" : "解除牵引") { Command = command, Pairing = pairing };
         var gate = pairing is null ? new SendGateResult(false, SendReadiness.NoSubReason) : SendGate.Evaluate(plugin, spec);
         if (!gate.Enabled)
         {
-            SendNotice.Failed($"Leash hotkey: {gate.Tooltip}", "Leash hotkey: can't send right now.");
+            SendNotice.Failed($"牵引热键：{gate.Tooltip}", "牵引热键：当前无法发送。");
             return false;
         }
         // Never the picker: a key press can't wait on a window.

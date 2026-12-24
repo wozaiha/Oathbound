@@ -25,13 +25,13 @@ public static class ActiveBanner
         ImGui.TextColored(Theme.AccentHover, heading);
         ImGui.Indent(pad);
         if (!body())
-            ImGui.TextDisabled("Nothing active.");
+            ImGui.TextDisabled("当前无生效项目。");
         ImGui.Unindent(pad);
         if (caption is not null)
             ImGui.TextDisabled(caption);
         if (clear is not null)
         {
-            if (ImGui.Button("Clear estimate##banner"))
+            if (ImGui.Button("清除估计状态##banner"))
                 clear();
         }
         ImGui.PopTextWrapPos();

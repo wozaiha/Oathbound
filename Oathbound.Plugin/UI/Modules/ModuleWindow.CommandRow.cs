@@ -53,7 +53,7 @@ public sealed partial class ModuleWindow
     {
         var favorites = plugin.Configuration.QuickCommands.FavoriteFixedActions;
         var isFavorite = favorites.Contains(favoriteId);
-        if (IconGlyph.Star($"##fav_{favoriteId}", isFavorite, isFavorite ? "Remove from favorites" : "Add to favorites"))
+        if (IconGlyph.Star($"##fav_{favoriteId}", isFavorite, isFavorite ? "取消收藏" : "添加到收藏夹"))
         {
             if (isFavorite) favorites.Remove(favoriteId);
             else favorites.Add(favoriteId);
@@ -65,7 +65,7 @@ public sealed partial class ModuleWindow
     private static void DrawFixedWordRow(string sectionId, params FixedWordInfo[] words)
     {
         using var box = Section.Begin(sectionId);
-        ImGui.TextDisabled("Fixed words:");
+        ImGui.TextDisabled("固定指令：");
         foreach (var w in words)
         {
             ContinueRowOrWrap(ImGui.CalcTextSize($"{w.Label} {w.Word} (?)").X + ImGui.GetStyle().ItemSpacing.X * 2);

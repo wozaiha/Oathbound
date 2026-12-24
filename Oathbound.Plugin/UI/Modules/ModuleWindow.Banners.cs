@@ -21,7 +21,7 @@ public sealed partial class ModuleWindow
         if (isOwner)
             DrawOwnerBanner();
         else
-            ActiveBanner.Draw("activeBanner", "Active now", DrawSubBannerBody);
+            ActiveBanner.Draw("activeBanner", "当前生效", DrawSubBannerBody);
     }
 
     /// False when there's nothing to show, so the banner says so.
@@ -42,7 +42,7 @@ public sealed partial class ModuleWindow
     private void EndNowButton(string id, string command, string help)
     {
         ImGui.SameLine();
-        SendButton.Draw(plugin, new SendSpec($"bannerEnd_{id}", "End now") { Command = command, Help = help, Small = true });
+        SendButton.Draw(plugin, new SendSpec($"bannerEnd_{id}", "立即结束") { Command = command, Help = help, Small = true });
     }
 
     private string PeerName(Guid? pairingId, string fallback) =>
@@ -54,13 +54,13 @@ public sealed partial class ModuleWindow
         switch (activeModule)
         {
             case "title":
-                return BannerLine(state.TitleText ?? (state.TitleApplied ? "A title" : null), state.TitleForceLocked ? "locked by your Owner" : null,
+                return BannerLine(state.TitleText ?? (state.TitleApplied ? "称号" : null), state.TitleForceLocked ? "由主人锁定" : null,
                     TimeText.Left(plugin.Configuration.OwnerLocks.Title?.ExpiresAtUtc));
             case "outfit":
-                var outfitLine = BannerLine(state.OutfitName ?? (state.OutfitForceLocked ? "An outfit" : null), state.OutfitForceLocked ? "locked by your Owner" : null,
+                var outfitLine = BannerLine(state.OutfitName ?? (state.OutfitForceLocked ? "套装" : null), state.OutfitForceLocked ? "由主人锁定" : null,
                     TimeText.Left(plugin.Configuration.OwnerLocks.Outfit?.ExpiresAtUtc));
                 var stripped = plugin.OutfitCommand.StrippedSlots;
-                var strippedLine = BannerLine(stripped.Count > 0 ? $"Taken off by your Owner: {string.Join(", ", stripped.Select(GearSlots.SlotName))}" : null);
+                var strippedLine = BannerLine(stripped.Count > 0 ? $"主人已移除：{string.Join(", ", stripped.Select(GearSlots.SlotName))}" : null);
                 return outfitLine | strippedLine;
             case "animation":
                 var hold = plugin.GestureCommand.HoldSecondsLeft;
@@ -71,13 +71,13 @@ public sealed partial class ModuleWindow
                 return DrawWornRestraintLines();
             case "toycontrol":
                 return BannerLine(plugin.ToyControlCommand.CurrentStatus is { } toy ? $"{toy.IntensityPercent}% - {toy.Description}" : null,
-                    state.ToyControlForceLocked ? "locked by your Owner" : null);
+                    state.ToyControlForceLocked ? "由主人锁定" : null);
             case "collar":
-                return BannerLine(state.CollarForceLocked ? $"{plugin.CollarCommand.CurrentPreset?.Name ?? "Collar"} locked by {PeerName(plugin.Configuration.CollarOwningPairingId, "your Owner")}" : null);
+                return BannerLine(state.CollarForceLocked ? $"{PeerName(plugin.Configuration.CollarOwningPairingId, "你的主人")} 已锁定 {plugin.CollarCommand.CurrentPreset?.Name ?? "项圈"}" : null);
             case "follow":
                 var follow = plugin.FollowCommand;
-                return BannerLine(follow.IsLeashed ? $"Leashed to {PeerName(follow.LeashedPairingId, "your Owner")}, {follow.EffectiveLength:0} yalms" : null,
-                    follow.IsPaused ? "paused" : null, follow.IsSlack ? "slack" : null);
+                return BannerLine(follow.IsLeashed ? $"由 {PeerName(follow.LeashedPairingId, "你的主人")} 牵引，长度 {follow.EffectiveLength:0} 码" : null,
+                    follow.IsPaused ? "已暂停" : null, follow.IsSlack ? "已放松" : null);
             default:
                 return false;
         }
@@ -88,17 +88,17 @@ public sealed partial class ModuleWindow
         var catalog = plugin.Configuration.MoodlesMapping.LocalCatalog.Values;
         var any = false;
         foreach (var locked in plugin.Configuration.OwnerLocks.Moodles.ToList())
-            any |= BannerLine(MoodlesTextFormat.StripMarkup(locked.Name), "locked by your Owner", TimeText.Left(locked.ExpiresAtUtc));
+            any |= BannerLine(MoodlesTextFormat.StripMarkup(locked.Name), "由主人锁定", TimeText.Left(locked.ExpiresAtUtc));
         foreach (var (source, statusId) in plugin.Configuration.AttachedMoodleHolds.ToList())
         {
             if (source.StartsWith(AttachedMoodleLedger.LockPrefix))
                 continue;
-            var name = catalog.FirstOrDefault(e => e.StatusId == statusId.ToString())?.Name ?? "A moodle";
-            var from = source == AttachedMoodleLedger.OutfitSource ? "outfit"
-                : source == AttachedMoodleLedger.FollowSource ? "leash"
-                : source == AttachedMoodleLedger.CollarSource ? "collar"
-                : source.StartsWith(AttachedMoodleLedger.RestraintPrefix) ? "restraint"
-                : "from your Owner";
+            var name = catalog.FirstOrDefault(e => e.StatusId == statusId.ToString())?.Name ?? "状态效果";
+            var from = source == AttachedMoodleLedger.OutfitSource ? "套装"
+                : source == AttachedMoodleLedger.FollowSource ? "牵引"
+                : source == AttachedMoodleLedger.CollarSource ? "项圈"
+                : source.StartsWith(AttachedMoodleLedger.RestraintPrefix) ? "束缚"
+                : "来自主人";
             any |= BannerLine(MoodlesTextFormat.StripMarkup(name), from);
         }
         return any;
@@ -120,17 +120,17 @@ public sealed partial class ModuleWindow
             ImGui.PushID($"worn_{w.RuntimeId}");
             var l = w.Lock;
             BannerLine(w.Reference,
-                l is null ? "not locked" : l.ExpiresAtUtc is { } end ? $"locked, {TimeText.Left(end)}" : "locked",
-                l is not null ? $"by {PeerName(l.ByPairingId, "your Owner")}" : null,
-                l?.Struggle.Allowed == true ? "struggle" : null,
-                l?.Key is not null ? "key" : null);
+                l is null ? "未锁定" : l.ExpiresAtUtc is { } end ? $"已锁定，{TimeText.Left(end)}" : "已锁定",
+                l is not null ? $"由 {PeerName(l.ByPairingId, "你的主人")} 设置" : null,
+                l?.Struggle.Allowed == true ? "可挣扎" : null,
+                l?.Key is not null ? "有钥匙" : null);
             if (l is null)
             {
                 using var caged = ImRaii.Disabled(plugin.CageService.IsCaged);
-                if (ImGui.Button("Take off"))
+                if (ImGui.Button("取下"))
                     restraintActionResult = restraints.TakeOff(w.RuntimeId)
-                        ? StatusMessage.Ok($"{w.Reference} taken off.")
-                        : StatusMessage.Error(restraints.LastFailureReason ?? $"{w.Reference} couldn't be taken off.");
+                        ? StatusMessage.Ok($"已取下 {w.Reference}。")
+                        : StatusMessage.Error(restraints.LastFailureReason ?? $"无法取下 {w.Reference}。");
             }
             else
             {
@@ -151,41 +151,51 @@ public sealed partial class ModuleWindow
             return;
         if (activeModule == "collar")
         {
-            ActiveBanner.Draw("activeBanner", $"{pairing.PeerName}'s collar", () =>
+            ActiveBanner.Draw("activeBanner", $"{pairing.PeerName} 的项圈", () =>
             {
                 if (plugin.OwnerCollarStatus.For(pairing) is not { } status)
                     return false;
                 var name = status.State != Relay.CollarStatusReporter.Unlocked ? plugin.OwnerStatusEstimates.ForBanner(pairing)?.LastCollarName(pairing) : null;
-                return BannerLine(name is null ? $"Collar {status.State}" : $"{name} {status.State}", OwnerCollarStatusStore.IsStale(status) ? "not checked in lately" : null);
-            }, "Reported by your Sub's client.");
+                var state = status.State switch
+                {
+                    Relay.CollarStatusReporter.Locked => "已锁定",
+                    Relay.CollarStatusReporter.Unlocked => "已解锁",
+                    Relay.CollarStatusReporter.Broken => "已脱落",
+                    _ => "未知",
+                };
+                return BannerLine($"{name ?? "项圈"} {state}", OwnerCollarStatusStore.IsStale(status) ? "近期未上报" : null);
+            }, "由服从者的客户端上报。");
             return;
         }
 
         var estimate = plugin.OwnerStatusEstimates.ForBanner(pairing);
-        var mark = CommandMarkText.Describe(estimate?.MarkFor(activeModule), pairing.PeerName ?? "your Sub", ModuleCommandWord(activeModule));
-        ActiveBanner.Draw("activeBanner", $"Sent to {pairing.PeerName}", () =>
+        var mark = CommandMarkText.Describe(estimate?.MarkFor(activeModule), pairing.PeerName ?? "你的服从者", ModuleCommandWord(activeModule));
+        ActiveBanner.Draw("activeBanner", $"已发送给 {pairing.PeerName}", () =>
             {
                 var any = estimate is not null && DrawOwnerBannerBody(estimate);
                 if (mark is null)
                     return any;
                 if (!any)
-                    ImGui.TextDisabled("Nothing active.");
+                    ImGui.TextDisabled("当前无生效项目。");
                 Status.Line(mark);
                 return true;
             },
             pairing.PeerSendsReceipts
-                ? "Last sent by you that your Sub's client didn't refuse."
-                : "Last sent by you - your client can't see your Sub's side.",
+                ? "你最近发送且对方客户端未拒绝的命令。"
+                : "你最近发送的命令。无法查看服从者的实际状态。",
             estimate is null ? null : () => plugin.OwnerStatusEstimates.ClearModule(pairing.Id, activeModule));
     }
 
     private static string ModuleCommandWord(string module) => module switch
     {
-        "animation" => "animation",
-        "moodles" => "moodle",
-        "restraints" => "restraint",
-        "toycontrol" => "toy",
-        "follow" => "leash",
+        "animation" => "动画",
+        "moodles" => "状态",
+        "restraints" => "束缚",
+        "toycontrol" => "玩具",
+        "follow" => "牵引",
+        "title" => "称号",
+        "outfit" => "套装",
+        "collar" => "项圈",
         _ => module,
     };
 
@@ -194,15 +204,15 @@ public sealed partial class ModuleWindow
         switch (activeModule)
         {
             case "title":
-                if (!BannerLine(estimate.LastTitle, TimeText.Left(estimate.TitleEndsAtUtc) ?? "locked"))
+                if (!BannerLine(estimate.LastTitle, TimeText.Left(estimate.TitleEndsAtUtc) ?? "已锁定"))
                     return false;
-                EndNowButton("title", "title clear", "Clears the title now.");
+                EndNowButton("title", "title clear", "立即清除称号。");
                 return true;
             case "outfit":
-                if (!BannerLine(estimate.LastOutfit, TimeText.Left(estimate.OutfitEndsAtUtc) ?? (estimate.LastOutfitLocked ? "locked" : null)))
+                if (!BannerLine(estimate.LastOutfit, TimeText.Left(estimate.OutfitEndsAtUtc) ?? (estimate.LastOutfitLocked ? "已锁定" : null)))
                     return false;
                 if (estimate.LastOutfitLocked)
-                    EndNowButton("outfit", "outfit unlock", "Unlocks the outfit now. Your Sub keeps wearing it.");
+                    EndNowButton("outfit", "outfit unlock", "立即解锁套装，服从者仍会穿着它。");
                 return true;
             case "animation":
                 return BannerLine(estimate.LastAnimation);
@@ -211,19 +221,19 @@ public sealed partial class ModuleWindow
                 foreach (var moodle in estimate.Moodles.ToList())
                 {
                     any |= BannerLine(moodle.Name, TimeText.Left(moodle.EndsAtUtc));
-                    EndNowButton($"moodle_{moodle.Name}", MoodleRemoveCommand(moodle), "Takes this moodle off now.");
+                    EndNowButton($"moodle_{moodle.Name}", MoodleRemoveCommand(moodle), "立即移除此状态。");
                 }
                 return any;
             case "restraints":
                 foreach (var restraint in estimate.Restraints.ToList())
                 {
                     BannerLine(restraint.Reference,
-                        restraint.ExpiresAtUtc is { } until ? TimeText.Left(until) : "locked",
-                        restraint.HasKey ? "key" : null);
-                    SendButton.Draw(plugin, new SendSpec($"bannerUnlock_{restraint.Reference}", "Unlock")
+                        restraint.ExpiresAtUtc is { } until ? TimeText.Left(until) : "已锁定",
+                        restraint.HasKey ? "有钥匙" : null);
+                    SendButton.Draw(plugin, new SendSpec($"bannerUnlock_{restraint.Reference}", "解锁")
                     {
                         Command = $"restraint unlock {restraint.Reference}",
-                        Help = "Unlocks and takes off this restraint now.",
+                        Help = "立即解锁并移除此束缚。",
                         Small = true,
                     });
                 }
@@ -231,7 +241,7 @@ public sealed partial class ModuleWindow
             case "toycontrol":
                 return BannerLine(estimate.LastToy);
             case "follow":
-                return BannerLine(estimate.Leashed ? $"Leashed, {estimate.LeashLength:0} yalms" : null, estimate.Leashed && estimate.PauseInDuties ? "pauses in duties" : null);
+                return BannerLine(estimate.Leashed ? $"已牵引，长度 {estimate.LeashLength:0} 码" : null, estimate.Leashed && estimate.PauseInDuties ? "副本内暂停" : null);
             default:
                 return false;
         }

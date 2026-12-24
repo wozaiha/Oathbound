@@ -68,7 +68,7 @@ public sealed class CatalogMailboxService
     {
         if (pairing is not { Direction: PairingDirection.SubSide, IsPaired: true, PairIdHash: { Length: > 0 } pairIdHash } ||
             pairing.PeerDeviceKeyId is null || pairing.PeerPublicKeyX is null || pairing.PeerPublicKeyY is null)
-            return new(MailboxPublishOutcome.Failed, Error: "This pairing has no Owner device key on file - pair again to sync automatically.");
+            return new(MailboxPublishOutcome.Failed, Error: "此配对没有主人的设备密钥记录，请重新配对以启用自动同步。");
         lock (gate)
             if (!publishesInFlight.Add(pairing.Id))
                 return new(MailboxPublishOutcome.NotReady);
@@ -88,7 +88,7 @@ public sealed class CatalogMailboxService
                 }
                 catch (RelayException ex) when (ex.Code == "not_found")
                 {
-                    return new(MailboxPublishOutcome.NotReady, Error: "Waiting for your Owner's plugin to set up automatic sync.");
+                    return new(MailboxPublishOutcome.NotReady, Error: "等待主人的插件设置自动同步。");
                 }
 
                 var key = info.Key;
@@ -98,7 +98,7 @@ public sealed class CatalogMailboxService
                     // Never encrypt to a key the paired Owner didn't sign.
                     Plugin.Log.Warning($"Catalog mailbox for {pairing.PeerName}: receive key did not verify against the paired Owner - not publishing.");
                     await statuses.SetSenderStatusAsync(pairing, delivery, MailboxNames.Catalog, MailboxStatusCodes.KeyUnverified, 0, ct).ConfigureAwait(false);
-                    return new(MailboxPublishOutcome.Failed, Error: "Your Owner's sync key didn't verify - ask them to use Get latest.");
+                    return new(MailboxPublishOutcome.Failed, Error: "主人的同步密钥验证失败，请让对方点击「获取最新内容」。");
                 }
 
                 // Same catalog as last time and the relay confirms delivery: nothing to do.
@@ -126,7 +126,7 @@ public sealed class CatalogMailboxService
                 await statuses.SetSenderStatusAsync(pairing, delivery, MailboxNames.Catalog, MailboxStatusCodes.Ok, pairing.LastPublishedMailboxSnapshotId, ct).ConfigureAwait(false);
                 return new(MailboxPublishOutcome.Published);
             }
-            return new(MailboxPublishOutcome.Failed, Error: "Your Owner's sync key changed twice during the upload.");
+            return new(MailboxPublishOutcome.Failed, Error: "上传期间主人的同步密钥更改了两次。");
         }
         catch (RelayException ex) when (ex.Code is "rate_limited" or "cooldown_active")
         {
@@ -232,10 +232,10 @@ public sealed class CatalogMailboxService
     private async Task<string?> RunOwnerCheckAsync(PairingState pairing, CatalogMailboxSummary? summary, bool getLatest, CancellationToken ct)
     {
         if (pairing is not { Direction: PairingDirection.OwnerSide, IsPaired: true, PairIdHash: { Length: > 0 } pairIdHash })
-            return "This pairing isn't active.";
+            return "此配对未生效。";
         lock (gate)
             if (!checksInFlight.Add(pairing.Id))
-                return getLatest ? "A check is already running - try again in a moment." : null;
+                return getLatest ? "正在检查，请稍后重试。" : null;
         var delivery = pairing.CatalogDelivery;
         var known = false;
         var recheck = false;
@@ -252,7 +252,7 @@ public sealed class CatalogMailboxService
             // A refresh resets what the relay accepts receipts for, so one still unsent would then be refused for good.
             if (getLatest && delivery.PendingReceiptSequence is not null)
             {
-                result = "The last catalog's receipt hasn't reached the relay yet - try Get latest again in a moment.";
+                result = "上次目录的回执尚未送达中继服务器，请稍后再次点击「获取最新内容」。";
                 getLatest = false;
             }
 
@@ -276,8 +276,8 @@ public sealed class CatalogMailboxService
                 }
                 catch (RelayException ex) when (ex.Code == "not_found")
                 {
-                    RecordCheckFailure(pairing, "The relay doesn't support automatic catalog sync yet.");
-                    return "The relay doesn't support automatic catalog sync yet.";
+                    RecordCheckFailure(pairing, "中继服务器尚不支持自动同步目录。");
+                    return "中继服务器尚不支持自动同步目录。";
                 }
                 relayKeyId = status.HasKey ? status.ReceiveKeyId : null;
                 waiting = status.HasSnapshot ? status.SnapshotId : null;
@@ -299,7 +299,7 @@ public sealed class CatalogMailboxService
                 result = await PublishFreshKeyAsync(pairing, getLatest, ct).ConfigureAwait(false);
                 keyPublished = true;
                 if (waiting > pairing.LastImportedSnapshotId)
-                    note = "A newer catalog was waiting but couldn't be read with this device's key - your Sub's plugin will send it again shortly.";
+                    note = "有更新的目录等候接收，但无法用此设备的密钥读取。服从者的插件稍后会重新发送。";
                 Plugin.Log.Debug($"Catalog mailbox for {pairing.PeerName}: published a fresh receive key.");
             }
             else if (waiting is { } snapshotId && snapshotId > pairing.LastImportedSnapshotId)
@@ -340,8 +340,8 @@ public sealed class CatalogMailboxService
         catch (Exception ex)
         {
             Plugin.Log.Error(ex, "Catalog mailbox check failed unexpectedly.");
-            RecordCheckFailure(pairing, "The automatic catalog check failed unexpectedly - see /xllog.");
-            result ??= "The check failed unexpectedly - see /xllog.";
+            RecordCheckFailure(pairing, "自动检查目录时出现意外错误，详见 /xllog。");
+            result ??= "检查时出现意外错误，详见 /xllog。";
         }
         finally
         {
@@ -406,7 +406,7 @@ public sealed class CatalogMailboxService
         }
         Plugin.Log.Warning($"Catalog mailbox for {pairing.PeerName}: snapshot #{snapshotId} was lost with an interrupted pickup - asking for it again.");
         PromoteNextKey(pairing);
-        RecordSyncFailure(pairing, MailboxStatusCodes.KeyLost, snapshotId, "A catalog was lost when picking it up was interrupted - your Sub's plugin will send it again.");
+        RecordSyncFailure(pairing, MailboxStatusCodes.KeyLost, snapshotId, "接收中断导致目录丢失，服从者的插件会重新发送。");
         config.SaveNow();
         await statuses.PostReceiptAsync(pairing, delivery, MailboxNames.Catalog, snapshotId, MailboxStatusCodes.KeyLost, ct).ConfigureAwait(false);
     }
@@ -439,7 +439,7 @@ public sealed class CatalogMailboxService
         }
         else
         {
-            RecordSyncFailure(pairing, code, snapshotId, error ?? "The catalog couldn't be read.");
+            RecordSyncFailure(pairing, code, snapshotId, error ?? "无法读取目录。");
             Plugin.Log.Warning($"Catalog mailbox for {pairing.PeerName}: snapshot #{snapshotId} rejected ({code}): {error}");
         }
         config.SaveNow();
@@ -453,7 +453,7 @@ public sealed class CatalogMailboxService
             Plugin.NotificationManager.AddNotification(new Notification
             {
                 Title = "Oathbound",
-                Content = $"Synced {pairing.PeerName}'s catalog: {done.Added} added, {done.Updated} updated, {done.Removed} removed.",
+                Content = $"已同步 {pairing.PeerName} 的目录：新增 {done.Added} 项，更新 {done.Updated} 项，移除 {done.Removed} 项。",
                 Type = NotificationType.Success,
                 InitialDuration = TimeSpan.FromSeconds(6),
             });
@@ -468,22 +468,22 @@ public sealed class CatalogMailboxService
         string? error = null;
         var code = MailboxStatusCodes.VerifyFailed;
         if (envelope.PairIdHash != pairing.PairIdHash || envelope.PairEpoch != pairing.PairEpoch)
-            error = "Snapshot addressed to a different pair/epoch - ignored.";
+            error = "快照对应其他配对或轮次，已忽略。";
         else if (envelope.RecipientDeviceKeyId != identity.DeviceKeyId || envelope.SenderDeviceKeyId != pairing.PeerDeviceKeyId)
-            error = "Snapshot sender/recipient device keys did not match this pairing - ignored.";
+            error = "快照收发方的设备密钥与此配对不符，已忽略。";
         else if (envelope.ReceiveKeyId != usedKeyId)
-            error = "Snapshot was encrypted to a different mailbox key - ignored.";
+            error = "快照使用了其他邮箱密钥加密，已忽略。";
         else if (envelope.SnapshotId <= pairing.LastImportedSnapshotId)
-            (code, error) = (MailboxStatusCodes.Stale, "Snapshot is not newer than the last one imported - ignored (stale or replayed).");
+            (code, error) = (MailboxStatusCodes.Stale, "快照不比上次导入的版本新，已忽略过期或重放的数据。");
         else if (envelope.CiphertextSizeBytes > RelayProtocolConstants.CatalogCiphertextMaxBytes || ciphertext.Length != envelope.CiphertextSizeBytes)
-            error = "Snapshot ciphertext size was invalid - ignored.";
+            error = "快照密文大小无效，已忽略。";
         else if (RelayCrypto.Sha256Hex(ciphertext) != envelope.CiphertextDigest)
-            error = "Snapshot ciphertext digest did not match - ignored (corrupt or tampered).";
+            error = "快照密文摘要不匹配，数据可能已损坏或被篡改，已忽略。";
         else if (pairing.PeerPublicKeyX is null || pairing.PeerPublicKeyY is null)
-            error = "No peer public key on file - cannot verify this snapshot.";
+            error = "没有对方的公钥记录，无法验证快照。";
         else if (!RelayCrypto.VerifyRaw(new EcPublicKeyJwk { Kty = "EC", Crv = "P-256", X = pairing.PeerPublicKeyX, Y = pairing.PeerPublicKeyY },
                      envelope.Signature ?? "", EnvelopeCanonical.SerializeExcludingSignature(envelope)))
-            error = "Snapshot signature did not verify against the paired Sub's key - ignored.";
+            error = "配对服从者的密钥未能验证快照签名，已忽略。";
         if (error is not null)
             return (code, error, null);
 
@@ -499,7 +499,7 @@ public sealed class CatalogMailboxService
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException or InvalidDataException)
         {
-            return (MailboxStatusCodes.DecryptFailed, $"Snapshot failed to decrypt/decompress - ignored ({ex.GetType().Name}).", null);
+            return (MailboxStatusCodes.DecryptFailed, $"快照解密或解压失败，已忽略（{ex.GetType().Name}）。", null);
         }
     }
 
@@ -515,7 +515,7 @@ public sealed class CatalogMailboxService
         }
         catch (RelayException ex) when (refresh && ex.Code == "rate_limited")
         {
-            result = $"You asked less than a minute ago - you can ask again in {Math.Max(ex.RetryAfterSeconds ?? 60, 1)} seconds.";
+            result = $"上次请求距今不足一分钟，请在 {Math.Max(ex.RetryAfterSeconds ?? 60, 1)} 秒后重试。";
             if (pairing.MailboxReceiveKeyId is not null && HasUsableReceiveKey(pairing))
                 return result;
             await relay.PublishMailboxKeyAsync(envelope, ct).ConfigureAwait(false);
@@ -632,20 +632,20 @@ public sealed class CatalogMailboxService
 
     private static string DescribePublishError(RelayException ex) => ex.Code switch
     {
-        "network" => "Could not reach the relay.",
-        "service_unavailable" => "The relay is temporarily unavailable.",
-        "unauthorized" => "The relay rejected the upload (pairing no longer active on the relay?).",
-        "payload_too_large" => "The catalog is too large to upload.",
-        _ => $"The relay rejected the upload ({ex.Code}).",
+        "network" => "无法连接中继服务器。",
+        "service_unavailable" => "中继服务器暂时不可用。",
+        "unauthorized" => "中继服务器拒绝上传，配对可能已失效。",
+        "payload_too_large" => "目录过大，无法上传。",
+        _ => $"中继服务器拒绝上传（{ex.Code}）。",
     };
 
     private static string DescribeError(RelayException ex) => ex.Code switch
     {
-        "network" => "Could not reach the relay - will check again later.",
-        "rate_limited" => "The relay asked to slow down - will check again later.",
-        "service_unavailable" => "The relay is temporarily unavailable - will check again later.",
-        "unauthorized" => "The relay rejected the check (pairing no longer active on the relay?).",
-        "not_found" => "The waiting catalog was already collected or replaced - will check again later.",
-        _ => "The automatic catalog check failed - will try again later.",
+        "network" => "无法连接中继服务器，稍后将再次检查。",
+        "rate_limited" => "中继服务器要求降低请求频率，稍后将再次检查。",
+        "service_unavailable" => "中继服务器暂时不可用，稍后将再次检查。",
+        "unauthorized" => "中继服务器拒绝检查，配对可能已失效。",
+        "not_found" => "待接收的目录已被领取或替换，稍后将再次检查。",
+        _ => "自动检查目录失败，稍后将重试。",
     };
 }

@@ -27,7 +27,7 @@ public readonly record struct SendGateResult(bool Enabled, string Tooltip);
 /// For surfaces that draw their own control (menu items, Sub Control tiles, two-click buttons).
 public static class SendGate
 {
-    public const string TooLongReason = "Command is too long to send.";
+    public const string TooLongReason = "命令过长，无法发送。";
 
     public static SendGateResult Evaluate(Plugin plugin, SendSpec spec)
     {
@@ -41,7 +41,7 @@ public static class SendGate
 
         var tooltip = help + (spec.Command ?? "");
         if (target.Pairing is { PeerRelayState: PeerRelayState.Offline } offline)
-            tooltip += $"\n{offline.PeerName} seems to be offline - this waits briefly for them to reconnect.";
+            tooltip += $"\n{offline.PeerName} 似乎已离线，将短暂等待对方重新连接。";
         return new SendGateResult(true, tooltip.TrimEnd('\n'));
     }
 
@@ -98,8 +98,8 @@ public static class SendButton
 /// A send that couldn't leave this client, reported the same way from every window.
 public static class SendNotice
 {
-    public const string TeleportFallback = "Teleport failed.";
-    public const string CageFallback = "The cage command couldn't be sent.";
+    public const string TeleportFallback = "传送失败。";
+    public const string CageFallback = "笼子命令发送失败。";
 
     public static void Failed(string? error, string fallback) =>
         Plugin.NotificationManager.AddNotification(new Notification

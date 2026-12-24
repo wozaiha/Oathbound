@@ -27,7 +27,7 @@ public static class CollarPicker
         {
             foreach (var collar in collars)
             {
-                var label = collar.IsDefault ? $"{collar.Name} (their default for you)" : collar.Name;
+                var label = collar.IsDefault ? $"{collar.Name}（对方为你设置的默认项圈）" : collar.Name;
                 if (ImGui.Selectable($"{label}##{collar.Id}", collar.Id == chosen?.Id))
                 {
                     pairing.LastPickedCollarId = collar.Id;
@@ -37,7 +37,7 @@ public static class CollarPicker
             ImGui.EndCombo();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Which of your Sub's collars \"Collar lock\" puts on. They choose which collars you may use.");
+            ImGui.SetTooltip("「锁上项圈」命令使用的项圈。服从者决定你可以使用哪些项圈。");
         return true;
     }
 }

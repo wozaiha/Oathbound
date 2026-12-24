@@ -74,7 +74,7 @@ public static class NavBar
         if (badge is { } b)
             Badge.OnLastItem(b.Text);
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip((disabledReason is null ? item.Tooltip : $"{item.Tooltip} - unavailable. {disabledReason}")
+            ImGui.SetTooltip((disabledReason is null ? item.Tooltip : $"{item.Tooltip} 不可用。{disabledReason}")
                 + (badge is { } tip ? $"\n{tip.Tooltip}" : ""));
 
         return result;

@@ -52,15 +52,15 @@ public static class TeleportRefusalExtensions
     /// Completes both "Couldn't bring {Sub} to you: ..." and "{Sub}'s leash is paused: ...".
     public static string ToOwnerText(this TeleportRefusal code) => code switch
     {
-        TeleportRefusal.Setup => "their setup is missing something Teleport needs (Lifestream or vnavmesh).",
-        TeleportRefusal.Permission => "they don't allow Teleport right now.",
-        TeleportRefusal.Busy => "they're busy (in combat, in a duty, or already traveling).",
-        TeleportRefusal.Caged => "they're caged.",
-        TeleportRefusal.NoAetheryte => "they have no aetheryte attuned in your zone.",
-        TeleportRefusal.Interior => "you're inside a house - step outside first.",
-        TeleportRefusal.Travel => "their travel failed on the way.",
-        TeleportRefusal.NoPath => "they couldn't find a path to you.",
-        TeleportRefusal.Stopped => "they stopped the journey.",
-        _ => "it didn't work on their side.",
+        TeleportRefusal.Setup => "对方缺少传送所需的 Lifestream 或 vnavmesh。",
+        TeleportRefusal.Permission => "对方目前未允许传送。",
+        TeleportRefusal.Busy => "对方正忙（战斗、副本或移动中）。",
+        TeleportRefusal.Caged => "对方在笼中。",
+        TeleportRefusal.NoAetheryte => "对方未在你所在区域激活以太之光。",
+        TeleportRefusal.Interior => "你在房屋内，请先到室外。",
+        TeleportRefusal.Travel => "对方途中移动失败。",
+        TeleportRefusal.NoPath => "对方找不到通往你所在位置的路径。",
+        TeleportRefusal.Stopped => "对方停止了移动。",
+        _ => "对方执行失败。",
     };
 }

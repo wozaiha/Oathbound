@@ -64,16 +64,16 @@ public static class OwnerMoodleOverride
         var choices = Choices(config);
         var current = chosen;
         var preview = current is null
-            ? "Sub's default"
+            ? "服从者默认值"
             : choices.Where(c => c.Selector == current).Select(c => c.Label).FirstOrDefault() ?? current;
         if (!bare)
             Layout.ItemWidth(200);
-        if (ImGui.BeginCombo($"{(bare ? "" : "Moodle")}##ownerMoodle_{id}", preview))
+        if (ImGui.BeginCombo($"{(bare ? "" : "状态效果")}##ownerMoodle_{id}", preview))
         {
-            if (ImGui.Selectable($"Sub's default##ownerMoodle_{id}", chosen is null))
+            if (ImGui.Selectable($"服从者默认值##ownerMoodle_{id}", chosen is null))
                 chosen = null;
             if (choices.Count == 0)
-                ImGui.TextDisabled("No Moodles imported from your Sub yet (Sync tab).");
+                ImGui.TextDisabled("尚未从服从者导入 Moodles 状态（同步页）。");
             foreach (var (label, selector) in choices)
             {
                 if (ImGui.Selectable($"{label}##ownerMoodle_{id}_{selector}", chosen == selector))
@@ -82,6 +82,6 @@ public static class OwnerMoodleOverride
             ImGui.EndCombo();
         }
         if (!bare)
-            IconGlyph.HelpMarker("Which moodle goes on your Sub with this. \"Sub's default\" uses their own pick.");
+            IconGlyph.HelpMarker("选择随此项施加的状态。「服从者默认值」使用对方自己的选择。");
     }
 }

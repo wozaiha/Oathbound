@@ -74,7 +74,7 @@ public sealed class CageService
         "'\uc8fc\ud0dd'\uc73c\ub85c \ub4e4\uc5b4\uac00\uc2dc\uaca0\uc2b5\ub2c8\uae4c?",
     ];
 
-    public const string CagedNote = "You're caged - this stays locked until your cage opens.";
+    public const string CagedNote = "你正在笼中，开笼前此项保持锁定。";
 
     private readonly PluginConfig config;
     private readonly MovementLockService movementLock;
@@ -166,24 +166,24 @@ public sealed class CageService
         if (verb.Equals(OpenWord, StringComparison.OrdinalIgnoreCase) && args.Length == 0)
             return HandleOpen(source);
         if (!verb.Equals(CloseWord, StringComparison.OrdinalIgnoreCase))
-            return LocalTestResult.Fail($"Unrecognized \"cage\" override \"{rest.Trim()}\".", code: RefusalCode.Unsupported);
+            return LocalTestResult.Fail($"无法识别 cage 子命令「{rest.Trim()}」。", code: RefusalCode.Unsupported);
 
         if (!config.Permissions.Cage || !config.CageAcknowledged)
-            return LocalTestResult.Fail("Cage permission is not enabled.", "tried to cage you - Cage is turned off", RefusalCode.Permission);
+            return LocalTestResult.Fail("未启用笼子权限。", "尝试将你关入笼中，但笼子权限已关闭", RefusalCode.Permission);
         if (!TryParseClose(args, out var place, out var position, out var cageRadius, out var cageRadiusZ, out var post, out var name))
-            return LocalTestResult.Fail($"Unrecognized \"cage close\" arguments \"{args}\".", code: RefusalCode.Unsupported);
+            return LocalTestResult.Fail($"无法识别 cage close 参数「{args}」。", code: RefusalCode.Unsupported);
         if (!CanEnforce(cageRadius))
-            return LocalTestResult.Fail("Refused: a cage can't be enforced on this game version.", "tried to cage you, but your game version can't hold a cage", RefusalCode.Unavailable);
+            return LocalTestResult.Fail("已拒绝，当前游戏版本无法执行笼子限制。", "尝试将你关入笼中，但当前游戏版本不支持", RefusalCode.Unavailable);
 
         var existing = config.ActiveCage;
         if (existing is not null && existing.PairingId != source?.Id)
-            return LocalTestResult.Fail("Refused: you're already held by another Owner's cage.", "tried to cage you, but you're already in another Owner's cage", RefusalCode.Caged);
+            return LocalTestResult.Fail("已拒绝，你已在其他主人的笼子里。", "尝试将你关入笼中，但你已在其他主人的笼子里", RefusalCode.Caged);
 
         var now = DateTime.UtcNow;
         var lockDuration = RestraintLock.FromSeconds(lockSeconds).Duration;
         var cage = existing ?? new SubCageState();
         cage.PairingId = source?.Id;
-        cage.OwnerName = source?.PeerName ?? "Owner";
+        cage.OwnerName = source?.PeerName ?? "主人";
         cage.Name = name;
         cage.Place = place;
         cage.Position = position;
@@ -207,16 +207,16 @@ public sealed class CageService
         settledSince = DateTime.MinValue;
         OnFrameworkUpdate();
         if (IsCaged)
-            return LocalTestResult.Ok($"Caged in \"{name}\".", $"put you in the cage \"{name}\"");
+            return LocalTestResult.Ok($"已被关入「{name}」。", $"将你关入「{name}」");
         if (bring)
         {
             var (traveling, why) = BringTo(place, position, source);
             if (traveling)
-                return LocalTestResult.Ok($"Cage \"{name}\" armed - travelling you there now.", $"is bringing you to the cage \"{name}\"");
-            return LocalTestResult.Ok($"Cage \"{name}\" armed, but you couldn't be brought there ({why}) - it closes when you're next at {CagePlaces.Describe(place)}.",
-                $"set the cage \"{name}\", but couldn't bring you there: {why}");
+                return LocalTestResult.Ok($"笼子「{name}」已就绪，正在带你前往。", $"正在带你前往笼子「{name}」");
+            return LocalTestResult.Ok($"笼子「{name}」已就绪，但无法带你前往（{why}）。下次到达 {CagePlaces.Describe(place)} 时会关笼。",
+                $"设置了笼子「{name}」，但无法带你前往：{why}");
         }
-        return LocalTestResult.Ok($"Cage \"{name}\" armed - it closes when you're next at {CagePlaces.Describe(place)}.", $"set the cage \"{name}\" - it closes when you're next there");
+        return LocalTestResult.Ok($"笼子「{name}」已就绪，下次到达 {CagePlaces.Describe(place)} 时会关笼。", $"设置了笼子「{name}」，你下次到达时会关笼");
     }
 
     /// Starts a Teleport journey to the cage, which needs the Sub's Teleport permission like any other. A house cage
@@ -227,7 +227,7 @@ public sealed class CageService
             return (false, why);
         var (success, reason, _) = teleport.Apply(target, source, JourneyOrigin.Cage);
         if (!success)
-            return (false, (reason ?? "Teleport failed to start.").TrimEnd('.'));
+            return (false, (reason ?? "无法开始传送。").TrimEnd('.'));
         if (place.Kind == CagePlaceKind.House)
         {
             houseDoor = target.Position;
@@ -245,14 +245,14 @@ public sealed class CageService
             case CagePlaceKind.Territory:
                 if (Plugin.ObjectTable.LocalPlayer?.CurrentWorld.Value.Name.ExtractText() is not { Length: > 0 } here)
                 {
-                    why = "your character can't be read right now";
+                    why = "暂时无法读取角色信息";
                     return null;
                 }
                 return new TeleportTarget(here, place.Territory, 0, 0, false, position);
             case CagePlaceKind.Ward:
                 if (worlds.GetRowOrDefault(place.WorldId)?.Name.ExtractText() is not { Length: > 0 } wardWorld)
                 {
-                    why = "the cage's world is unknown";
+                    why = "笼子所在的服务器未知";
                     return null;
                 }
                 return new TeleportTarget(wardWorld, place.Territory, 0, place.Ward, place.Subdivision, position);
@@ -260,7 +260,7 @@ public sealed class CageService
                 HouseId house = place.HouseId;
                 if (house.IsApartment)
                 {
-                    why = "an apartment can't be travelled to - walk in yourself";
+                    why = "无法自动前往公寓，请自行进入";
                     return null;
                 }
                 uint district = house.TerritoryTypeId;
@@ -268,7 +268,7 @@ public sealed class CageService
                     || worlds.GetRowOrDefault(house.WorldId)?.Name.ExtractText() is not { Length: > 0 } houseWorld
                     || lifestream.TryGetPlotEntrance(district, house.PlotIndex) is not { } entrance)
                 {
-                    why = "the house's plot couldn't be found";
+                    why = "找不到房屋地块";
                     return null;
                 }
                 return new TeleportTarget(houseWorld, district, 0, house.WardIndex + 1, house.PlotIndex >= 30, entrance);
@@ -279,14 +279,14 @@ public sealed class CageService
     {
         var cage = config.ActiveCage;
         if (cage is null)
-            return LocalTestResult.Fail("There's no cage to open.", "tried to open your cage, but you aren't in one", RefusalCode.Other);
+            return LocalTestResult.Fail("没有可打开的笼子。", "尝试开笼，但你不在笼中", RefusalCode.Other);
         if (cage.PairingId != source?.Id)
-            return LocalTestResult.Fail("Refused: only the Owner who caged you can open it.", "tried to open your cage, but only the Owner who caged you can", RefusalCode.Caged);
+            return LocalTestResult.Fail("已拒绝，只有将你关入笼中的主人才能开笼。", "尝试开笼，但只有将你关入笼中的主人才能开笼", RefusalCode.Caged);
         var wasCaged = IsCaged;
-        Open(wasCaged ? $"{cage.OwnerName} opened it" : $"{cage.OwnerName} called it off");
+        Open(wasCaged ? $"{cage.OwnerName} 打开了笼子" : $"{cage.OwnerName} 取消了笼子");
         return wasCaged
-            ? LocalTestResult.Ok($"Cage \"{cage.Name}\" opened.", $"opened your cage \"{cage.Name}\"")
-            : LocalTestResult.Ok($"Armed cage \"{cage.Name}\" dropped.", $"called off the cage \"{cage.Name}\"");
+            ? LocalTestResult.Ok($"笼子「{cage.Name}」已打开。", $"打开了你的笼子「{cage.Name}」")
+            : LocalTestResult.Ok($"已取消等待中的笼子「{cage.Name}」。", $"取消了笼子「{cage.Name}」");
     }
 
     /// Panic, unpair, the timer and `cage open` all end here.
@@ -299,11 +299,11 @@ public sealed class CageService
         config.ActiveCage = null;
         config.Save();
         Plugin.Log.Information($"Cage \"{cage.Name}\" ended: {reason}.");
-        Notify(cage.Phase == CagePhase.Caged ? "Cage opened" : "Cage dropped", $"\"{cage.Name}\": {reason}.", NotificationType.Info);
+        Notify(cage.Phase == CagePhase.Caged ? "已开笼" : "已取消笼子", $"\"{cage.Name}\": {reason}.", NotificationType.Info);
         StateChanged?.Invoke();
     }
 
-    public void ReleaseAllForPanic() => Open("you used panic");
+    public void ReleaseAllForPanic() => Open("你执行了紧急停止");
 
     /// After something else dropped every movement claim: the next frame takes the cage's own claims again.
     public void ForgetClaims()
@@ -327,23 +327,23 @@ public sealed class CageService
         var now = DateTime.UtcNow;
         if (cage.PairingId is { } id && config.FindPairingById(id) is not { IsPaired: true })
         {
-            Open("the pairing that caged you ended");
+            Open("设置笼子的配对已结束");
             return;
         }
         if (cage.HasClosed && cage.EndsAtUtc is { } end && now >= end)
         {
-            Open("its time is up");
+            Open("时间已到");
             return;
         }
         if (cage.Phase == CagePhase.Armed && !cage.HasClosed && now >= cage.ArmExpiresAtUtc)
         {
-            Open("you weren't there before it stopped waiting");
+            Open("等待超时，你未到达");
             return;
         }
         // Never close a cage on a Sub who has since withdrawn the permission, re-armed or not.
         if (cage.Phase == CagePhase.Armed && (!config.Permissions.Cage || !config.CageAcknowledged))
         {
-            Open("you turned the Cage permission off");
+            Open("你关闭了笼子权限");
             return;
         }
 
@@ -373,7 +373,7 @@ public sealed class CageService
                 if (!navUnavailableNotified)
                 {
                     navUnavailableNotified = true;
-                    Notify("Cage waiting", $"\"{cage.Name}\" can't walk you in without vnavmesh. It closes once vnavmesh is available.", NotificationType.Warning);
+                    Notify("等待入笼", $"「{cage.Name}」需要 vnavmesh 才能让你走入笼中。vnavmesh 可用后会关笼。", NotificationType.Warning);
                 }
                 return;
             }
@@ -422,8 +422,8 @@ public sealed class CageService
         Plugin.Log.Information($"Cage \"{cage.Name}\" closed.");
         Closed?.Invoke(cage, broughtPending);
         broughtPending = false;
-        var until = cage.EndsAtUtc is { } end ? $"for {RestraintLock.Format(end - now)}" : "until they open it";
-        Notify("Caged", $"{cage.OwnerName} has you in \"{cage.Name}\" {until}. Panic still opens it.", NotificationType.Warning);
+        var until = cage.EndsAtUtc is { } end ? $"持续 {RestraintLock.Format(end - now)}" : "直到对方开笼";
+        Notify("已入笼", $"{cage.OwnerName} 将你关入「{cage.Name}」，{until}。紧急停止仍可开笼。", NotificationType.Warning);
         StateChanged?.Invoke();
     }
 
@@ -433,7 +433,7 @@ public sealed class CageService
         cage.Phase = CagePhase.Armed;
         config.Save();
         Plugin.Log.Information($"Cage \"{cage.Name}\" re-armed: the Sub left its place.");
-        Notify("Cage waiting", $"You left \"{cage.Name}\". It closes again when you're next there.", NotificationType.Info);
+        Notify("等待入笼", $"你已离开「{cage.Name}」。下次到达时会重新关笼。", NotificationType.Info);
         StateChanged?.Invoke();
     }
 
@@ -491,7 +491,7 @@ public sealed class CageService
         {
             case NavStatus.Unreachable:
             case NavStatus.NoPath:
-                MoveCageToSub(cage, player, "can't be reached from here");
+                MoveCageToSub(cage, player, "从这里无法到达");
                 return;
             case NavStatus.Preparing:
             case NavStatus.Mounting:
@@ -507,7 +507,7 @@ public sealed class CageService
             progressAt = now;
         }
         else if (now - progressAt >= GiveUpAfter)
-            MoveCageToSub(cage, player, "made no progress");
+            MoveCageToSub(cage, player, "未能继续前进");
     }
 
     private void MoveCageToSub(SubCageState cage, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, string why)
@@ -519,7 +519,7 @@ public sealed class CageService
         config.Save();
         StopWalk();
         Plugin.Log.Information($"Cage \"{cage.Name}\" walk-in {why}; the cage moved to the Sub.");
-        Notify("Cage moved", $"You couldn't be walked into \"{cage.Name}\", so it closed where you stand.", NotificationType.Info);
+        Notify("笼子已移动", $"无法带你走入「{cage.Name}」，已在你脚下关笼。", NotificationType.Info);
         UpdateGeometry(cage, player.Position);
         Confine(cage);
     }
@@ -591,7 +591,7 @@ public sealed class CageService
         if (Vector3.Distance(player.Position, plotEntrance) > DoorSearch || now - doorSince.Value >= DoorGiveUp)
         {
             StopDoorWalk();
-            Notify("Cage waiting", $"You couldn't be taken inside for \"{cage.Name}\". It closes once you go in.", NotificationType.Info);
+            Notify("等待入笼", $"无法带你进入「{cage.Name}」所在的室内，进入后会关笼。", NotificationType.Info);
             return;
         }
         movementLock.EngageSuppressInput(LockOwner);

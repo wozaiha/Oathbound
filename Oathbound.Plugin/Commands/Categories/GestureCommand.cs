@@ -346,7 +346,7 @@ public sealed class GestureCommand
         heldUntilTicks = holdSeconds is { } seconds ? now + playDelayMs + Math.Clamp(seconds, MinHoldSeconds, MaxHoldSeconds) * 1000L : null;
         holdEnded = onEnd;
         Plugin.Log.Debug($"Holding for {trigger.DisplayName}: emote {heldEmote?.EmoteId.ToString() ?? "unknown"}, " +
-            (heldUntilTicks is not null ? $"timed {holdSeconds}s" : heldEmote is { Looping: false } ? "one-shot" : "holds until stopped") + ".");
+            (heldUntilTicks is not null ? $"定时 {holdSeconds} 秒" : heldEmote is { Looping: false } ? "one-shot" : "保持至停止") + ".");
         movementLock.EngageImmobilize(HoldOwner);
     }
 

@@ -18,7 +18,7 @@ public sealed class ChatSender
     private readonly Dictionary<Guid, DateTime> lastReminderUtc = new();
 
     public const string UpdateReminderText =
-        "[Oathbound] I've updated Oathbound - commands between us now need you to update too. Please update the plugin in /xlplugins.";
+        "[Oathbound] 我已更新 Oathbound，你也需要更新才能继续互发命令。请在 /xlplugins 中更新插件。";
 
     public bool SendRoll(string command)
     {

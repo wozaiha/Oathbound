@@ -255,20 +255,20 @@ public sealed class TutorialService : IDisposable
         {
             ImGui.Spacing();
             ImGui.PushStyleColor(ImGuiCol.Text, Theme.Caution);
-            ImGui.TextUnformatted(step.MissingText ?? "This part isn't on screen right now - it may need a plugin, a pairing, or something added first. Next keeps going.");
+            ImGui.TextUnformatted(step.MissingText ?? "此部分暂未显示。可能需要安装插件、完成配对或先添加内容。点击「下一步」继续。");
             ImGui.PopStyleColor();
         }
         ImGui.PopTextWrapPos();
 
         ImGui.Spacing();
         var last = stepIndex + 1 >= t.Steps.Count;
-        if (ImGui.Button(last ? "Finish" : "Next"))
+        if (ImGui.Button(last ? "完成" : "下一步"))
             Next();
         ImGui.SameLine();
-        if (ImGui.Button("Skip tour"))
+        if (ImGui.Button("跳过教程"))
             End();
         ImGui.SameLine();
-        if (ImGui.Button("Exit"))
+        if (ImGui.Button("退出"))
             End();
 
         lastBubbleSize = ImGui.GetWindowSize();
@@ -277,7 +277,7 @@ public sealed class TutorialService : IDisposable
 
     private string StepText(TourStep step) =>
         step.Anchor == TutorialAnchors.QuickAccess && quickAccessHidden()
-            ? step.Text + "\n\nIt's hidden right now: turn it back on in Dalamud's settings, under Server Info Bar."
+            ? step.Text + "\n\n当前已隐藏。请前往 Dalamud 设置中的「服务器信息栏」重新启用。"
             : step.Text;
 
     /// Right of the control, else left, else below; clamped to the screen. Centered when there's nothing to point at.

@@ -297,7 +297,7 @@ public sealed class RevocationService
             config.SaveNow();
             PairingRevoked?.Invoke();
         }
-        Commands.OathboundChat.Print($"Your pairing with {peerName}@{peerWorld} has ended - it was unpaired.");
+        Commands.OathboundChat.Print($"你与 {peerName}@{peerWorld} 的配对已解除。");
     }
 
     /// Returns true if the pairing is still active afterwards.

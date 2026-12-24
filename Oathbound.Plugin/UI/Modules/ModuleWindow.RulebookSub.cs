@@ -25,22 +25,22 @@ public sealed partial class ModuleWindow
         var config = plugin.Configuration;
         var service = plugin.RulebookService;
         var state = pairing.Rulebook;
-        IconGlyph.WrappedDisabled($"Rules {pairing.PeerName} wrote for you. Nothing runs until you accept it; once accepted, only they can change or remove a rule.");
+        IconGlyph.WrappedDisabled($"{pairing.PeerName} 为你编写的规则。接受前不会执行，接受后仅对方可以更改或移除规则。");
 
         if (config.RulebookSuspended)
         {
             using (Section.Begin("rbSubSuspended"))
             {
-                Status.Line(StatusKind.Caution, "Your rulebooks are paused because panic was triggered. Nothing fires until you resume.");
-                if (ImGui.Button("Resume rulebooks"))
+                Status.Line(StatusKind.Caution, "紧急停止已暂停规则手册，手动恢复前不会触发。");
+                if (ImGui.Button("恢复规则手册"))
                     service.Resume();
             }
         }
         else if (!config.Permissions.Rulebook || !config.RulebookAcknowledged)
         {
             Status.Line(StatusKind.Caution, config.RulebookAcknowledged
-                ? "Your Rulebook permission is off, so nothing fires. You can still review what arrives. Turn it on in Settings > Permissions."
-                : "Your Rulebook permission is off, so nothing fires. You can still review what arrives. Read its acknowledgement in Settings > ToS, then turn it on in Settings > Permissions.");
+                ? "规则手册权限已关闭，规则不会触发。你仍可查看收到的内容。可前往「设置 > 权限」启用。"
+                : "规则手册权限已关闭，规则不会触发。你仍可查看收到的内容。请先在「设置 > 服务条款」确认风险，再前往「设置 > 权限」启用。");
             DrawOpenPermissionButton(config.RulebookAcknowledged, "rulebookPerm");
         }
 
@@ -49,21 +49,21 @@ public sealed partial class ModuleWindow
 
         if (state.Pending is { } pending)
         {
-            using (Section.Begin("rbSubPending", $"New version {pending.Version} to review"))
+            using (Section.Begin("rbSubPending", $"待审核的新版本 {pending.Version}"))
             {
                 var startsOver = pending.ResetCount > state.AppliedResetCount;
                 if (startsOver)
-                    Status.Line(StatusKind.Caution, $"{pairing.PeerName ?? "Your Owner"} is starting over. Accepting clears your oaths (running ones end with no outcome), your points, switched-off rules and history, and offers every oath again.");
+                    Status.Line(StatusKind.Caution, $"{pairing.PeerName ?? "你的主人"} 将重新开始。接受会清空誓约、积分、已关闭的规则和历史记录。进行中的誓约将结束且不触发结果，所有誓约会重新发出邀请。");
                 using (Section.List("rbSubPendingDiff", Scaled(300)))
-                    DrawRulebookDiff(startsOver ? null : state.Accepted, pending, startsOver ? new Dictionary<string, OathState>() : state.Oaths, pairing.PeerName ?? "your Owner");
+                    DrawRulebookDiff(startsOver ? null : state.Accepted, pending, startsOver ? new Dictionary<string, OathState>() : state.Oaths, pairing.PeerName ?? "你的主人");
                 using (ImRaii.Disabled(plugin.CageService.IsCaged))
                 {
                     if (rbDeclineVersion != pending.Version)
                     {
-                        if (ImGui.Button("Accept"))
+                        if (ImGui.Button("接受"))
                             service.AcceptPending(pairing);
                         ImGui.SameLine();
-                        if (ImGui.Button("Decline"))
+                        if (ImGui.Button("拒绝"))
                         {
                             rbDeclineVersion = pending.Version;
                             rbDeclineReason = "";
@@ -72,50 +72,50 @@ public sealed partial class ModuleWindow
                     else
                     {
                         Layout.ItemWidth(Scaled(320));
-                        ImGui.InputTextWithHint("##rbDeclineReason", "Reason for your Owner (optional)", ref rbDeclineReason, CommandComposer.DecisionReasonMaxChars);
-                        if (ImGui.Button($"Decline v{pending.Version}"))
+                        ImGui.InputTextWithHint("##rbDeclineReason", "告知主人的原因（可选）", ref rbDeclineReason, CommandComposer.DecisionReasonMaxChars);
+                        if (ImGui.Button($"拒绝 v{pending.Version}"))
                         {
                             service.DeclinePending(pairing, rbDeclineReason);
                             rbDeclineVersion = null;
                             rbDeclineReason = "";
                         }
                         ImGui.SameLine();
-                        if (ImGui.Button("Cancel##rbDecline"))
+                        if (ImGui.Button("取消##rbDecline"))
                             rbDeclineVersion = null;
                     }
                 }
                 IconGlyph.HelpMarker(plugin.CageService.IsCaged
-                    ? "You can accept or decline this once your cage opens."
-                    : "Declining keeps the version you already accepted running. Your Owner is told you declined, with your reason if you give one.");
+                    ? "开笼后才能接受或拒绝。"
+                    : "拒绝后继续执行已接受的版本。主人会收到拒绝通知和你填写的原因（如有）。");
             }
         }
 
         if (state.Accepted is not { } accepted)
         {
             if (state.Pending is null)
-                IconGlyph.WrappedDisabled("No rulebook yet. When your Owner publishes one, it shows up here.");
+                IconGlyph.WrappedDisabled("尚无规则手册。主人发布后将显示在此处。");
             return;
         }
 
         var offers = state.Oaths.Where(kv => kv.Value.Status == OathStatus.Offered).ToList();
         if (offers.Count > 0)
         {
-            using (Section.Begin("rbSubOffers", "Oaths offered to you"))
+            using (Section.Begin("rbSubOffers", "收到的誓约邀请"))
             {
                 foreach (var (id, s) in offers)
                 {
                     if (accepted.Oaths.FirstOrDefault(o => o.Id == id) is not { } oath)
                         continue;
                     ImGui.PushID(id);
-                    ImGui.TextUnformatted(string.IsNullOrWhiteSpace(oath.Name) ? "Oath" : oath.Name);
+                    ImGui.TextUnformatted(string.IsNullOrWhiteSpace(oath.Name) ? "誓约" : oath.Name);
                     DrawRuleSummary(RuleSentence.For(oath), OathText.Lines(oath));
                     if (OathConditions.IsRitual(oath.Condition))
-                        IconGlyph.WrappedDisabled("Resets at midnight - today counts as the first day.");
-                    IconGlyph.WrappedDisabled($"Offer ends {TimeText.Until(s.OfferedUnixSeconds + (long)RulebookService.OfferLifetime.TotalSeconds)}.");
-                    if (ImGui.Button("I swear"))
+                        IconGlyph.WrappedDisabled("午夜重置，今天算第一天。");
+                    IconGlyph.WrappedDisabled($"邀请于 {TimeText.Until(s.OfferedUnixSeconds + (long)RulebookService.OfferLifetime.TotalSeconds)} 结束。");
+                    if (ImGui.Button("我宣誓"))
                         service.AcceptOath(pairing, id);
                     ImGui.SameLine();
-                    if (ImGui.Button("Decline"))
+                    if (ImGui.Button("拒绝"))
                         service.DeclineOath(pairing, id);
                     ImGui.Separator();
                     ImGui.PopID();
@@ -124,46 +124,46 @@ public sealed partial class ModuleWindow
         }
 
         DrawToday(pairing, accepted);
-        DrawPointsPanel("rbSubPoints", PointsSummary.From(accepted, pairing.PeerName ?? "your Owner"), state.LedgerScore, sub: true);
+        DrawPointsPanel("rbSubPoints", PointsSummary.From(accepted, pairing.PeerName ?? "你的主人"), state.LedgerScore, sub: true);
         DrawSubLadder(pairing, accepted);
-        if (ImGui.CollapsingHeader("Your oaths, all rules, the shop and activity###rbSubAll"))
+        if (ImGui.CollapsingHeader("我的誓约、全部规则、商店与动态###rbSubAll"))
             TwoColumns("rbSubColumns", () => DrawSubRulebookOaths(pairing, state, accepted), () => DrawSubRulebookRules(pairing, state, accepted, service));
     }
 
     /// Delivery problems in either direction; each stays until the next item gets through.
     private static void DrawSubRulebookDelivery(PairingState pairing, RulebookPairingState state)
     {
-        var owner = pairing.PeerName ?? "Your Owner";
+        var owner = pairing.PeerName ?? "你的主人";
         if (state.RulebookDelivery.LastFailureCode is { } failure)
-            Status.Line(StatusKind.Error, $"The last rulebook from {owner} couldn't be read: {MailboxStatusText.OwnFailure(failure)}. Their plugin has been told.");
+            Status.Line(StatusKind.Error, $"无法读取 {owner} 上次发送的规则手册：{MailboxStatusText.OwnFailure(failure)}。已通知对方插件。");
         if (MailboxStatusText.IsProblem(state.RulebookDelivery.PeerSenderCode))
-            IconGlyph.WrappedDisabled($"{owner}'s plugin {MailboxStatusText.SenderProblem(state.RulebookDelivery.PeerSenderCode, "rulebook")}.");
+            IconGlyph.WrappedDisabled($"{owner} 的插件{MailboxStatusText.SenderProblem(state.RulebookDelivery.PeerSenderCode, "规则手册")}。");
         if (state.ReportUploadError is { } error)
-            Status.Line(StatusKind.Error, $"Your activity report to {owner} couldn't be sent: {error} It's tried again by itself.");
+            Status.Line(StatusKind.Error, $"向 {owner} 发送动态报告失败：{error} 将自动重试。");
         if (Relay.MailboxStatusService.Evaluate(state.ReportDelivery, state.NextReportSequence) == Relay.MailboxSentState.Rejected)
-            Status.Line(StatusKind.Error, $"{owner}'s plugin couldn't read your last activity report: {MailboxStatusText.Reject(state.ReportDelivery.PeerReceiptCode)}."
-                + (Relay.MailboxStatusService.ShouldResend(state.ReportDelivery, state.NextReportSequence) ? " It's sent again by itself." : ""));
+            Status.Line(StatusKind.Error, $"{owner} 的插件无法读取你上次的动态报告：{MailboxStatusText.Reject(state.ReportDelivery.PeerReceiptCode)}。"
+                + (Relay.MailboxStatusService.ShouldResend(state.ReportDelivery, state.NextReportSequence) ? " 将自动重发。" : ""));
     }
 
     private void DrawSubRulebookOaths(PairingState pairing, RulebookPairingState state, RulebookDocument accepted)
     {
         var open = state.Oaths.Where(kv => kv.Value.Status == OathStatus.Open && kv.Value.Terms is not null).ToList();
-        using (Section.Begin("rbSubOpen", "Your oaths"))
+        using (Section.Begin("rbSubOpen", "你的誓约"))
         {
             if (open.Count == 0)
-                IconGlyph.WrappedDisabled("No open oaths.");
+                IconGlyph.WrappedDisabled("暂无生效中的誓约。");
             foreach (var (id, s) in open)
             {
                 var terms = s.Terms!;
-                ImGui.TextUnformatted(string.IsNullOrWhiteSpace(terms.Name) ? "Oath" : terms.Name);
+                ImGui.TextUnformatted(string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name);
                 IconGlyph.WrappedDisabled($"{OathText.Describe(terms)}. {OathStatusText(s.Status, s.ScopeEndsUnixSeconds)}" +
-                    (terms.Scope == OathScope.NextDuty && !s.DutyEntered ? " Starts with your next duty." : ""));
+                    (terms.Scope == OathScope.NextDuty && !s.DutyEntered ? " 从下次副本开始。" : ""));
                 if (OathConditions.CountsTimes(terms.Condition))
                 {
                     var due = RitualCalendar.RepeatEnd(s.PeriodStartUnixSeconds, terms.PeriodDays);
                     var done = s.PeriodCount >= terms.TimesPerPeriod;
                     IconGlyph.WrappedColored(done ? Theme.Ok : Theme.Caution,
-                        done ? $"Done for now - next stretch starts {TimeText.Until(due)}." : $"{s.PeriodCount}/{terms.TimesPerPeriod} done - due {TimeText.Until(due)}.");
+                        done ? $"本周期已完成，下个周期从 {TimeText.Until(due)} 开始。" : $"已完成 {s.PeriodCount}/{terms.TimesPerPeriod}，截止时间 {TimeText.Until(due)}。");
                 }
                 if (OathConditions.IsRitual(terms.Condition) && s.ScopeEndsUnixSeconds is { } ends)
                 {
@@ -173,9 +173,9 @@ public sealed partial class ModuleWindow
                     var total = Math.Max(1, (days + period - 1) / period);
                     var current = Math.Clamp((RitualCalendar.LocalDate(s.PeriodStartUnixSeconds) - firstDay).Days / period + 1, 1, total);
                     var unit = OathText.Unit(terms);
-                    IconGlyph.WrappedDisabled($"{char.ToUpperInvariant(unit[0])}{unit[1..]} {current} of {total}, resets at midnight. " + (s.MissedPeriods > 0
-                        ? $"{s.MissedPeriods} missed, so it ends as broken."
-                        : "The kept outcome applies when the oath ends, if none is missed."));
+                    IconGlyph.WrappedDisabled($"第 {current} / {total} {unit}，午夜重置。 " + (s.MissedPeriods > 0
+                        ? $"已错过 {s.MissedPeriods} 次，结束时将判定违约。"
+                        : "如果没有漏做，誓约结束时将执行履约结果。"));
                 }
                 if (terms.Condition == OathCondition.GreetOwner)
                     DrawPerform(pairing, id, terms);
@@ -189,7 +189,7 @@ public sealed partial class ModuleWindow
         var draws = state.Activity.Where(e => e.Kind == RulebookEventKind.CardDrawn).Reverse().Take(5).ToList();
         if (draws.Count > 0)
         {
-            using (Section.Begin("rbSubLedger", "Recent card draws"))
+            using (Section.Begin("rbSubLedger", "最近抽牌记录"))
             {
                 foreach (var d in draws)
                     IconGlyph.WrappedDisabled($"{TimeText.Ago(d.At)} - {d.Text}");
@@ -199,11 +199,11 @@ public sealed partial class ModuleWindow
 
     private void DrawSubRulebookRules(PairingState pairing, RulebookPairingState state, RulebookDocument accepted, Rulebook.RulebookService service)
     {
-        using (Section.Begin("rbSubRules", "Rules"))
+        using (Section.Begin("rbSubRules", "规则"))
         {
-            IconGlyph.WrappedDisabled($"Everything in the version you accepted. Only {pairing.PeerName ?? "your Owner"} can change or remove a rule. Your safeword, or turning the Rulebook permission off, pauses all of it.");
-            var sentences = RuleSentence.ById(accepted, pairing.PeerName ?? "your Owner");
-            var groups = RuleText.All(accepted, pairing.PeerName ?? "your Owner")
+            IconGlyph.WrappedDisabled($"这里列出了已接受版本的全部内容。只有 {pairing.PeerName ?? "你的主人"} 可以更改或移除规则。使用安全词或关闭规则手册权限可全部暂停。");
+            var sentences = RuleSentence.ById(accepted, pairing.PeerName ?? "你的主人");
+            var groups = RuleText.All(accepted, pairing.PeerName ?? "你的主人")
                 .Where(r => r.Id != DrawOnSettings.RuleId || accepted.DrawOn.Any)
                 .GroupBy(r => SubRuleTab(r.Kind))
                 .OrderBy(g => Array.IndexOf(SubRuleTabs, g.Key))
@@ -238,18 +238,18 @@ public sealed partial class ModuleWindow
             }
         }
 
-        using (Section.Begin("rbSubActivity", "Activity"))
+        using (Section.Begin("rbSubActivity", "活动"))
         {
             using (Section.List("rbSubActivityList", Scaled(200)))
             {
                 if (state.Activity.Count == 0)
-                    IconGlyph.WrappedDisabled("Nothing yet.");
+                    IconGlyph.WrappedDisabled("暂无内容。");
                 foreach (var e in Enumerable.Reverse(state.Activity).Take(50))
                     IconGlyph.WrappedDisabled($"{TimeText.Ago(e.At)} - {e.Text}");
             }
             var held = service.Queue.HeldCount(pairing.Id);
             if (held > 0)
-                IconGlyph.WrappedDisabled($"{held} consequence(s) waiting until you're out of combat or the cutscene ends.");
+                IconGlyph.WrappedDisabled($"有 {held} 项结果等待脱战或过场动画结束后执行。");
         }
     }
 
@@ -267,10 +267,10 @@ public sealed partial class ModuleWindow
         {
             var left = terms.Strikes - s.StrikesUsed;
             IconGlyph.WrappedColored(left == 0 ? Theme.Caution : Theme.Muted,
-                left == 0 ? "No strikes left - the next slip breaks it." : $"{left} of {terms.Strikes} strikes left.");
+                left == 0 ? "警告次数已用尽，下次失误即违约。" : $"剩余警告次数：{left} / {terms.Strikes}。");
         }
         if (terms.StreakEvery > 0)
-            IconGlyph.WrappedDisabled($"Streak: {s.Streak} in a row (bonus every {terms.StreakEvery}).");
+            IconGlyph.WrappedDisabled($"连续达成 {s.Streak} 次（每 {terms.StreakEvery} 次获得奖励）。");
 
         switch (terms.Condition)
         {
@@ -278,38 +278,38 @@ public sealed partial class ModuleWindow
             {
                 var outfitName = pairing.Rulebook.OwnerOutfit?.DesignName;
                 if (outfitName is null)
-                    IconGlyph.WrappedDisabled($"Nothing to keep on until {pairing.PeerName} puts an outfit on you.");
+                    IconGlyph.WrappedDisabled($"在 {pairing.PeerName} 为你设置套装前暂无穿着要求。");
                 else if (s.GraceEndsUnixSeconds is { } graceEnds)
-                    Status.Line(StatusKind.Caution, $"{outfitName} came off - put it back on {TimeText.Until(graceEnds)}.");
+                    Status.Line(StatusKind.Caution, $"{outfitName} 已脱下，请及时穿回（{TimeText.Left(graceEnds)}）。");
                 else
-                    IconGlyph.WrappedDisabled($"Keeping on: {outfitName}.");
-                if (outfitName is not null && ImGui.Button("Put it back on"))
+                    IconGlyph.WrappedDisabled($"需保持穿着：{outfitName}。");
+                if (outfitName is not null && ImGui.Button("重新穿上"))
                     rbPutBackError = service.PutBackOn(pairing);
                 if (rbPutBackError is not null)
                     Status.Line(StatusKind.Error, rbPutBackError);
                 break;
             }
             case OathCondition.StayAtSide when s.GraceEndsUnixSeconds is { } sideEnds:
-                Status.Line(StatusKind.Caution, $"Too far from {pairing.PeerName} - get back within {terms.RangeYalms:0} yalms {TimeText.Until(sideEnds)}.");
+                Status.Line(StatusKind.Caution, $"距离 {pairing.PeerName} 过远，请回到 {terms.RangeYalms:0} 码内（{TimeText.Left(sideEnds)}）。");
                 break;
             case OathCondition.AskBeforeLogoff:
                 IconGlyph.WrappedColored(s.LeaveGrantedUntilUnixSeconds > now ? Theme.Ok : Theme.Muted,
                     s.LeaveGrantedUntilUnixSeconds > now
-                        ? $"You have leave to log off until {TimeText.Date(s.LeaveGrantedUntilUnixSeconds)}."
-                        : $"Ask {pairing.PeerName} before you log off.");
+                        ? $"你已获准在 {TimeText.Date(s.LeaveGrantedUntilUnixSeconds)} 前下线。"
+                        : $"下线前请先征得 {pairing.PeerName} 同意。");
                 break;
         }
 
         if (terms.Recurrence != OathRecurrence.Once)
         {
             if (s.StopRenewing)
-                IconGlyph.WrappedDisabled("This is the last run - it won't start again.");
+                IconGlyph.WrappedDisabled("本轮结束后不再重新开始。");
             else
             {
-                IconGlyph.WrappedDisabled(terms.Recurrence == OathRecurrence.Renew ? "Starts again by itself when it ends." : "Offered to you again when it ends.");
-                if (ImGui.Button("Stop renewing"))
+                IconGlyph.WrappedDisabled(terms.Recurrence == OathRecurrence.Renew ? "结束后自动重新开始。" : "结束后会再次邀请你。");
+                if (ImGui.Button("停止续约"))
                     service.StopRenewing(pairing, oathId);
-                IconGlyph.HelpMarker("This run still counts and is judged as usual; it just won't start again afterwards.");
+                IconGlyph.HelpMarker("本轮仍会正常结算，之后不再自动开始。");
             }
         }
         ImGui.PopID();
@@ -318,35 +318,35 @@ public sealed partial class ModuleWindow
     private void DrawSubShop(PairingState pairing, RulebookDocument accepted)
     {
         var service = plugin.RulebookService;
-        using var section = Section.Begin("rbSubShop", "Shop");
-        IconGlyph.WrappedDisabled($"Spend your points ({pairing.Rulebook.LedgerScore}). Only you can buy something here.");
+        using var section = Section.Begin("rbSubShop", "商店");
+        IconGlyph.WrappedDisabled($"消费你的积分（{pairing.Rulebook.LedgerScore}）。只有你可以在这里购物。");
         foreach (var item in accepted.Shop)
         {
             ImGui.PushID(item.Id);
-            ImGui.TextUnformatted(string.IsNullOrWhiteSpace(item.Name) ? "Item" : item.Name);
+            ImGui.TextUnformatted(string.IsNullOrWhiteSpace(item.Name) ? "物品" : item.Name);
             DrawRuleSummary(RuleSentence.For(item), RuleText.Shop(item));
             var blocker = service.BuyBlocker(pairing, item);
             if (rbShopConfirm == item.Id)
             {
-                ImGui.TextUnformatted($"Spend {item.Price} points?");
+                ImGui.TextUnformatted($"花费 {item.Price} 积分吗？");
                 ImGui.SameLine();
                 using (ImRaii.Disabled(blocker is not null))
                 {
-                    if (ImGui.Button("Yes, buy it"))
+                    if (ImGui.Button("确认购买"))
                     {
-                        rbShopResult = service.Buy(pairing, item.Id) is { } buyError ? StatusMessage.Error(buyError) : StatusMessage.Ok($"Bought \"{item.Name}\".");
+                        rbShopResult = service.Buy(pairing, item.Id) is { } buyError ? StatusMessage.Error(buyError) : StatusMessage.Ok($"已购买「{item.Name}」。");
                         rbShopConfirm = null;
                     }
                 }
                 ImGui.SameLine();
-                if (ImGui.Button("Cancel"))
+                if (ImGui.Button("取消"))
                     rbShopConfirm = null;
             }
             else
             {
                 using (ImRaii.Disabled(blocker is not null))
                 {
-                    if (ImGui.Button($"Buy ({item.Price})"))
+                    if (ImGui.Button($"购买（{item.Price}）"))
                         rbShopConfirm = item.Id;
                 }
                 if (blocker is not null)
@@ -375,14 +375,14 @@ public sealed partial class ModuleWindow
 
         ImGui.Spacing();
         ImGui.Separator();
-        IconGlyph.Text(FontAwesomeIcon.Scroll, "Your oaths");
+        IconGlyph.Text(FontAwesomeIcon.Scroll, "你的誓约");
         if (config.RulebookSuspended)
-            Status.Line(StatusKind.Caution, "Paused since panic - resume them in the Rulebook.");
+            Status.Line(StatusKind.Caution, "紧急停止后已暂停，请在规则手册中恢复。");
         foreach (var (pairing, id, s) in rows)
         {
             var terms = s.Terms!;
             ImGui.PushID($"headerOath_{pairing.Id}_{id}");
-            var name = string.IsNullOrWhiteSpace(terms.Name) ? "Oath" : terms.Name;
+            var name = string.IsNullOrWhiteSpace(terms.Name) ? "誓约" : terms.Name;
             if (subPairings.Count > 1)
                 name += $" ({pairing.PeerName})";
             ImGui.AlignTextToFramePadding();
@@ -403,8 +403,8 @@ public sealed partial class ModuleWindow
             }
             else if (terms.Condition == OathCondition.KeepItOn && s.GraceEndsUnixSeconds is not null && pairing.Rulebook.OwnerOutfit?.DesignName is not null)
             {
-                ContinueRowOrWrap(ButtonWidth("Put it back on"));
-                if (ImGui.Button("Put it back on"))
+                ContinueRowOrWrap(ButtonWidth("重新穿上"));
+                if (ImGui.Button("重新穿上"))
                     rbPutBackError = plugin.RulebookService.PutBackOn(pairing);
                 if (rbPutBackError is not null)
                     Status.Line(StatusKind.Error, rbPutBackError);
@@ -417,24 +417,24 @@ public sealed partial class ModuleWindow
     {
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         if (terms.Scope == OathScope.NextDuty && !s.DutyEntered)
-            return ("starts with your next duty", Theme.TextMuted);
+            return ("从下次副本开始", Theme.TextMuted);
         switch (terms.Condition)
         {
             case OathCondition.KeepItOn when s.GraceEndsUnixSeconds is { } graceEnds:
-                return ($"came off - put it back on {TimeText.Until(graceEnds)}", Theme.Caution);
+                return ($"已脱下，请及时穿回（{TimeText.Left(graceEnds)}）", Theme.Caution);
             case OathCondition.StayAtSide when s.GraceEndsUnixSeconds is { } sideEnds:
-                return ($"too far - get back {TimeText.Until(sideEnds)}", Theme.Caution);
+                return ($"距离过远，请返回（{TimeText.Left(sideEnds)}）", Theme.Caution);
             case OathCondition.AskBeforeLogoff:
                 return s.LeaveGrantedUntilUnixSeconds > now
-                    ? ($"leave to log off until {TimeText.Date(s.LeaveGrantedUntilUnixSeconds)}", Theme.Ok)
-                    : ($"ask {pairing.PeerName} before you log off", Theme.TextMuted);
+                    ? ($"已获准在 {TimeText.Date(s.LeaveGrantedUntilUnixSeconds)} 前下线", Theme.Ok)
+                    : ($"下线前请先询问 {pairing.PeerName}", Theme.TextMuted);
         }
         if (OathConditions.CountsTimes(terms.Condition))
         {
             var due = RitualCalendar.RepeatEnd(s.PeriodStartUnixSeconds, terms.PeriodDays);
             return s.PeriodCount >= terms.TimesPerPeriod
-                ? ("done for now", Theme.Ok)
-                : ($"{s.PeriodCount}/{terms.TimesPerPeriod} - due {TimeText.Until(due)}", Theme.Caution);
+                ? ("本周期已完成", Theme.Ok)
+                : ($"{s.PeriodCount}/{terms.TimesPerPeriod} · 截止 {TimeText.Until(due)}", Theme.Caution);
         }
         return null;
     }
@@ -445,20 +445,20 @@ public sealed partial class ModuleWindow
         ImGui.PushID($"perform_{oathId}");
         if (service.IsPerforming(pairing, oathId))
         {
-            var left = service.PerformSecondsLeft is { } seconds ? $" - {Math.Ceiling(seconds):0}s left" : "";
-            Status.Line(StatusKind.Caution, $"Performing{left}. Stay put until it ends.");
+            var left = service.PerformSecondsLeft is { } seconds ? $" · 剩余 {Math.Ceiling(seconds):0} 秒" : "";
+            Status.Line(StatusKind.Caution, $"正在执行{left}，请保持不动直至结束。");
         }
         else
         {
             var blocker = service.PerformBlocker(pairing, oathId);
             using (ImRaii.Disabled(blocker is not null))
             {
-                if (ImGui.Button($"Perform ({OathText.Hold(terms)})"))
+                if (ImGui.Button($"执行（{OathText.Hold(terms)}）"))
                     rbPerformError = service.Perform(pairing, oathId);
             }
-            var full = string.IsNullOrEmpty(terms.AnimationId) ? "" : $"\n\nAnimation: {terms.AnimationLabel}";
-            IconGlyph.HelpMarker($"Plays {OathText.Greeting(terms)} at {pairing.PeerName} and holds you in place for {OathText.Hold(terms)}. It counts once the hold ends; panic or a stop before then doesn't count.{full}");
-            if (blocker is not null && blocker != "Done for now.")
+            var full = string.IsNullOrEmpty(terms.AnimationId) ? "" : $"\n\n动画：{terms.AnimationLabel}";
+            IconGlyph.HelpMarker($"对 {pairing.PeerName} 播放 {OathText.Greeting(terms)}，并在原地保持 {OathText.Hold(terms)}。结束后才计入，提前停止或紧急停止不计入。{full}");
+            if (blocker is not null && blocker != "本周期已完成。")
                 IconGlyph.WrappedDisabled(blocker);
             if (rbPerformError is not null)
                 Status.Line(StatusKind.Error, rbPerformError);
@@ -478,10 +478,10 @@ public sealed partial class ModuleWindow
             {
                 if (id == DrawOnSettings.RuleId && !pending.DrawOn.Any)
                     continue;
-                Status.Line(StatusKind.Ok, $"New {rule.Kind.ToLowerInvariant()}: {rule.Name}");
+                Status.Line(StatusKind.Ok, $"新增{rule.Kind.ToLowerInvariant()}：{rule.Name}");
             }
             else if (old.Summary != rule.Summary || old.Name != rule.Name)
-                Status.Line(StatusKind.Caution, $"Changed {rule.Kind.ToLowerInvariant()}: {rule.Name}");
+                Status.Line(StatusKind.Caution, $"已更改{rule.Kind.ToLowerInvariant()}：{rule.Name}");
             else
                 continue;
             ImGui.PushID(id);
@@ -491,35 +491,35 @@ public sealed partial class ModuleWindow
         }
         foreach (var (id, rule) in before.Where(kv => !after.ContainsKey(kv.Key)))
         {
-            IconGlyph.WrappedColored(Theme.TextMuted, $"Removed {rule.Kind.ToLowerInvariant()}: {rule.Name}");
+            IconGlyph.WrappedColored(Theme.TextMuted, $"已移除{rule.Kind.ToLowerInvariant()}：{rule.Name}");
             any = true;
         }
         foreach (var (id, s) in oaths.Where(kv => kv.Value.Status == OathStatus.Open && kv.Value.Terms is not null))
         {
             var running = s.Terms!;
-            var name = string.IsNullOrWhiteSpace(running.Name) ? "oath" : running.Name;
+            var name = string.IsNullOrWhiteSpace(running.Name) ? "誓约" : running.Name;
             if (pending.Oaths.FirstOrDefault(o => o.Id == id) is not { } next)
-                Status.Line(StatusKind.Caution, $"Accepting ends your running oath \"{name}\" with no outcome.");
+                Status.Line(StatusKind.Caution, $"接受后，进行中的誓约「{name}」将结束且不触发结果。");
             else if (!RulebookService.SameTermsIgnoringName(running, next))
-                Status.Line(StatusKind.Caution, $"Accepting switches your running oath \"{name}\" to these terms and restarts it.");
+                Status.Line(StatusKind.Caution, $"接受后，进行中的誓约「{name}」将按新条款重新开始。");
             else
                 continue;
             any = true;
         }
         if (!any)
-            IconGlyph.WrappedDisabled("Nothing changed compared to the version you accepted.");
+            IconGlyph.WrappedDisabled("与已接受的版本相比没有变化。");
     }
 
     private static string OathStatusText(OathStatus status, long? scopeEnds) => status switch
     {
-        OathStatus.Offered => "Offered, waiting for an answer.",
-        OathStatus.Declined => "Declined.",
-        OathStatus.Expired => "Offer expired.",
-        OathStatus.Withdrawn => "Withdrawn.",
-        OathStatus.Open => scopeEnds is { } ends ? $"Open, ends {TimeText.Until(ends)}." : "Open.",
-        OathStatus.Kept => "Kept.",
-        OathStatus.Broken => "Broken.",
-        OathStatus.Voided => "Voided.",
+        OathStatus.Offered => "已发出邀请，等待答复。",
+        OathStatus.Declined => "已拒绝。",
+        OathStatus.Expired => "邀请已过期。",
+        OathStatus.Withdrawn => "已撤回。",
+        OathStatus.Open => scopeEnds is { } ends ? $"进行中，结束于 {TimeText.Until(ends)}。" : "已开启。",
+        OathStatus.Kept => "已履约。",
+        OathStatus.Broken => "已违约。",
+        OathStatus.Voided => "已作废。",
         _ => "",
     };
 }

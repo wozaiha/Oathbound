@@ -49,9 +49,9 @@ public sealed class RulebookDocument
         foreach (var t in Thresholds) yield return (t.Id, t.Name);
         foreach (var t in Times) yield return (t.Id, t.Name);
         foreach (var i in Shop) yield return (i.Id, i.Name);
-        yield return (DrawOnSettings.RuleId, "Deck draws on events");
+        yield return (DrawOnSettings.RuleId, "事件触发抽牌");
         if (Ladder is { Stages.Count: > 0 })
-            yield return (Ladder.RuleId, "Ladder");
+            yield return (Ladder.RuleId, "阶梯");
     }
 
     public RulebookDocument Clone() => RulebookJson.Deserialize(RulebookJson.Serialize(this))!;
@@ -406,6 +406,8 @@ public static class CardPiles
 {
     /// The word after `deck draw`.
     public static string Word(CardPile pile) => pile == CardPile.Reward ? "reward" : "punishment";
+
+    public static string DisplayName(CardPile pile) => pile == CardPile.Reward ? "奖励" : "惩罚";
 
     public static string DrawCommand(CardPile pile) => $"{ConsequenceValidator.DeckWord} draw {Word(pile)}";
 

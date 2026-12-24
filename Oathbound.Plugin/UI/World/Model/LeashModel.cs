@@ -55,9 +55,9 @@ public sealed class LeashModel : IDisposable
 
     public StatusMessage? Status =>
         !config.Show3DLeash ? null
-        : disabledReason is { } reason ? StatusMessage.Error($"Unavailable this session: {reason}. Leashes are drawn as lines.")
-        : !penumbraUp ? new StatusMessage(StatusKind.Caution, "Needs Penumbra. Leashes are drawn as lines.")
-        : StatusMessage.Ok($"On. Up to {LeashModelActors.MaxModels} leashes nearest you are shown in 3D.");
+        : disabledReason is { } reason ? StatusMessage.Error($"本次会话不可用：{reason}。当前以线条显示牵引绳。")
+        : !penumbraUp ? new StatusMessage(StatusKind.Caution, "需要 Penumbra。当前以线条显示牵引绳。")
+        : StatusMessage.Ok($"已启用。最多以 3D 显示距离你最近的 {LeashModelActors.MaxModels} 条牵引绳。");
 
     /// Draw thread, before the overlay lays out this frame's leashes.
     public void BeginFrame() => building = new Dictionary<Guid, LeashModelSnapshot>();
@@ -118,7 +118,7 @@ public sealed class LeashModel : IDisposable
         }
         catch (Exception ex)
         {
-            Disable("the leash objects failed", ex);
+            Disable("牵引绳对象创建失败", ex);
         }
     }
 
@@ -135,7 +135,7 @@ public sealed class LeashModel : IDisposable
         }
         catch (Exception ex)
         {
-            Disable("this game version isn't supported yet", ex);
+            Disable("暂不支持当前游戏版本", ex);
             return false;
         }
     }
@@ -148,12 +148,12 @@ public sealed class LeashModel : IDisposable
             {
                 // Objects and poses are only safe to touch from the game's main thread.
                 if (Environment.CurrentManagedThreadId == frameworkThread) actors.Pose(published);
-                else Disable("posing ran off the game's main thread", null);
+                else Disable("姿势更新未在游戏主线程运行", null);
             }
         }
         catch (Exception ex)
         {
-            Disable("posing the leash failed", ex);
+            Disable("牵引绳姿势更新失败", ex);
         }
         return hook!.Original(a1, a2, a3, a4);
     }

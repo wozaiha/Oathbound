@@ -47,8 +47,8 @@ public sealed partial class ModuleWindow
         ImGui.TextUnformatted(label);
         ContinueRowOrWrap(StarWidth);
         DrawFavoriteStar(favoriteId);
-        ContinueRowOrWrap(ButtonWidth("Send"));
-        SendButton.Draw(plugin, new SendSpec($"fixed_{label}", "Send") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, command, null), AnchorQuickSend = true });
+        ContinueRowOrWrap(ButtonWidth("发送"));
+        SendButton.Draw(plugin, new SendSpec($"fixed_{label}", "发送") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, command, null), AnchorQuickSend = true });
         ImGui.EndGroup();
         TutorialService.Anchor(TutorialAnchors.Fixed(favoriteId));
     }
@@ -59,23 +59,23 @@ public sealed partial class ModuleWindow
     {
         var shownLabel = displayLabel?.Invoke(cmd.Label) ?? cmd.Label;
         if (OwnerLockOption.IsOutfitNotLocked(cmd))
-            shownLabel += "  · not locked";
+            shownLabel += "  · 未锁定";
         if (cmd.MoodleOverride is { } rowMoodle && OwnerMoodleOverride.Accepts(cmd.Command))
-            shownLabel += $"  · moodle: {rowMoodle}";
+            shownLabel += $"  · 状态效果：{rowMoodle}";
         ImGui.BeginGroup();
         ImGui.TextUnformatted(shownLabel);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(shownLabel);
         ContinueRowOrWrap(StarWidth);
         DrawFavoriteToggle(cmd, $"{cmd.Label}_{cmd.Command}");
-        ContinueRowOrWrap(ButtonWidth("Send"));
-        SendButton.Draw(plugin, new SendSpec($"{cmd.Label}_{cmd.Command}", "Send") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, cmd), AnchorQuickSend = true });
+        ContinueRowOrWrap(ButtonWidth("发送"));
+        SendButton.Draw(plugin, new SendSpec($"{cmd.Label}_{cmd.Command}", "发送") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, cmd), AnchorQuickSend = true });
         if (OwnerLockOption.Accepts(cmd.Command))
             OwnerLockOption.DrawInline($"{cmd.Label}_{cmd.Command}", cmd, plugin.Configuration);
         ImGui.EndGroup();
         TutorialService.Anchor(TutorialAnchors.QuickRow);
         // A bundle loads into the bundle builder instead of expanding.
         var expanded = ReferenceEquals(editingQuickCommand, cmd);
-        var editLabel = expanded ? "Close" : "Edit";
+        var editLabel = expanded ? "关闭" : "编辑";
         ContinueRowOrWrap(ButtonWidth(editLabel));
         if (ImGui.Button($"{editLabel}##{cmd.Label}_{cmd.Command}"))
         {
@@ -87,7 +87,7 @@ public sealed partial class ModuleWindow
             else
                 BeginQuickCommandEdit(cmd, list);
         }
-        ContinueRowOrWrap(ButtonWidth("Delete"));
+        ContinueRowOrWrap(ButtonWidth("删除"));
         if (ConfirmDelete.Button($"delete_{cmd.Label}_{cmd.Command}", cmd.Label))
         {
             list.Remove(cmd);
@@ -172,20 +172,20 @@ public sealed partial class ModuleWindow
 
         using var editorBox = Section.Begin("quickCommandEditor");
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##quickEditLabel", "Label", ref editingQuickLabel, 80);
+        ImGui.InputTextWithHint("##quickEditLabel", "标签", ref editingQuickLabel, 80);
 
         switch (editingQuickCategory)
         {
             case QuickEditCategory.Title:
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputText("Title text##quickEdit", ref editingQuickTarget, 64);
-                ImGui.Checkbox("Prefix (not suffix)##quickEdit", ref editingQuickTitleIsPrefix);
-                ImGui.ColorEdit3("Color##quickEdit", ref editingQuickTitleColor);
+                ImGui.InputText("称号文本##quickEdit", ref editingQuickTarget, 64);
+                ImGui.Checkbox("前缀（显示在名字前）##quickEdit", ref editingQuickTitleIsPrefix);
+                ImGui.ColorEdit3("颜色##quickEdit", ref editingQuickTitleColor);
                 DrawGlowPicker("quickEdit", ref editingQuickTitleHasGlow, ref editingQuickTitleGlow);
                 break;
             case QuickEditCategory.Outfit:
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputText("Outfit name##quickEdit", ref editingQuickTarget, 96);
+                ImGui.InputText("套装名称##quickEdit", ref editingQuickTarget, 96);
                 OwnerMoodleOverride.Draw("quickEditOutfit", plugin.Configuration, ref editingQuickMoodle);
                 break;
             case QuickEditCategory.Gesture:
@@ -193,15 +193,15 @@ public sealed partial class ModuleWindow
                 break;
             case QuickEditCategory.Follow:
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputText("Sub alias##quickEdit", ref editingQuickTarget, 32);
+                ImGui.InputText("服从者的别名##quickEdit", ref editingQuickTarget, 32);
                 break;
             case QuickEditCategory.Moodle:
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputText("Moodle status##quickEdit", ref editingQuickTarget, 96);
+                ImGui.InputText("Moodles 状态##quickEdit", ref editingQuickTarget, 96);
                 break;
             default:
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputText("Command##quickEdit", ref editingQuickPayload, 400);
+                ImGui.InputText("命令##quickEdit", ref editingQuickPayload, 400);
                 break;
         }
 
@@ -216,14 +216,14 @@ public sealed partial class ModuleWindow
         var reserved = aliasList && IsReserved(draftCommand);
         var safe = CommandSelector.Fits(draftCommand);
         var validTarget = draftCommand.Length > 0 && (editingQuickCategory != QuickEditCategory.Gesture || draftTarget is not null);
-        if (stale) Status.Line(StatusKind.Caution, "This entry was removed while it was being edited.");
-        else if (duplicate) Status.Line(StatusKind.Caution, "Another saved entry already uses this label or command.");
-        else if (reserved) Status.Line(StatusKind.Caution, "This alias is reserved for a direct Owner command.");
-        else if (!safe) Status.Line(StatusKind.Caution, "This command is too long to send.");
+        if (stale) Status.Line(StatusKind.Caution, "编辑期间此条目已被移除。");
+        else if (duplicate) Status.Line(StatusKind.Caution, "标签或命令已被其他条目使用。");
+        else if (reserved) Status.Line(StatusKind.Caution, "此别名是主人直接命令的保留字。");
+        else if (!safe) Status.Line(StatusKind.Caution, "命令过长，无法发送。");
 
         using (ImRaii.Disabled(stale || duplicate || reserved || !safe || !validTarget || editingQuickLabel.Trim().Length == 0))
         {
-            if (ImGui.Button("Save##quickEdit"))
+            if (ImGui.Button("保存##quickEdit"))
             {
                 source.Label = editingQuickLabel.Trim();
                 source.Command = draftCommand;
@@ -249,7 +249,7 @@ public sealed partial class ModuleWindow
             }
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel##quickEdit"))
+        if (ImGui.Button("取消##quickEdit"))
             CancelQuickCommandEdit();
     }
 
@@ -260,9 +260,9 @@ public sealed partial class ModuleWindow
             .ThenBy(g => g.GroupOrder).ThenBy(g => g.OptionOrder).ToList();
         var preview = plugin.Configuration.PeerGestureCatalog.TryGetValue(editingQuickTarget, out var selected)
             ? CommandSelector.GestureSelector(selected, catalog)
-            : "Choose an imported animation...";
+            : "选择已导入的动画…";
         ImGui.SetNextItemWidth(-1);
-        if (!ImGui.BeginCombo("Animation##quickEdit", preview)) return;
+        if (!ImGui.BeginCombo("动画##quickEdit", preview)) return;
         foreach (var entry in catalog)
         {
             var label = CommandSelector.GestureSelector(entry, catalog);
@@ -312,10 +312,10 @@ public sealed partial class ModuleWindow
     private void DrawFavoriteToggle(QuickCommand cmd, string idSuffix)
     {
         var tooltip = cmd.IsFavorite
-            ? "Remove from favorites"
+            ? "取消收藏"
             : OwnerLockOption.Accepts(cmd.Command)
-                ? "Add to favorites - the favorite keeps the lock timer set right now"
-                : "Add to favorites";
+                ? "添加到收藏夹，同时保存当前设置的锁定时长"
+                : "添加到收藏夹";
         if (IconGlyph.Star($"##fav_{idSuffix}", cmd.IsFavorite, tooltip))
         {
             cmd.IsFavorite = !cmd.IsFavorite;

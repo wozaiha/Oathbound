@@ -11,10 +11,10 @@ public static class PeerRelayStatus
 {
     public static string Describe(PairingState pairing) => pairing.PeerRelayState switch
     {
-        PeerRelayState.Reachable => "Online",
-        PeerRelayState.Offline => "Offline",
-        PeerRelayState.NeedsUpdate => "Needs to update Oathbound",
-        _ => "Not heard from yet",
+        PeerRelayState.Reachable => "在线",
+        PeerRelayState.Offline => "离线",
+        PeerRelayState.NeedsUpdate => "需要更新 Oathbound",
+        _ => "尚未收到回应",
     };
 
     public static void Draw(Plugin plugin, PairingState pairing)
@@ -29,8 +29,8 @@ public static class PeerRelayStatus
         ImGui.TextColored(color, Describe(pairing));
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(state == PeerRelayState.NeedsUpdate
-                ? $"{pairing.PeerName}'s Oathbound is from before commands moved off tells, so nothing you send reaches them until they update."
-                : "From the last command or notice between you.");
+                ? $"{pairing.PeerName} 使用的旧版 Oathbound 仍通过悄悄话接收命令，更新前无法收到你的命令。"
+                : "根据双方最近的命令或通知判断。");
         if (state == PeerRelayState.NeedsUpdate)
             DrawAskToUpdate(plugin, pairing);
     }
@@ -41,12 +41,12 @@ public static class PeerRelayStatus
         var wait = plugin.ChatSender.ReminderWaitSeconds(pairing);
         using (ImRaii.Disabled(wait > 0))
         {
-            if (ImGui.SmallButton($"Ask them to update##askUpdate_{pairing.Id}"))
+            if (ImGui.SmallButton($"提醒对方更新##askUpdate_{pairing.Id}"))
                 plugin.ChatSender.SendUpdateReminder(pairing);
         }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip(wait > 0
-                ? $"Sent - you can send it again in {wait}s."
-                : $"Sends {pairing.PeerName} one tell:\n\"{Commands.ChatSender.UpdateReminderText}\"");
+                ? $"已发送，{wait} 秒后可再次发送。"
+                : $"向 {pairing.PeerName} 发送一条悄悄话：\n「{Commands.ChatSender.UpdateReminderText}」");
     }
 }

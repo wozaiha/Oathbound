@@ -59,7 +59,7 @@ public sealed class SnapshotOverlay
         // Holding Shift lets the mouse through to the game, to turn the camera.
         if (ImGui.GetIO().KeyShift)
         {
-            DrawHint("Release Shift to move the frame.");
+            DrawHint("松开 Shift 可移动选框。");
             return;
         }
 
@@ -123,7 +123,7 @@ public sealed class SnapshotOverlay
         for (var i = 0; i < 4; i++)
             dl.AddCircleFilled(Corner(i), Layout.Scaled(5), ImGui.GetColorU32(Theme.AccentHover), 12);
 
-        var hint = "Drag to move, drag a corner to resize. Hold Shift to turn the camera.";
+        var hint = "拖动可移动选框，拖动边角调整大小。按住 Shift 可转动镜头。";
         var hintSize = ImGui.CalcTextSize(hint);
         var hintPos = new Vector2(framePos.X + (frameSize.X - hintSize.X) / 2f, framePos.Y - hintSize.Y - Layout.Scaled(8));
         if (hintPos.Y < vp.Pos.Y)
@@ -138,13 +138,13 @@ public sealed class SnapshotOverlay
         if (buttonsY + buttonSize.Y > vpEnd.Y)
             buttonsY = end.Y - buttonSize.Y - Layout.Scaled(10);
         ImGui.SetCursorScreenPos(new Vector2(framePos.X + (frameSize.X - rowWidth) / 2f, buttonsY));
-        if (ImGui.Button("Capture", buttonSize) || ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter))
+        if (ImGui.Button("截图", buttonSize) || ImGui.IsKeyPressed(ImGuiKey.Enter) || ImGui.IsKeyPressed(ImGuiKey.KeypadEnter))
         {
             Capture(vp);
             return;
         }
         ImGui.SameLine(0, gap);
-        if (ImGui.Button("Cancel", buttonSize) || ImGui.IsKeyPressed(ImGuiKey.Escape))
+        if (ImGui.Button("取消", buttonSize) || ImGui.IsKeyPressed(ImGuiKey.Escape))
             Close();
     }
 
@@ -192,8 +192,8 @@ public sealed class SnapshotOverlay
                 else
                     Plugin.NotificationManager.AddNotification(new Notification
                     {
-                        Title = "Snapshot not saved",
-                        Content = "The picture couldn't be taken or saved. Choosing a picture file still works.",
+                        Title = "截图未保存",
+                        Content = "无法截取或保存图片，仍可从文件选择图片。",
                         Type = NotificationType.Warning,
                     });
             });

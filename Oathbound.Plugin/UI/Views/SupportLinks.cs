@@ -11,7 +11,7 @@ public static class SupportLinks
     private const string KofiUrl = "https://ko-fi.com/raylapetal";
     private const string PatreonUrl = "https://www.patreon.com/RaylaPetal";
     public const string DiscordUrl = "https://discord.gg/87eMbV4FU9";
-    private const string Label = "Support me";
+    private const string Label = "支持作者";
 
     private static readonly Vector4 White = new(1f, 1f, 1f, 1f);
     private static readonly Vector4 KofiBlue = new(0.161f, 0.671f, 0.878f, 1f);
@@ -36,20 +36,20 @@ public static class SupportLinks
         if (IconButton("kofi", FontAwesomeIcon.MugHot, KofiBlue, KofiBlueHovered))
             Dalamud.Utility.Util.OpenLink(KofiUrl);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Support Oathbound on Ko-fi\nko-fi.com/raylapetal");
+            ImGui.SetTooltip("在 Ko-fi 上支持 Oathbound\nko-fi.com/raylapetal");
 
         ImGui.SameLine();
         if (IconButton("patreon", FontAwesomeIcon.HandHoldingHeart, PatreonCoral, PatreonCoralHovered))
             Dalamud.Utility.Util.OpenLink(PatreonUrl);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Support Oathbound on Patreon\npatreon.com/RaylaPetal");
+            ImGui.SetTooltip("在 Patreon 上支持 Oathbound\npatreon.com/raylapetal");
 
         ImGui.SameLine();
         // Dalamud's FontAwesome set has no brand icons, so Discord gets a chat bubble in its own color.
         if (IconButton("discord", FontAwesomeIcon.Comments, DiscordBlurple, DiscordBlurpleHovered))
             Dalamud.Utility.Util.OpenLink(DiscordUrl);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Join the Oathbound Discord - updates and help\ndiscord.gg/87eMbV4FU9");
+            ImGui.SetTooltip("加入 Oathbound Discord 获取更新和帮助\ndiscord.gg/87eMbV4FU9");
     }
 
     private static bool IconButton(string id, FontAwesomeIcon icon, Vector4 bg, Vector4 bgHovered)

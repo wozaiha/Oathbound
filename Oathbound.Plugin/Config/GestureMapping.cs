@@ -16,7 +16,7 @@ public class GestureTrigger
     public byte CPoseState { get; set; }
     public string DisplayName => Kind == GestureTriggerKind.SlashCommand
         ? $"/{SlashCommand.TrimStart('/')}"
-        : EmoteModeId switch { 1 => $"Ground Sit Pose {CPoseState + 1}", 2 => $"Sit Pose {CPoseState + 1}", 3 => $"Doze Pose {CPoseState + 1}", _ => $"Pose {CPoseState + 1}" };
+        : EmoteModeId switch { 1 => $"席地坐姿 {CPoseState + 1}", 2 => $"坐姿 {CPoseState + 1}", 3 => $"睡姿 {CPoseState + 1}", _ => $"姿势 {CPoseState + 1}" };
 
     /// Display only ("Pose 1" like the file's numbering). DisplayName keeps the old +1 numbering because saved commands
     /// resolve by it.
@@ -25,11 +25,11 @@ public class GestureTrigger
         ? DisplayName
         : (EmoteModeId, CPoseState) switch
         {
-            (1, 0) => "Ground Sit (default)",
-            (1, _) => $"Ground Sit Pose {CPoseState}",
-            (2, _) => $"Sit Pose {CPoseState}",
-            (3, _) => $"Doze Pose {CPoseState}",
-            _ => $"Pose {CPoseState}",
+            (1, 0) => "席地坐下（默认）",
+            (1, _) => $"席地坐姿 {CPoseState}",
+            (2, _) => $"坐姿 {CPoseState}",
+            (3, _) => $"睡姿 {CPoseState}",
+            _ => $"姿势 {CPoseState}",
         };
 }
 
@@ -57,11 +57,11 @@ public class GestureCatalogEntry
     [JsonIgnore, Newtonsoft.Json.JsonIgnore]
     public GestureTrigger? PlayableTrigger => Trigger
         ?? (IdlePose is { } idle ? new GestureTrigger { Kind = GestureTriggerKind.Pose, EmoteModeId = 0, CPoseState = idle } : null);
-    public string Label => $"{ModName} — {AnimationName}" + (Trigger is null ? " — no playable trigger" : $" — {Trigger.DisplayName}");
+    public string Label => $"{ModName} — {AnimationName}" + (Trigger is null ? " — 无可播放的触发动作" : $" — {Trigger.DisplayName}");
 
     /// Display counterpart of Label, which stays the matching text.
     [JsonIgnore, Newtonsoft.Json.JsonIgnore]
-    public string DisplayLabel => $"{ModName} — {AnimationName}" + (Trigger is null ? " — no playable trigger" : $" — {Trigger.Label}");
+    public string DisplayLabel => $"{ModName} — {AnimationName}" + (Trigger is null ? " — 无可播放的触发动作" : $" — {Trigger.Label}");
 }
 
 /// Catalogs are persisted by CatalogStore so a config save doesn't re-serialize them. Dalamud saves the config with
@@ -102,11 +102,11 @@ public class GestureExportEntry
     public int GroupOrder { get; set; }
     public int OptionOrder { get; set; }
     public GestureTrigger? Trigger { get; set; }
-    public string Label => $"{ModName} — {AnimationName}" + (Trigger is null ? " — no playable trigger" : $" — {Trigger.DisplayName}");
+    public string Label => $"{ModName} — {AnimationName}" + (Trigger is null ? " — 无可播放的触发动作" : $" — {Trigger.DisplayName}");
 
     /// Display counterpart of Label, which stays the matching text.
     [JsonIgnore, Newtonsoft.Json.JsonIgnore]
-    public string DisplayLabel => $"{ModName} — {AnimationName}" + (Trigger is null ? " — no playable trigger" : $" — {Trigger.Label}");
+    public string DisplayLabel => $"{ModName} — {AnimationName}" + (Trigger is null ? " — 无可播放的触发动作" : $" — {Trigger.Label}");
 
     public static GestureExportEntry From(GestureCatalogEntry entry) => new()
     {

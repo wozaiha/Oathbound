@@ -17,69 +17,69 @@ namespace Oathbound.Plugin.UI;
 /// The Rulebook module: the Owner writes and publishes, the Sub reviews, accepts and switches rules off.
 public sealed partial class ModuleWindow
 {
-    public const string RulebookOverviewTab = "Overview";
-    public const string RulebookOathsTab = "Oaths";
-    public const string RulebookDeckTab = "Deck";
-    public const string RulebookPlacesTab = "Places";
-    public const string RulebookPresenceTab = "Presence";
-    public const string RulebookLedgerTab = "Ledger";
-    public const string RulebookScheduleTab = "Schedule";
-    public const string RulebookShopTab = "Shop";
+    public const string RulebookOverviewTab = "概览";
+    public const string RulebookOathsTab = "誓约";
+    public const string RulebookDeckTab = "牌组";
+    public const string RulebookPlacesTab = "地点";
+    public const string RulebookPresenceTab = "在线状态";
+    public const string RulebookLedgerTab = "账本";
+    public const string RulebookScheduleTab = "日程";
+    public const string RulebookShopTab = "商店";
 
     private static readonly (string Group, (OathCondition Condition, string Label, string Help)[] Items)[] OathChoices =
     [
-        ("Rituals", [
-            (OathCondition.GreetOwner, "Greet me with a gesture", "Use a gesture of your choice on you - /kneel, /bow, /beckon... - a set number of times every day or few days."),
-            (OathCondition.MessageOwner, "Message me", "Send you a tell a set number of times every day or few days. Optionally it has to say something, like \"good morning\"."),
-            (OathCondition.CheckIn, "Check in", "Log in at least once every day or few days."),
-            (OathCondition.DutyQuota, "Complete duties", "Complete a set number of duties - any duty, or the ones you pick - every day or few days. Leaving a duty early doesn't count."),
+        ("仪式", [
+            (OathCondition.GreetOwner, "用动作向我问候", "每天或每隔几天对你执行指定次数的动作，例如 /kneel、/bow 或 /beckon。"),
+            (OathCondition.MessageOwner, "给我发消息", "每天或每隔几天给你发送指定次数的悄悄话。可要求包含特定内容，例如「早安」。"),
+            (OathCondition.CheckIn, "签到", "每天或每隔几天至少登录一次。"),
+            (OathCondition.DutyQuota, "完成副本", "每天或每隔几天完成指定数量的副本，可选任意副本或指定副本。中途退出不计入。"),
         ]),
-        ("Obedience", [
-            (OathCondition.KeepItOn, "Keep my outfit on", "The outfit you last put on them has to stay on. If it comes off they're told, and have a grace time to put it back with one click."),
-            (OathCondition.StayAtSide, "Stay at my side", "Whenever you're near each other, they stay within the range you set. Straying past it for longer than the grace time breaks it."),
-            (OathCondition.AskBeforeLogoff, "Ask before logging off", "They may only log off soon after you grant them leave with the Grant leave button in the Overview tab."),
+        ("服从", [
+            (OathCondition.KeepItOn, "保持我选择的套装", "必须保持你最后设置的套装。脱下时会收到提醒，宽限期内可一键穿回。"),
+            (OathCondition.StayAtSide, "留在我身边", "双方靠近时，对方必须保持在指定范围内。离开范围超过宽限时间即违约。"),
+            (OathCondition.AskBeforeLogoff, "下线前先请示", "仅在你点击概览页「准许下线」后的一段时间内可以下线。"),
         ]),
-        ("Manners", [
-            (OathCondition.SayGoodnight, "Say goodnight before logging off", "Send you a tell in the 15 minutes before they log off. Optionally it has to say something."),
-            (OathCondition.AddressOwner, "Call me by a title", "When they start a conversation with you (their first tell after 15 quiet minutes), it has to include the word you choose, like \"Mistress\" or \"Sir\". Replies after that don't need it."),
-            (OathCondition.ForbiddenWord, "Never say a word", "Saying the word in any chat they type in breaks the oath."),
-            (OathCondition.QuietInPublic, "Stay quiet in public", "No /say, /shout or /yell."),
+        ("礼仪", [
+            (OathCondition.SayGoodnight, "下线前道晚安", "下线前 15 分钟内给你发送悄悄话，可指定必须包含的内容。"),
+            (OathCondition.AddressOwner, "用指定称呼叫我", "每次主动与你交谈时（间隔 15 分钟后的第一条悄悄话），必须包含指定称呼，例如「主人」或「先生」。后续回复无需包含。"),
+            (OathCondition.ForbiddenWord, "禁用词", "在任意聊天频道输入此词即违约。"),
+            (OathCondition.QuietInPublic, "在公共频道保持安静", "禁止使用 /say、/shout 和 /yell。"),
         ]),
-        ("Places & time", [
-            (OathCondition.StayInPlaces, "Stay in certain places", "Entering anywhere else breaks it."),
-            (OathCondition.AvoidPlaces, "Stay out of certain places", "Entering one of them breaks it."),
-            (OathCondition.Curfew, "Curfew", "Being logged in during the hours you set breaks it."),
+        ("地点与时间", [
+            (OathCondition.StayInPlaces, "只能待在指定地点", "进入其他地点即违约。"),
+            (OathCondition.AvoidPlaces, "禁止进入指定地点", "进入任一指定地点即违约。"),
+            (OathCondition.Curfew, "宵禁", "指定时段内在线即违约。"),
         ]),
-        ("Duties", [
-            (OathCondition.NoDeaths, "Don't die", "Their character dying breaks it."),
-            (OathCondition.NoWipes, "Don't wipe", "Their party wiping breaks it."),
-            (OathCondition.DutyTimeLimit, "Finish each duty in time", "A duty taking longer than the limit breaks it."),
-            (OathCondition.JobLock, "Only play certain jobs", "Entering a duty on any other job breaks it - for example healers only."),
+        ("职责", [
+            (OathCondition.NoDeaths, "禁止死亡", "角色死亡即违约。"),
+            (OathCondition.NoWipes, "禁止团灭", "队伍团灭即违约。"),
+            (OathCondition.DutyTimeLimit, "限时完成每个副本", "超过时限即违约。"),
+            (OathCondition.JobLock, "限定职业", "使用其他职业进入副本即违约。例如仅允许治疗职业。"),
         ]),
     ];
-    private static readonly string[] OathRecurrenceNames = ["Once", "Start again by itself", "Offer it again"];
-    private static readonly string[] OathScopeNames = ["During their next duty", "For a set time"];
+    private static readonly string[] OathRecurrenceNames = ["一次", "自动重新开始", "再次邀请"];
+    private static readonly string[] OathScopeNames = ["下次副本期间", "指定时长"];
     private string rbEmoteSearch = "";
     /// The oath whose editor switched to "a modded animation" before one was picked.
     private string? rbGreetAnimationMode;
     private string? rbPerformError;
-    private static readonly string[] PlaceKindNames = ["A specific place", "Any main city", "Any residential district", "Inside any house or apartment", "Any duty"];
-    private static readonly string[] ThresholdDirectionNames = ["At or above", "At or below"];
-    private static readonly string[] CardPileNames = ["Punishment", "Reward"];
+    private static readonly string[] PlaceKindNames = ["指定地点", "任意主城", "任意住宅区", "任意房屋或公寓内", "任意副本"];
+    private static readonly string[] ThresholdDirectionNames = ["达到或高于", "达到或低于"];
+    private static readonly string[] CardPileNames = ["惩罚", "奖励"];
 
     private enum ConsequenceKind { Title, Outfit, Animation, Moodle, Restraint, CustomTrigger, Toy, Ledger, DeckDraw, RestraintTimer, UnlockRestraints, UnlockOutfit, RevertAll, Typed, Tighten, Loosen }
 
     private static readonly (ConsequenceKind Kind, string Label)[] ConsequenceKinds =
     [
-        (ConsequenceKind.Title, "Title"), (ConsequenceKind.Outfit, "Outfit"), (ConsequenceKind.Animation, "Animation"),
-        (ConsequenceKind.Moodle, "Moodle"), (ConsequenceKind.Restraint, "Restraint"), (ConsequenceKind.CustomTrigger, "Custom Trigger"),
-        (ConsequenceKind.Toy, "Toy pattern"), (ConsequenceKind.Ledger, "Points"), (ConsequenceKind.DeckDraw, "Draw a card"),
-        (ConsequenceKind.RestraintTimer, "Restraint timer"), (ConsequenceKind.UnlockRestraints, "Unlock restraints"), (ConsequenceKind.UnlockOutfit, "Unlock outfit"),
-        (ConsequenceKind.RevertAll, "Revert everything"), (ConsequenceKind.Typed, "Typed command"),
-        (ConsequenceKind.Tighten, "Tighten the ladder"), (ConsequenceKind.Loosen, "Loosen the ladder"),
+        (ConsequenceKind.Title, "称号"), (ConsequenceKind.Outfit, "套装"), (ConsequenceKind.Animation, "动画"),
+        (ConsequenceKind.Moodle, "状态效果"), (ConsequenceKind.Restraint, "束缚"), (ConsequenceKind.CustomTrigger, "自定义触发器"),
+        (ConsequenceKind.Toy, "玩具模式"), (ConsequenceKind.Ledger, "积分"), (ConsequenceKind.DeckDraw, "抽牌"),
+        (ConsequenceKind.RestraintTimer, "束缚计时器"), (ConsequenceKind.UnlockRestraints, "解除束缚"), (ConsequenceKind.UnlockOutfit, "解锁套装"),
+        (ConsequenceKind.RevertAll, "全部还原"), (ConsequenceKind.Typed, "手动输入命令"),
+        (ConsequenceKind.Tighten, "收紧一级"), (ConsequenceKind.Loosen, "放宽一级"),
     ];
 
-    private static readonly string[] DeckPileNames = ["Punishment", "Reward"];
+    private static readonly string[] DeckPileNames = ["惩罚", "奖励"];
 
     private string? rbEditingId;
     private string? rbRequestedTab;
@@ -128,8 +128,8 @@ public sealed partial class ModuleWindow
         if (pairing is null || pairing.Direction != direction)
         {
             IconGlyph.WrappedDisabled(isOwner
-                ? "Pick an Owner-side pairing in the header to write its rulebook."
-                : "Pick a Sub-side pairing in the header to see its rulebook.");
+                ? "请在顶部选择主人身份的配对以编写规则手册。"
+                : "请在顶部选择服从者身份的配对以查看规则手册。");
             return;
         }
 
@@ -193,63 +193,63 @@ public sealed partial class ModuleWindow
     private void DrawPublish(PairingState pairing)
     {
         var state = pairing.Rulebook;
-        using var section = Section.Begin("rbPublish", "Publish");
-        IconGlyph.WrappedDisabled($"Your rules run on {pairing.PeerName}'s own client, only after they accept them, and only with their Rulebook permission on. Edit them in the tabs above.");
+        using var section = Section.Begin("rbPublish", "发布");
+        IconGlyph.WrappedDisabled($"只有 {pairing.PeerName} 接受并开启规则手册权限后，规则才会在对方客户端运行。可在上方各页编辑。");
 
         if (state.PublishedVersion > 0)
-            IconGlyph.WrappedDisabled($"Version {state.PublishedVersion} sent {TimeText.Ago(state.PublishedAtUnixSeconds)}. A lost copy is sent again by itself.");
+            IconGlyph.WrappedDisabled($"版本 {state.PublishedVersion} 已发送，{TimeText.Ago(state.PublishedAtUnixSeconds)}。若丢失会自动重发。");
         if (state.Draft.RequiredSchemaVersion >= 3)
-            Status.Line(StatusKind.Caution, $"A title, outfit or moodle here lasts a set time. {NewSubNote}");
+            Status.Line(StatusKind.Caution, $"这里的称号、套装或状态效果会持续指定时间。{NewSubNote}");
 
         var sentResets = state.PublishedDocument?.ResetCount ?? 0;
         var startingOver = state.Draft.ResetCount > sentResets;
         if (startingOver)
-            Status.Line(StatusKind.Caution, $"Your next send starts over: when {pairing.PeerName} accepts it, their oaths, points, switched-off rules and history are cleared, and every oath is offered again.");
-        if (ImGui.Button(startingOver ? "Don't start over" : "Start over"))
+            Status.Line(StatusKind.Caution, $"下次发送时将重置。{pairing.PeerName} 接受后，誓约、积分、已关闭的规则和历史记录均会清空，所有誓约将重新发出邀请。");
+        if (ImGui.Button(startingOver ? "取消重置" : "重新开始"))
         {
             state.Draft.ResetCount = startingOver ? sentResets : sentResets + 1;
             plugin.Configuration.Save();
         }
-        IconGlyph.HelpMarker($"Wipes {pairing.PeerName}'s side of this rulebook to a clean slate with your next send. Nothing changes until they accept that version.");
+        IconGlyph.HelpMarker($"下次发送时重置 {pairing.PeerName} 的规则手册数据。对方接受该版本前不会有任何变化。");
     }
 
     private void DrawOwnerReport(PairingState pairing)
     {
         var state = pairing.Rulebook;
-        using var section = Section.Begin("rbReport", $"What's happening with {pairing.PeerName}");
+        using var section = Section.Begin("rbReport", $"{pairing.PeerName} 的近况");
         var reportDelivery = state.ReportDelivery;
         if (MailboxStatusText.IsProblem(reportDelivery.PeerSenderCode))
-            Status.Line(StatusKind.Error, $"{pairing.PeerName}'s reports aren't arriving: their plugin {MailboxStatusText.SenderProblem(reportDelivery.PeerSenderCode, "report")}.");
+            Status.Line(StatusKind.Error, $"未收到 {pairing.PeerName} 的报告，对方插件{MailboxStatusText.SenderProblem(reportDelivery.PeerSenderCode, "报告")}。");
         if (reportDelivery.LastFailureCode is { } reportFailure)
-            Status.Line(StatusKind.Error, $"{pairing.PeerName}'s last report couldn't be read: {MailboxStatusText.OwnFailure(reportFailure)}. Their plugin sends the next one by itself.");
+            Status.Line(StatusKind.Error, $"无法读取 {pairing.PeerName} 上次的报告：{MailboxStatusText.OwnFailure(reportFailure)}。对方插件会自动发送下一份。");
 
         if (state.LastReport is not { } report)
         {
-            IconGlyph.WrappedDisabled("Nothing yet. Once they accept a rulebook, what happens shows up here by itself - usually within half an hour.");
+            IconGlyph.WrappedDisabled("暂无记录。对方接受手册后，动态通常会在半小时内自动显示。");
         }
         else
         {
-            ImGui.TextUnformatted($"Points: {report.LedgerScore}");
+            ImGui.TextUnformatted($"积分：{report.LedgerScore}");
             ImGui.SameLine();
-            ImGui.TextDisabled(report.AcceptedVersion == 0 ? "- no version accepted yet" : $"- running version {report.AcceptedVersion}");
+            ImGui.TextDisabled(report.AcceptedVersion == 0 ? "· 尚未接受任何版本" : $"· 正在使用版本 {report.AcceptedVersion}");
             if (report.LadderStage is { } stage)
-                IconGlyph.WrappedDisabled(stage == 0 ? "Ladder: free." : $"Ladder: stage {stage}, \"{report.LadderStageName}\".");
+                IconGlyph.WrappedDisabled(stage == 0 ? "阶梯：自由。" : $"阶梯：第 {stage} 级「{report.LadderStageName}」。");
             if (report.PendingVersion is { } pending)
-                IconGlyph.WrappedDisabled($"Version {pending} is waiting for them to review it.");
+                IconGlyph.WrappedDisabled($"版本 {pending} 正等待对方审核。");
             if (state.FreshDecision() is { Accepted: false } decision)
-                Status.Line(StatusKind.Caution, decision.Reason is { } why ? $"They declined version {decision.Version}: {why}" : $"They declined version {decision.Version}.");
+                Status.Line(StatusKind.Caution, decision.Reason is { } why ? $"对方已拒绝版本 {decision.Version}：{why}" : $"对方已拒绝版本 {decision.Version}。");
             else if (state.FreshDecision() is { Accepted: true } acceptedNow)
-                IconGlyph.WrappedDisabled($"They accepted version {acceptedNow.Version}; the next report shows it running.");
+                IconGlyph.WrappedDisabled($"对方已接受版本 {acceptedNow.Version}，下一份报告将显示运行状态。");
             else if (report.DeclinedVersion is { } declined && declined > report.AcceptedVersion)
-                Status.Line(StatusKind.Caution, $"They declined version {declined}.");
+                Status.Line(StatusKind.Caution, $"对方已拒绝版本 {declined}。");
             if (!report.PermissionOn)
-                Status.Line(StatusKind.Caution, "Their Rulebook permission is off - nothing fires.");
+                Status.Line(StatusKind.Caution, "对方已关闭规则手册权限，所有规则均不会触发。");
             if (report.Suspended)
-                Status.Line(StatusKind.Caution, "Paused after panic - nothing fires until they resume.");
+                Status.Line(StatusKind.Caution, "紧急停止后已暂停，对方恢复前不会触发。");
             if (report.DisabledRuleIds.Count > 0)
             {
-                var names = report.DisabledRuleIds.Select(id => state.Draft.AllRules().FirstOrDefault(r => r.Id == id).Name ?? "a removed rule").ToList();
-                IconGlyph.WrappedDisabled($"They switched off: {string.Join(", ", names)}.");
+                var names = report.DisabledRuleIds.Select(id => state.Draft.AllRules().FirstOrDefault(r => r.Id == id).Name ?? "已移除的规则").ToList();
+                IconGlyph.WrappedDisabled($"对方已关闭：{string.Join(", ", names)}。");
             }
 
             using (Section.List("rbReportEvents", Scaled(160)))
@@ -257,12 +257,12 @@ public sealed partial class ModuleWindow
                 foreach (var e in Enumerable.Reverse(report.Events).Take(40))
                     IconGlyph.WrappedDisabled($"{TimeText.Ago(e.At)} - {e.Text}");
             }
-            ImGui.TextDisabled($"Reported {TimeText.Ago(report.GeneratedAt)}.");
+            ImGui.TextDisabled($"上报于 {TimeText.Ago(report.GeneratedAt)}。");
         }
 
-        Section.SubHeading("Right now");
+        Section.SubHeading("当前");
         // The rulebook shown is the active pairing's, so this only blocks while the header switches.
-        var notActive = plugin.Configuration.ActivePairing?.Id != pairing.Id ? "Pick this pairing in the header first." : null;
+        var notActive = plugin.Configuration.ActivePairing?.Id != pairing.Id ? "请先在顶部选择此配对。" : null;
         void RightNow(string id, string label, string command, string? blocked = null) =>
             SendButton.Draw(plugin, new SendSpec(id, label)
             {
@@ -276,46 +276,46 @@ public sealed partial class ModuleWindow
                 },
             });
 
-        RightNow("rbDrawReward", "Draw a reward", CardPiles.DrawCommand(CardPile.Reward));
-        ContinueRowOrWrap(ButtonWidth("Draw a punishment"));
-        RightNow("rbDrawPunishment", "Draw a punishment", CardPiles.DrawCommand(CardPile.Punishment));
+        RightNow("rbDrawReward", "抽取奖励", CardPiles.DrawCommand(CardPile.Reward));
+        ContinueRowOrWrap(ButtonWidth("抽取惩罚"));
+        RightNow("rbDrawPunishment", "抽取惩罚", CardPiles.DrawCommand(CardPile.Punishment));
 
         ItemWidth(90);
         ImGui.InputInt("##rbAward", ref rbLedgerAward, 1, 5);
         rbLedgerAward = Math.Clamp(rbLedgerAward, -RulebookLimits.MaxLedgerChange, RulebookLimits.MaxLedgerChange);
         ContinueRowOrWrap(Scaled(160));
         ItemWidth(160);
-        ImGui.InputTextWithHint("##rbAwardReason", "reason (optional)", ref rbLedgerReason, 60);
-        ContinueRowOrWrap(ButtonWidth("Penalize"));
-        RightNow("rbAward", rbLedgerAward < 0 ? "Penalize" : "Award", LedgerCommandText(rbLedgerAward, rbLedgerReason),
-            rbLedgerAward == 0 ? "Set how many points first." : null);
-        IconGlyph.HelpMarker("Changes their points. Milestones you set in the Points tab fire when the points reach them.");
+        ImGui.InputTextWithHint("##rbAwardReason", "原因（可选）", ref rbLedgerReason, 60);
+        ContinueRowOrWrap(ButtonWidth("扣分"));
+        RightNow("rbAward", rbLedgerAward < 0 ? "扣分" : "加分", LedgerCommandText(rbLedgerAward, rbLedgerReason),
+            rbLedgerAward == 0 ? "请先设置分值。" : null);
+        IconGlyph.HelpMarker("更改对方的积分。达到积分页设置的里程碑时会触发相应操作。");
 
         if (state.PublishedDocument?.Ladder is { Stages.Count: > 0 })
         {
-            RightNow("rbLadderUp", "Tighten", LadderCommand.UpCommand);
+            RightNow("rbLadderUp", "收紧", LadderCommand.UpCommand);
             ImGui.SameLine();
-            RightNow("rbLadderDown", "Loosen", LadderCommand.DownCommand);
+            RightNow("rbLadderDown", "放宽", LadderCommand.DownCommand);
             ImGui.SameLine();
-            RightNow("rbLadderFree", "Free", $"{ConsequenceValidator.LadderWord} {LadderCommand.Set} 0");
-            IconGlyph.HelpMarker("Moves their ladder a stage, or takes them off it. Each stage's restraint still needs their Restraints permission.");
+            RightNow("rbLadderFree", "自由", $"{ConsequenceValidator.LadderWord} {LadderCommand.Set} 0");
+            IconGlyph.HelpMarker("调整一级阶梯或完全解除。每一级的束缚仍需对方授权。");
         }
 
         // The words their client knows are the ones in the version it has, not the draft.
         if ((state.PublishedDocument?.Oaths ?? []).Any(o => o.Condition == OathCondition.AskBeforeLogoff))
         {
-            SendButton.Draw(plugin, new SendSpec("rbGrantLeave", "Grant leave")
+            SendButton.Draw(plugin, new SendSpec("rbGrantLeave", "准许下线")
             {
                 Pairing = pairing,
                 BlockedReason = notActive,
-                Help = $"Lets {pairing.PeerName} log off for the time their oath says.",
+                Help = $"允许 {pairing.PeerName} 在誓约规定的时间内下线。",
                 Custom = () =>
                 {
                     plugin.RulebookService.SendGrantLeave(pairing);
                     return null;
                 },
             });
-            IconGlyph.HelpMarker($"Lets {pairing.PeerName} log off for the time their oath says.");
+            IconGlyph.HelpMarker($"允许 {pairing.PeerName} 在誓约规定的时间内下线。");
         }
     }
 
@@ -342,13 +342,13 @@ public sealed partial class ModuleWindow
         if (rbEditingId is { } editing && list.Any(x => idOf(x) == editing) && listDetail.Selected != editing)
             listDetail.Select(editing);
 
-        string Name(T x) => string.IsNullOrWhiteSpace(nameOf(x)) ? $"(unnamed {kind})" : nameOf(x);
+        string Name(T x) => string.IsNullOrWhiteSpace(nameOf(x)) ? $"（未命名的{kind}）" : nameOf(x);
         var items = (display ?? list).Select(x => new ListDetailItem(idOf(x), Name(x), badge?.Invoke(x), Group: group?.Invoke(x))).ToList();
         listDetail.Draw(id, items, toolbar, item =>
             {
                 if (item is null || list.FirstOrDefault(x => idOf(x) == item.Key) is not { } rule)
                 {
-                    IconGlyph.WrappedDisabled(toolbar is null ? $"Choose a {kind}." : $"Choose a {kind}, or make a new one.");
+                    IconGlyph.WrappedDisabled(toolbar is null ? $"请选择{kind}。" : $"选择{kind}或新建。");
                     return;
                 }
                 ImGui.PushID(item.Key);
@@ -364,7 +364,7 @@ public sealed partial class ModuleWindow
                     ImGui.PopID();
                     return;
                 }
-                DrawRuleSummary(RuleSentence.Of(rule!, "you"), lines(rule));
+                DrawRuleSummary(RuleSentence.Of(rule!, "你"), lines(rule));
                 if (status?.Invoke(rule) is { } text)
                     IconGlyph.WrappedColored(Theme.AccentHover, text);
                 ImGui.Separator();
@@ -375,7 +375,7 @@ public sealed partial class ModuleWindow
     }
 
     private static readonly (DayOfWeek Day, string Label)[] WeekdayChoices =
-        [(DayOfWeek.Monday, "Mon"), (DayOfWeek.Tuesday, "Tue"), (DayOfWeek.Wednesday, "Wed"), (DayOfWeek.Thursday, "Thu"), (DayOfWeek.Friday, "Fri"), (DayOfWeek.Saturday, "Sat"), (DayOfWeek.Sunday, "Sun")];
+        [(DayOfWeek.Monday, "周一"), (DayOfWeek.Tuesday, "周二"), (DayOfWeek.Wednesday, "周三"), (DayOfWeek.Thursday, "周四"), (DayOfWeek.Friday, "周五"), (DayOfWeek.Saturday, "周六"), (DayOfWeek.Sunday, "周日")];
 
     private void StartNew<T>(List<T> list, T item, Func<T, string> id)
     {
@@ -388,17 +388,17 @@ public sealed partial class ModuleWindow
         state.FreshOathDecision(oathId) is { } decided ? OathStatusText(decided, null)
         : state.LastReport?.Oaths.FirstOrDefault(o => o.Id == oathId) is { } reported ? OathStatusText(reported.Status, reported.ScopeEndsAt) : null;
 
-    private static readonly string[] SubRuleTabs = ["Oaths", "Deck", "Places", "Presence", "Schedule", "Shop", "Points"];
+    private static readonly string[] SubRuleTabs = ["誓约", "牌组", "地点", "在线状态", "日程", "商店", "积分"];
 
     private static string SubRuleTab(string kind) => kind switch
     {
-        "Oath" => "Oaths",
-        "Card" or "Deck" => "Deck",
-        "Place rule" => "Places",
-        "Presence rule" => "Presence",
-        "Time rule" => "Schedule",
-        "Shop item" => "Shop",
-        _ => "Points",
+        "誓约" => "誓约",
+        "卡牌" or "牌组" => "牌组",
+        "地点规则" => "地点",
+        "在线状态规则" => "在线状态",
+        "时间规则" => "日程",
+        "商品" => "商店",
+        _ => "积分",
     };
 
     /// Label column on the left, wrapped text on the right, so each part of a rule reads on its own line.
@@ -413,7 +413,7 @@ public sealed partial class ModuleWindow
         ImGui.PushTextWrapPos(0);
         ImGui.TextUnformatted(sentence);
         ImGui.PopTextWrapPos();
-        if (ImGui.TreeNode("Details##ruleDetails"))
+        if (ImGui.TreeNode("详情##ruleDetails"))
         {
             DrawRuleLines(lines);
             ImGui.TreePop();
@@ -445,17 +445,17 @@ public sealed partial class ModuleWindow
         var editing = rbEditingId == id;
         ImGui.PushTextWrapPos(0);
         if (editing)
-            ImGui.TextColored(Theme.AccentHover, string.IsNullOrWhiteSpace(name) ? $"(unnamed {kind})" : name);
+            ImGui.TextColored(Theme.AccentHover, string.IsNullOrWhiteSpace(name) ? $"（未命名的{kind}）" : name);
         else
-            ImGui.TextUnformatted(string.IsNullOrWhiteSpace(name) ? $"(unnamed {kind})" : name);
+            ImGui.TextUnformatted(string.IsNullOrWhiteSpace(name) ? $"（未命名的{kind}）" : name);
         ImGui.PopTextWrapPos();
         DrawRuleLines(lines);
         if (status is not null)
             IconGlyph.WrappedColored(Theme.AccentHover, status);
-        if (ImGui.Button(editing ? "Close" : "Edit"))
+        if (ImGui.Button(editing ? "关闭" : "编辑"))
             rbEditingId = editing ? null : id;
-        ContinueRowOrWrap(ButtonWidth("Delete"));
-        if (ConfirmDelete.Button("delete", string.IsNullOrWhiteSpace(name) ? $"(unnamed {kind})" : name))
+        ContinueRowOrWrap(ButtonWidth("删除"));
+        if (ConfirmDelete.Button("delete", string.IsNullOrWhiteSpace(name) ? $"（未命名的{kind}）" : name))
         {
             remove();
             if (editing) rbEditingId = null;
@@ -471,7 +471,7 @@ public sealed partial class ModuleWindow
     {
         updated = current;
         ItemWidth(260);
-        return ImGui.InputText("Name##rbName", ref updated, RulebookLimits.MaxNameLength);
+        return ImGui.InputText("名称##rbName", ref updated, RulebookLimits.MaxNameLength);
     }
 
     /// Every rule's default cooldown.
@@ -486,7 +486,7 @@ public sealed partial class ModuleWindow
         if (!ShowAdvanced(seconds != DefaultRuleCooldown))
             return false;
         ItemWidth(120);
-        var changed = ImGui.InputInt($"Cooldown (seconds)##{id}", ref seconds, 30, 300);
+        var changed = ImGui.InputInt($"冷却时间（秒）##{id}", ref seconds, 30, 300);
         seconds = Math.Max(seconds, RulebookLimits.MinCooldownSeconds);
         IconGlyph.HelpMarker(help);
         return changed;
@@ -495,7 +495,7 @@ public sealed partial class ModuleWindow
     private void DrawDoneButton()
     {
         ImGui.Spacing();
-        if (ImGui.Button("Done"))
+        if (ImGui.Button("已完成"))
             rbEditingId = null;
     }
 }

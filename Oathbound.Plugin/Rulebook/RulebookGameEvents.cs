@@ -163,10 +163,10 @@ public static class RulebookPlaces
     public static string Describe(PlaceRef place) => place.Kind switch
     {
         PlaceKind.Territory => string.IsNullOrWhiteSpace(place.Name) ? TerritoryName(place.TerritoryId) : place.Name,
-        PlaceKind.MainCity => "any main city",
-        PlaceKind.Residential => "any residential district",
-        PlaceKind.HouseInterior => "inside any house or apartment",
-        PlaceKind.Duty => "any duty",
+        PlaceKind.MainCity => "任意主城",
+        PlaceKind.Residential => "任意住宅区",
+        PlaceKind.HouseInterior => "任意房屋或公寓内",
+        PlaceKind.Duty => "任意副本",
         _ => "?",
     };
 
@@ -174,6 +174,6 @@ public static class RulebookPlaces
     {
         var row = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.TerritoryType>().GetRowOrDefault(territory);
         var name = row?.PlaceName.ValueNullable?.Name.ExtractText();
-        return string.IsNullOrWhiteSpace(name) ? $"territory {territory}" : name;
+        return string.IsNullOrWhiteSpace(name) ? $"区域 {territory}" : name;
     }
 }

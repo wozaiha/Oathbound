@@ -86,7 +86,7 @@ public class ReactionRestraintTests
         var restraints = sub.Restraints();
 
         Assert.False(restraints.WearOwn(OwnRestraintKind.ConfiguredMod, "cat1"));
-        Assert.Contains("no item or rules", restraints.LastFailureReason);
+        Assert.Contains("尚未配置物品或规则", restraints.LastFailureReason);
     }
 
     [Fact]

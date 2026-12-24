@@ -104,12 +104,12 @@ public sealed class ChatImageService
             Plugin.Log.Warning($"Chat picture upload refused by the relay: {ex.Message}");
             throw new InvalidOperationException(ex.Code switch
             {
-                "payload_too_large" => "too many pictures are waiting for your partner right now - try again later",
-                "rate_limited" => "you've sent a lot of pictures this hour - try again later",
-                "unauthorized" => "the relay doesn't see this pairing as active",
-                "not_found" => "this relay doesn't support pictures yet",
-                "service_unavailable" => "the relay is busy - try again later",
-                _ => $"the relay couldn't store it ({ex.Code})",
+                "payload_too_large" => "等待对方接收的图片过多，请稍后重试",
+                "rate_limited" => "本小时发送的图片过多，请稍后重试",
+                "unauthorized" => "中继服务器判定此配对未生效",
+                "not_found" => "中继服务器尚不支持图片",
+                "service_unavailable" => "中继服务器繁忙，请稍后重试",
+                _ => $"中继服务器无法保存图片（{ex.Code}）",
             });
         }
         return (fileName, key);

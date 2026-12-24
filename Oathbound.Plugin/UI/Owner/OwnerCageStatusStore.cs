@@ -48,8 +48,8 @@ public sealed class OwnerCageStatusStore
         if (previous is not null && previous.State != CageStatusReporter.Caged && state == CageStatusReporter.Caged)
             Plugin.NotificationManager.AddNotification(new Dalamud.Interface.ImGuiNotification.Notification
             {
-                Title = "Cage closed",
-                Content = $"{pairing.PeerName} is in the cage now.",
+                Title = "已关笼",
+                Content = $"{pairing.PeerName} 已入笼。",
                 Type = Dalamud.Interface.ImGuiNotification.NotificationType.Info,
             });
     }

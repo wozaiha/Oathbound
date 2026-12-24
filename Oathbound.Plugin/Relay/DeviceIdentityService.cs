@@ -70,7 +70,7 @@ public sealed class DeviceIdentityService
         {
             // A legacy (unflagged) DPAPI blob from another Wine prefix or Windows profile comes back as ciphertext.
             throw new DeviceIdentityUnavailableException(
-                "This device's identity key isn't usable on this install (it was likely protected on a different Windows user profile or Wine prefix). Reset the device identity in Settings to recover.", ex);
+                "此安装无法使用设备身份密钥，可能由其他 Windows 用户或 Wine 前缀保护。请在设置中重置设备身份以恢复。", ex);
         }
         return cachedKey;
     }
@@ -162,7 +162,7 @@ public sealed class DeviceIdentityService
         {
             if (isProtected is null) return stored; // Legacy identity, unknown history - old behavior.
             throw new DeviceIdentityUnavailableException(
-                "This device's identity key could not be unprotected (it may have been written on a different Windows user profile, or the OS-level protection key changed). Reset the device identity in Settings to recover.", ex);
+                "无法解除设备身份密钥的保护，可能由其他 Windows 用户写入或系统保护密钥已变更。请在设置中重置设备身份以恢复。", ex);
         }
     }
 

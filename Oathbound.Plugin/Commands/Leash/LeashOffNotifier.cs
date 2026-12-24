@@ -45,12 +45,12 @@ public static class LeashEndExtensions
     /// Completes "{Sub}'s leash came off: ...".
     public static string ToOwnerText(this LeashEnd reason) => reason switch
     {
-        LeashEnd.Panic => "they used their safeword.",
-        LeashEnd.Travel => "they couldn't follow you.",
-        LeashEnd.Timeout => "they waited too long for you to come back.",
-        LeashEnd.Refused => "their client couldn't put the leash on.",
-        LeashEnd.Rule => "your presence rule took it off when you left.",
-        _ => "it came off on their side.",
+        LeashEnd.Panic => "对方使用了安全词。",
+        LeashEnd.Travel => "对方无法跟随你。",
+        LeashEnd.Timeout => "等待你返回的时间过长。",
+        LeashEnd.Refused => "对方客户端无法系上牵引绳。",
+        LeashEnd.Rule => "你离开时，在线状态规则解除了牵引。",
+        _ => "对方已解除牵引。",
     };
 }
 

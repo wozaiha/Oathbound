@@ -35,8 +35,8 @@ public sealed class OwnerCollarStatusStore
         if (state == CollarStatusReporter.Broken && !wasBroken)
             Plugin.NotificationManager.AddNotification(new Notification
             {
-                Title = "Collar unlocked",
-                Content = $"{pairing.PeerName}'s collar is unlocked - it came off without you unlocking it.",
+                Title = "项圈已解锁",
+                Content = $"{pairing.PeerName} 的项圈在你未解锁的情况下被移除。",
                 Type = NotificationType.Warning,
                 Minimized = false,
             });

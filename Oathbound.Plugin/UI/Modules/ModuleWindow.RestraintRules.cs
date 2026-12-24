@@ -16,7 +16,7 @@ namespace Oathbound.Plugin.UI;
 
 public sealed partial class ModuleWindow
 {
-    private static readonly string[] PoseNames = ["Ground Sit", "Sit", "Doze"];
+    private static readonly string[] PoseNames = ["席地坐下", "坐下", "小憩"];
 
     private sealed class RestraintRuleEditState
     {
@@ -47,18 +47,18 @@ public sealed partial class ModuleWindow
 
     private static bool DrawRedrawOnApply(string id, ref bool redraw)
     {
-        var changed = ImGui.Checkbox($"Redraw on apply##redraw_{id}", ref redraw);
-        IconGlyph.HelpMarker("Redraws your character when this restraint goes on and when it comes off, even with \"Redraw after a mod change\" off in Settings. Turn it on if the restraint's mod or animation doesn't show until you redraw. Sync plugins re-send your character on every redraw.");
+        var changed = ImGui.Checkbox($"应用时重绘##redraw_{id}", ref redraw);
+        IconGlyph.HelpMarker("无论是否启用「模组变更后重绘」，戴上和移除束缚时都会重绘角色。如果模组或动画必须重绘才能显示，请启用此项。每次重绘都会让同步插件重新发送角色数据。");
         return changed;
     }
 
-    private const string OwnerRedrawHelp = "Redraws your Sub's character when this restraint goes on and when it comes off. Turn it on if the restraint's mod or animation doesn't show until they redraw. Sync plugins re-send their character on every redraw. Older versions of the plugin ignore it.";
+    private const string OwnerRedrawHelp = "戴上和移除束缚时重绘服从者的角色。如果模组或动画必须重绘才能显示，请启用此项。每次重绘都会让同步插件重新发送角色数据。旧版插件会忽略此项。";
 
     /// The saved command carries the request, so it's rebuilt as soon as the box changes.
     private void DrawOwnerRedraw(QuickCommand cmd)
     {
         var redraw = cmd.RestraintRedraw;
-        var changed = ImGui.Checkbox($"Redraw on apply##ownerRedraw_{cmd.Label}", ref redraw);
+        var changed = ImGui.Checkbox($"应用时重绘##ownerRedraw_{cmd.Label}", ref redraw);
         IconGlyph.HelpMarker(OwnerRedrawHelp);
         if (!changed)
             return;
@@ -70,7 +70,7 @@ public sealed partial class ModuleWindow
         plugin.Configuration.Save();
     }
 
-    private static string PoseName(int poseModeId) => poseModeId is >= 1 and <= 3 ? PoseNames[poseModeId - 1] : "unknown";
+    private static string PoseName(int poseModeId) => poseModeId is >= 1 and <= 3 ? PoseNames[poseModeId - 1] : "未知";
 
     private static bool HasAnyRule(RestraintRuleEditState edit) =>
         edit.ForcedPose || edit.WalkOnly || edit.ActionBlock || edit.Gagged || edit.Blindfolded || edit.ArmsCuffed || edit.LegsCuffed || edit.FullBodyCuffed;
@@ -90,21 +90,21 @@ public sealed partial class ModuleWindow
             && Valid(edit.ForcedPose && edit.ForcedPoseIsMod, edit.ForcedPoseAnimationId);
     }
 
-    private static readonly string[] ForcedPoseSourceNames = ["Vanilla pose", "Animation mod"];
+    private static readonly string[] ForcedPoseSourceNames = ["原版姿势", "动画模组"];
 
     /// `allowCustomizePreset` is only for the Sub's own editors - only the Sub's client can list their profiles.
     /// `rulesOnly` makes the cuffs drawn, with an optional animation. `forOwner` words the help for an Owner editing their
     /// Sub's restraint.
     private void DrawRestraintRuleCheckboxes(RestraintRuleEditState edit, string idSuffix, bool forOwner, bool allowCustomizePreset = false, bool rulesOnly = false)
     {
-        var whom = forOwner ? "your Sub" : "you";
-        var whose = forOwner ? "your Sub's" : "your";
+        var whom = forOwner ? "你的服从者" : "你";
+        var whose = forOwner ? "服从者的" : "你的";
         void Cuff(string label, ref bool enabled, ref bool drawn, string? animationId, Action<string?> setAnimation, string cuffSuffix, string help)
         {
             if (rulesOnly)
             {
-                ImGui.Checkbox($"{label} (drawn)##{idSuffix}{cuffSuffix}", ref enabled);
-                IconGlyph.HelpMarker($"Draws cuffs on {whom} until released. {help} Optionally also holds an animation.");
+                ImGui.Checkbox($"{label}（绘制）##{idSuffix}{cuffSuffix}", ref enabled);
+                IconGlyph.HelpMarker($"为{whom}绘制镣铐，直到解除。{help} 也可同时保持指定动画。");
                 if (enabled)
                 {
                     ImGui.Indent();
@@ -115,12 +115,12 @@ public sealed partial class ModuleWindow
             else
             {
                 DrawBoundAnimationPicker(label, ref enabled, animationId, id => setAnimation(id), $"{idSuffix}{cuffSuffix}");
-                IconGlyph.HelpMarker($"Holds {whom} in the chosen animation until released. {help}");
+                IconGlyph.HelpMarker($"让{whom}保持指定动画直到解除。{help}");
                 if (enabled)
                 {
                     ImGui.Indent();
-                    ImGui.Checkbox($"Draw cuffs##{idSuffix}{cuffSuffix}Drawn", ref drawn);
-                    IconGlyph.HelpMarker("Also draws cuffs and chains for this rule. Leave it off if this restraint's own gear already shows them.");
+                    ImGui.Checkbox($"绘制镣铐##{idSuffix}{cuffSuffix}Drawn", ref drawn);
+                    IconGlyph.HelpMarker("同时绘制本规则对应的镣铐和锁链。如果装备已有这些外观，请保持关闭。");
                     ImGui.Unindent();
                 }
             }
@@ -131,37 +131,37 @@ public sealed partial class ModuleWindow
             () =>
             {
                 ImGui.Checkbox($"{CommandPresentation.RuleName(RestraintRuleKind.ForcedPose)}##{idSuffix}", ref edit.ForcedPose);
-                IconGlyph.HelpMarker($"Places {whom} into the chosen pose (or holds a chosen animation) and fully blocks movement input until released.");
+                IconGlyph.HelpMarker($"让{whom}保持所选姿势或动画，解除前完全禁止移动输入。");
                 if (edit.ForcedPose)
                 {
                     ImGui.Indent();
                     var sourceIndex = edit.ForcedPoseIsMod ? 1 : 0;
-                    if (ImGui.Combo($"Source##{idSuffix}ForcedPose", ref sourceIndex, ForcedPoseSourceNames, ForcedPoseSourceNames.Length))
+                    if (ImGui.Combo($"来源##{idSuffix}ForcedPose", ref sourceIndex, ForcedPoseSourceNames, ForcedPoseSourceNames.Length))
                         edit.ForcedPoseIsMod = sourceIndex == 1;
                     if (edit.ForcedPoseIsMod)
                         DrawAnimationChooser(edit.ForcedPoseAnimationId, id => edit.ForcedPoseAnimationId = id, $"{idSuffix}ForcedPose");
                     else
-                        ImGui.Combo($"Pose##{idSuffix}", ref edit.PoseIndex, PoseNames, PoseNames.Length);
+                        ImGui.Combo($"姿势##{idSuffix}", ref edit.PoseIndex, PoseNames, PoseNames.Length);
                     ImGui.Unindent();
                 }
             },
         };
         cells.Add(() => Cuff(CommandPresentation.RuleName(RestraintRuleKind.ArmsCuffed), ref edit.ArmsCuffed, ref edit.ArmsCuffedDrawn, edit.ArmsCuffedAnimationId, id => edit.ArmsCuffedAnimationId = id,
-            "Arms", $"Cuffs {whose} wrists together."));
+            "手臂", $"铐住{whose}双腕。"));
         cells.Add(() => Cuff(CommandPresentation.RuleName(RestraintRuleKind.LegsCuffed), ref edit.LegsCuffed, ref edit.LegsCuffedDrawn, edit.LegsCuffedAnimationId, id => edit.LegsCuffedAnimationId = id,
-            "Legs", $"Cuffs {whose} ankles together."));
+            "腿部", $"铐住{whose}双踝。"));
         cells.Add(() =>
         {
             ImGui.Checkbox($"{CommandPresentation.RuleName(RestraintRuleKind.WalkOnly)}##{idSuffix}", ref edit.WalkOnly);
-            IconGlyph.HelpMarker("Forces walking and blocks running, without blocking directional movement input.");
+            IconGlyph.HelpMarker("强制步行，禁止奔跑，仍可控制移动方向。");
         });
         cells.Add(() => DrawGaggedPicker(edit, idSuffix, allowCustomizePreset, forOwner));
         cells.Add(() => Cuff(CommandPresentation.RuleName(RestraintRuleKind.FullBodyCuffed), ref edit.FullBodyCuffed, ref edit.FullBodyCuffedDrawn, edit.FullBodyCuffedAnimationId, id => edit.FullBodyCuffedAnimationId = id,
-            "FullBody", $"Cuffs {whose} wrists and ankles and chains them together, and blocks movement."));
+            "FullBody", $"铐住{whose}双腕和双踝并用锁链连接，禁止移动。"));
         cells.Add(() =>
         {
             ImGui.Checkbox($"{CommandPresentation.RuleName(RestraintRuleKind.ActionBlock)}##{idSuffix}", ref edit.ActionBlock);
-            IconGlyph.HelpMarker("Blocks hotbar action/skill usage until released, without affecting movement.");
+            IconGlyph.HelpMarker("解除前无法使用快捷栏动作或技能，不影响移动。");
         });
         cells.Add(() => DrawBlindfoldPicker(edit, idSuffix, forOwner));
 
@@ -181,24 +181,24 @@ public sealed partial class ModuleWindow
         ImGui.EndTable();
     }
 
-    private static readonly string[] GagLevelNames = ["Heavy", "Medium", "Light"];
+    private static readonly string[] GagLevelNames = ["重度", "中度", "轻度"];
     /// In BlindfoldLevel order.
-    private static readonly string[] BlindfoldLevelNames = ["Full", "Heavy", "Light"];
+    private static readonly string[] BlindfoldLevelNames = ["完全", "重度", "轻度"];
 
     private static void DrawBlindfoldPicker(RestraintRuleEditState edit, string idSuffix, bool forOwner)
     {
         ImGui.Checkbox($"{CommandPresentation.RuleName(RestraintRuleKind.Blindfolded)}##{idSuffix}", ref edit.Blindfolded);
         IconGlyph.HelpMarker(forOwner
-            ? "Darkens the game world on your Sub's screen. Chat, hotbars and other UI stay visible, so they can always read and use their safeword. Lifts during cutscenes and in GPose."
-            : "Darkens the game world on your own screen. Chat, hotbars and other UI stay visible, so you can always read and use your safeword. Lifts during cutscenes and in GPose.");
+            ? "使服从者屏幕中的游戏画面变暗。聊天、快捷栏等界面仍然可见，始终可以查看并使用安全词。过场动画和集体动作模式中暂停。"
+            : "使你的游戏画面变暗。聊天、快捷栏等界面仍然可见，始终可以查看并使用安全词。过场动画和集体动作模式中暂停。");
         if (!edit.Blindfolded)
             return;
         ImGui.Indent();
         var level = (int)edit.BlindfoldLevel;
         ItemWidth(140);
-        if (ImGui.Combo($"strength##{idSuffix}BlindfoldLevel", ref level, BlindfoldLevelNames, BlindfoldLevelNames.Length))
+        if (ImGui.Combo($"强度##{idSuffix}BlindfoldLevel", ref level, BlindfoldLevelNames, BlindfoldLevelNames.Length))
             edit.BlindfoldLevel = (BlindfoldLevel)level;
-        IconGlyph.HelpMarker($"Full is black and hides nameplates. Heavy leaves a faint trace of the world and hides nameplates. Light leaves a small clear circle around {(forOwner ? "your Sub's" : "your")} character. A Sub on an older Oathbound version isn't blindfolded.");
+        IconGlyph.HelpMarker($"完全：全黑并隐藏名牌。重度：仅能隐约看到场景，隐藏名牌。轻度：在{(forOwner ? "服从者的" : "你的")}角色周围保留一小片清晰区域。旧版 Oathbound 不支持蒙眼。");
         ImGui.Unindent();
     }
 
@@ -206,18 +206,18 @@ public sealed partial class ModuleWindow
     {
         ImGui.Checkbox($"{CommandPresentation.RuleName(RestraintRuleKind.Gagged)}##{idSuffix}", ref edit.Gagged);
         IconGlyph.HelpMarker(forOwner
-            ? "Garbles your Sub's outgoing chat text - the actual transmitted message, not just their own display - until released. See the README's Automation risk section before enabling."
-            : "Garbles your outgoing chat text - the actual transmitted message, not just your own display - until released. See the README's Automation risk section before enabling.");
+            ? "解除前改写服从者实际发出的聊天消息，使文字含混不清。其他人收到的内容也会改变。启用前请阅读 README 的自动化风险章节。"
+            : "解除前改写你实际发出的聊天消息，使文字含混不清。其他人收到的内容也会改变。启用前请阅读 README 的自动化风险章节。");
         if (!edit.Gagged)
             return;
 
         ImGui.Indent();
         var level = (int)edit.GagLevel;
         ItemWidth(140);
-        if (ImGui.Combo($"level##{idSuffix}GagLevel", ref level, GagLevelNames, GagLevelNames.Length))
+        if (ImGui.Combo($"程度##{idSuffix}GagLevel", ref level, GagLevelNames, GagLevelNames.Length))
             edit.GagLevel = (GagLevel)level;
-        IconGlyph.HelpMarker("Heavy garbles every word. Medium muffles each word but keeps its first letter and length. Light garbles about one longer word in three. A Sub on an older Oathbound version is gagged at Heavy whatever you pick.");
-        DrawAnimationChooser(edit.GagAnimationId, id => edit.GagAnimationId = id, $"{idSuffix}Gag", () => edit.GagAnimationId = null);
+        IconGlyph.HelpMarker("重度：改写所有单词。中度：保留每个单词的首字母和长度。轻度：约每三个较长单词改写一个。旧版 Oathbound 始终使用重度。");
+        DrawAnimationChooser(edit.GagAnimationId, id => edit.GagAnimationId = id, $"{idSuffix}口塞", () => edit.GagAnimationId = null);
         if (allowCustomizePreset)
         {
             DrawCustomizePresetChooser(edit.GagCustomizePresetId, edit.GagCustomizePresetLabel, (id, label) =>
@@ -254,12 +254,12 @@ public sealed partial class ModuleWindow
             if (ownerMode && peerCatalog.TryGetValue(id, out var peer))
             {
                 chosenLabel = CommandPresentation.AnimationDisplayName(peer.GroupName, peer.AnimationName);
-                chosenMode = $"{peer.ModName} — {(peer.Trigger is null ? "Enable option only" : peer.Trigger.Label)}";
+                chosenMode = $"{peer.ModName} — {(peer.Trigger is null ? "仅启用选项" : peer.Trigger.Label)}";
             }
             else if (!ownerMode && localCatalog.TryGetValue(id, out var local))
             {
                 chosenLabel = CommandPresentation.AnimationDisplayName(local.GroupName, local.AnimationName);
-                chosenMode = $"{local.ModName} — {(local.Trigger is null ? "Enable option only" : local.Trigger.Label)}";
+                chosenMode = $"{local.ModName} — {(local.Trigger is null ? "仅启用选项" : local.Trigger.Label)}";
             }
             else
             {
@@ -267,17 +267,17 @@ public sealed partial class ModuleWindow
             }
         }
 
-        var buttonText = stale ? "Missing - choose again..."
-            : chosenLabel ?? "Choose animation...";
+        var buttonText = stale ? "已缺失，请重新选择…"
+            : chosenLabel ?? "选择动画…";
         if (DrawChoiceButton(buttonText, idSuffix, stale))
         {
             if (ownerMode) plugin.AnimationPickerWindow.OpenImportedForRestraint(chosen => onChosen(chosen.Id));
             else plugin.AnimationPickerWindow.OpenForRestraint(chosen => onChosen(chosen.Id));
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(stale ? "This animation is no longer in the scanned catalog - click to choose again."
-                : chosenLabel is null ? "Click to choose an animation."
-                : $"{chosenLabel}{(chosenMode.Length > 0 ? $"\n{chosenMode}" : "")}\n\nClick to change.");
+            ImGui.SetTooltip(stale ? "扫描目录中已没有此动画，点击重新选择。"
+                : chosenLabel is null ? "点击选择动画。"
+                : $"{chosenLabel}{(chosenMode.Length > 0 ? $"\n{chosenMode}" : "")}\n\n点击更改。");
         if (onCleared is not null && currentAnimationId is not null)
             DrawChoiceClearButton(idSuffix, onCleared);
     }
@@ -302,7 +302,7 @@ public sealed partial class ModuleWindow
         if (IconGlyph.Button(FontAwesomeIcon.Times, new Vector2(ImGui.GetFrameHeight(), ImGui.GetFrameHeight())))
             onCleared();
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Clear");
+            ImGui.SetTooltip("清除");
         ImGui.PopID();
     }
 
@@ -310,7 +310,7 @@ public sealed partial class ModuleWindow
     private void DrawCustomizePresetChooser(string? currentPresetId, string? currentPresetLabel, Action<string?, string?> onChosen, string idSuffix)
     {
         var blocked = DependencyGates.FeatureBlockedReason(plugin, DependencyId.CustomizePlus);
-        var buttonText = currentPresetId is null ? "Choose Customize+ preset..." : $"C+: {currentPresetLabel ?? currentPresetId}";
+        var buttonText = currentPresetId is null ? "选择 Customize+ 预设…" : $"C+: {currentPresetLabel ?? currentPresetId}";
         using (ImRaii.Disabled(blocked is not null))
             if (DrawChoiceButton(buttonText, idSuffix))
                 plugin.CustomizePresetPickerWindow.Open(profile => onChosen(profile.UniqueId.ToString(), profile.Name));
@@ -322,7 +322,7 @@ public sealed partial class ModuleWindow
             return;
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(currentPresetId is null ? "Optional - click to choose a Customize+ preset." : $"Customize+ preset: {currentPresetLabel ?? currentPresetId}\n\nClick to change.");
+            ImGui.SetTooltip(currentPresetId is null ? "可选，点击选择 Customize+ 预设。" : $"Customize+ 预设：{currentPresetLabel ?? currentPresetId}\n\n点击更改。");
         if (currentPresetId is not null)
             DrawChoiceClearButton(idSuffix, () => onChosen(null, null));
     }
@@ -358,7 +358,7 @@ public sealed partial class ModuleWindow
     {
         var row = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().GetRowOrDefault((uint)itemId);
         var name = row?.Name.ExtractText();
-        return string.IsNullOrWhiteSpace(name) ? $"Item #{itemId}" : name;
+        return string.IsNullOrWhiteSpace(name) ? $"物品 #{itemId}" : name;
     }
 
     /// A restraint mod's piece name for the item, with the game item's name when they differ.

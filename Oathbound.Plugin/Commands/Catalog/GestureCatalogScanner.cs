@@ -73,7 +73,7 @@ public sealed class GestureCatalogScanner(PenumbraIpc ipc, PluginConfig config)
         var root = ipc.TryGetModDirectory();
         var collection = ipc.TryGetLocalPlayerCollectionId();
         if (mods is null || root is null || collection is null)
-            return new PenumbraOptionScanResult(mods?.Count ?? 0, [], "Penumbra or the local-player collection is not ready.");
+            return new PenumbraOptionScanResult(mods?.Count ?? 0, [], "Penumbra 或当前角色的合集尚未就绪。");
 
         var entries = new List<PenumbraOptionScanEntry>();
         foreach (var directory in directories)
@@ -94,7 +94,7 @@ public sealed class GestureCatalogScanner(PenumbraIpc ipc, PluginConfig config)
         var root = ipc.TryGetModDirectory();
         var collection = ipc.TryGetLocalPlayerCollectionId();
         if (mods is null || collection is null)
-            return (mods?.Count ?? 0, [], "Penumbra or the local-player collection is not ready.");
+            return (mods?.Count ?? 0, [], "Penumbra 或当前角色的合集尚未就绪。");
         var entries = new List<PenumbraModScanEntry>();
         foreach (var directory in directories.Distinct(StringComparer.OrdinalIgnoreCase))
         {
@@ -111,7 +111,7 @@ public sealed class GestureCatalogScanner(PenumbraIpc ipc, PluginConfig config)
     }
 
     public const string ShadowedGroupReason =
-        "Another group in this mod has the same name, and Penumbra can only reach the first one. Rename this group in Penumbra and rescan.";
+        "此模组中有同名分组，Penumbra 只能访问第一个。请在 Penumbra 中重命名此分组后重新扫描。";
 
     public static IReadOnlyList<PenumbraOptionScanEntry> ScanManifest(string modPath, string directory,
         string modName, bool enabled, Dictionary<string, List<string>>? current)

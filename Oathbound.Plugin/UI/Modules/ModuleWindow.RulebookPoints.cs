@@ -18,19 +18,19 @@ public sealed partial class ModuleWindow
 {
     private void DrawLedgerTab(RulebookDocument draft)
     {
-        using var section = Section.Begin("rbLedger", "Milestones");
-        IconGlyph.WrappedDisabled("Points add up as rules run. Oaths and your Award/Penalize buttons move them; a milestone runs something when the points reach it.");
-        DrawRuleListDetail("rbThresholdList", draft.Thresholds, t => t.Id, t => t.Name, "milestone", RuleText.Threshold, x => DrawThresholdEditor(x),
+        using var section = Section.Begin("rbLedger", "里程碑");
+        IconGlyph.WrappedDisabled("执行规则时会累积积分。誓约和加分、扣分按钮均可改变积分，达到里程碑会触发相应操作。");
+        DrawRuleListDetail("rbThresholdList", draft.Thresholds, t => t.Id, t => t.Name, "里程碑", RuleText.Threshold, x => DrawThresholdEditor(x),
             () =>
             {
                 using var full = ImRaii.Disabled(draft.Thresholds.Count >= RulebookLimits.MaxThresholds);
-                if (ImGui.Button("+ New milestone"))
-                    StartNew(draft.Thresholds, new LedgerThreshold { Name = "Too few points", Score = -5, Direction = ThresholdDirection.AtOrBelow, DrawCard = true, ResetTo = 0 }, t => t.Id);
+                if (ImGui.Button("+ 新建里程碑"))
+                    StartNew(draft.Thresholds, new LedgerThreshold { Name = "积分不足", Score = -5, Direction = ThresholdDirection.AtOrBelow, DrawCard = true, ResetTo = 0 }, t => t.Id);
             },
-            "No milestones yet.");
+            "暂无里程碑。");
     }
 
-    private const string NewSubNote = "Needs your Sub on this version of Oathbound or newer - an older one refuses the whole rulebook until they update.";
+    private const string NewSubNote = "需要服从者使用当前或更高版本的 Oathbound，旧版会拒绝整本规则手册。";
 
     private void DrawThresholdEditor(LedgerThreshold t, EditorPart part = EditorPart.All)
     {
@@ -40,7 +40,7 @@ public sealed partial class ModuleWindow
         {
             if (DrawName(t.Name, out var name)) { t.Name = name; changed = true; }
 
-            ImGui.TextUnformatted("When the points are");
+            ImGui.TextUnformatted("当积分");
             var direction = (int)t.Direction;
             ItemWidth(130);
             if (ImGui.Combo("##direction", ref direction, ThresholdDirectionNames, ThresholdDirectionNames.Length)) { t.Direction = (ThresholdDirection)direction; changed = true; }
@@ -52,23 +52,23 @@ public sealed partial class ModuleWindow
         }
         if (part != EditorPart.Details)
         {
-            Section.SubHeading("Do");
+            Section.SubHeading("执行");
             changed |= DrawConsequenceEditor("does", t.Consequence);
             var draw = t.DrawCard;
-            if (ImGui.Checkbox($"Also draw a {CardPiles.Word(t.Pile)} card", ref draw)) { t.DrawCard = draw; changed = true; }
-            IconGlyph.HelpMarker("At or above draws a reward, at or below draws a punishment.");
+            if (ImGui.Checkbox($"同时抽取一张{CardPiles.DisplayName(t.Pile)}牌", ref draw)) { t.DrawCard = draw; changed = true; }
+            IconGlyph.HelpMarker("达到或高于时抽取奖励，达到或低于时抽取惩罚。");
             var reset = t.ResetTo is not null;
-            if (ImGui.Checkbox("Then reset the points", ref reset)) { t.ResetTo = reset ? 0 : null; changed = true; }
+            if (ImGui.Checkbox("随后重置积分", ref reset)) { t.ResetTo = reset ? 0 : null; changed = true; }
             if (t.ResetTo is { } to)
             {
                 ImGui.SameLine();
                 ItemWidth(110);
-                if (ImGui.InputInt("to##reset", ref to, 1, 5)) { t.ResetTo = Math.Clamp(to, RulebookLimits.MinLedger, RulebookLimits.MaxLedger); changed = true; }
+                if (ImGui.InputInt("重置为##reset", ref to, 1, 5)) { t.ResetTo = Math.Clamp(to, RulebookLimits.MinLedger, RulebookLimits.MaxLedger); changed = true; }
             }
-            IconGlyph.HelpMarker("Without a reset, it fires once and fires again only after the points have moved away from the milestone and come back.");
+            IconGlyph.HelpMarker("若不重置，触发一次后必须先离开该分数范围再返回才能再次触发。");
             ImGui.Spacing();
             var cd = t.CooldownSeconds;
-            if (DrawCooldown("thresholdCooldown", ref cd, "It won't fire again within this time.")) { t.CooldownSeconds = cd; changed = true; }
+            if (DrawCooldown("thresholdCooldown", ref cd, "此时间内不会再次触发。")) { t.CooldownSeconds = cd; changed = true; }
         }
         if (changed) plugin.Configuration.Save();
         if (part == EditorPart.All)
@@ -79,7 +79,7 @@ public sealed partial class ModuleWindow
     private static bool DrawLedgerDelta(string id, int value, Action<int> set)
     {
         ItemWidth(110);
-        if (!ImGui.InputInt($"points##{id}", ref value, 1, 5))
+        if (!ImGui.InputInt($"积分##{id}", ref value, 1, 5))
             return false;
         set(Math.Clamp(value, -RulebookLimits.MaxLedgerChange, RulebookLimits.MaxLedgerChange));
         return true;

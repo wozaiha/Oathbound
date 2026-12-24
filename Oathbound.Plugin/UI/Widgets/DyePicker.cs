@@ -38,7 +38,7 @@ public static class DyePicker
     /// The sheet stores 0xRRGGBB.
     private static Vector4 ToColor(uint rgb) => new(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f, 1f);
 
-    public static string NameOf(byte id) => id == 0 ? "No dye" : Dyes().FirstOrDefault(d => d.Id == id)?.Name ?? $"Dye #{id}";
+    public static string NameOf(byte id) => id == 0 ? "无染色" : Dyes().FirstOrDefault(d => d.Id == id)?.Name ?? $"染剂 #{id}";
 
     /// True when the choice changed.
     public static bool Draw(string label, ref byte stain, float width)
@@ -57,9 +57,9 @@ public static class DyePicker
 
         var search = searches.GetValueOrDefault(label, "");
         ImGui.SetNextItemWidth(-1);
-        if (ImGui.InputTextWithHint("##dyeSearch", "Search...", ref search, 32))
+        if (ImGui.InputTextWithHint("##dyeSearch", "搜索…", ref search, 32))
             searches[label] = search;
-        if (ImGui.Selectable("No dye", stain == 0))
+        if (ImGui.Selectable("无染色", stain == 0))
         {
             stain = 0;
             changed = true;

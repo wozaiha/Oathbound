@@ -62,13 +62,13 @@ public sealed class PanicHandler
     public void Panic()
     {
         // First, so nothing the cage drives keeps moving the Sub once the movement lock is released.
-        RunStep("open the cage", cage.ReleaseAllForPanic);
-        RunStep("end the game", () => Games?.EndForPanic());
+        RunStep("打开笼子", cage.ReleaseAllForPanic);
+        RunStep("结束游戏", () => Games?.EndForPanic());
         RevertLocalState(LeashEnd.Panic);
         if (OnPanic is { } onPanic)
-            RunStep("suspend rulebooks", onPanic);
+            RunStep("暂停规则手册", onPanic);
         if (NotifyOwners is { } notify)
-            RunStep("notify owners", notify);
+            RunStep("通知主人", notify);
         Plugin.Log.Information("Panic triggered: outfit reverted, title cleared, leash and movement lock released, all slot locks except the collar's and all restriction rules released. Every pairing and the collar remain.");
     }
 
@@ -77,41 +77,41 @@ public sealed class PanicHandler
     {
         RunStep("unpair", () => pairing.ReleasePeer(target));
         if (cage.Cage?.PairingId == target.Id)
-            RunStep("open the cage", () => cage.Open("the pairing that caged you ended"));
+            RunStep("打开笼子", () => cage.Open("设置笼子的配对已结束"));
         RevertLocalState(follow.LeashedPairingId == target.Id ? LeashEnd.PairingEnded : LeashEnd.Other);
     }
 
     private void RevertLocalState(LeashEnd leashReason)
     {
         if (AfterLocalRevert is { } after)
-            RunStep("forget custom trigger effects", after);
+            RunStep("清除自定义触发器效果记录", after);
         // First, so a leash journey it stops isn't reported as a travel failure.
-        RunStep("release leash", () => follow.Release(leashReason));
+        RunStep("解除牵引", () => follow.Release(leashReason));
         // The collar's lock is kept, so enforcement puts the collar piece back after this revert.
-        RunStep("revert outfit", () => glamourer.RevertToAutomationFull());
-        RunStep("release slot locks except the collar", () => slotLocks.ReleaseAllForPanic(keepOwner: CollarCommand.Owner));
-        RunStep("clear all moodles except the collar's", () => moodleLedger.ClearAllExceptCollar());
+        RunStep("还原套装", () => glamourer.RevertToAutomationFull());
+        RunStep("解除项圈以外的装备栏锁定", () => slotLocks.ReleaseAllForPanic(keepOwner: CollarCommand.Owner));
+        RunStep("清除项圈以外的所有状态效果", () => moodleLedger.ClearAllExceptCollar());
 
-        RunStep("clear title", () =>
+        RunStep("清除称号", () =>
         {
             if (runtimeState.TitleApplied)
                 honorific.ClearTitle();
         });
 
         // Before the lock release, or vnavmesh would keep walking the Sub with nothing holding them.
-        RunStep("stop teleport", () => teleport.Stop("panic"));
-        RunStep("release movement lock", movementLock.ReleaseAll);
+        RunStep("停止传送", () => teleport.Stop("panic"));
+        RunStep("解除移动锁定", movementLock.ReleaseAll);
         // Another pairing's cage survives an unpair; it takes its claims again next frame.
-        RunStep("re-hold the cage", cage.ForgetClaims);
-        RunStep("release restriction rules", restrictionRules.ReleaseAllForPanic);
+        RunStep("恢复笼子限制", cage.ForgetClaims);
+        RunStep("解除限制规则", restrictionRules.ReleaseAllForPanic);
         // Repeated directly so a failed rule release can never leave the hotbars greyed out.
-        RunStep("restore hotbars", hotbarVisuals.Hide);
-        RunStep("release restraints and forget saved ones", restraints.ReleaseAllForPanic);
+        RunStep("恢复快捷栏", hotbarVisuals.Hide);
+        RunStep("解除束缚并清除保存的束缚记录", restraints.ReleaseAllForPanic);
         // Oathbound locks the mods it holds, so only panic can turn them off.
-        RunStep("release gesture animation", gesture.ResetActiveTemporary);
-        RunStep("stop toy control", toyControl.ReleaseAllForPanic);
-        RunStep("suspend toy triggers", () => runtimeState.ToyTriggersSuspended = true);
-        RunStep("suspend reactions and turn off reaction mods", reactions.ReleaseAllForPanic);
+        RunStep("停止动作动画", gesture.ResetActiveTemporary);
+        RunStep("停止玩具控制", toyControl.ReleaseAllForPanic);
+        RunStep("暂停玩具触发器", () => runtimeState.ToyTriggersSuspended = true);
+        RunStep("暂停反应并关闭反应模组", reactions.ReleaseAllForPanic);
 
         runtimeState.Reset();
     }

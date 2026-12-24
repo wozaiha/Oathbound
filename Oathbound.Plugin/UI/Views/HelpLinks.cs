@@ -26,27 +26,27 @@ public static class HelpLinks
         if (!ImGui.BeginPopup(PopupId))
             return;
 
-        ImGui.TextUnformatted("Need help or found a bug?");
+        ImGui.TextUnformatted("需要帮助或发现问题？");
         ImGui.Spacing();
 
-        if (ImGui.Button("Report an issue on GitHub"))
+        if (ImGui.Button("在 GitHub 上报告问题"))
             Dalamud.Utility.Util.OpenLink(IssuesUrl);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("github.com/RaylaPetal/Oathbound/issues");
 
-        if (ImGui.Button($"Discord: {DiscordHandle}"))
+        if (ImGui.Button($"Discord：{DiscordHandle}"))
             ImGui.SetClipboardText(DiscordHandle);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Click to copy the username, then add or message it on Discord");
+            ImGui.SetTooltip("点击复制用户名，然后在 Discord 上添加好友或发送消息");
 
         ImGui.Spacing();
-        if (ImGui.Button("What's new"))
+        if (ImGui.Button("更新内容"))
         {
             plugin.ChangelogWindow.IsOpen = true;
             ImGui.CloseCurrentPopup();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The changelog: what each update added and fixed");
+            ImGui.SetTooltip("查看各版本的新增内容和修复记录");
 
         ImGui.EndPopup();
     }

@@ -30,20 +30,20 @@ public sealed partial class ModuleWindow
     private void DrawWardrobeModule()
     {
         var config = plugin.Configuration;
-        IconGlyph.WrappedDisabled("Design folders and scanning live in the Sync module. Define your outfit aliases below.");
+        IconGlyph.WrappedDisabled("设计文件夹和扫描功能位于同步模块。请在下方设置套装别名。");
 
-        using (Section.Begin("outfitFixed", "Fixed words"))
+        using (Section.Begin("outfitFixed", "固定指令"))
         {
-            DrawFixedWord("Unlock outfit", ControlWords.Unlock);
-            IconGlyph.HelpMarker("The word your Owner sends to unlock your outfit. Releases the current outfit's locks and its attached moodle - your look stays as it is. It can't be renamed.");
+            DrawFixedWord("解锁套装", ControlWords.Unlock);
+            IconGlyph.HelpMarker("主人发送此指令可解锁当前套装并移除附加状态。外观保持不变。此指令不能重命名。");
         }
 
         var outfits = config.Aliases.Outfits;
-        var items = outfits.Select((o, i) => new ListDetailItem($"alias:{i}", o.Alias, o.Locked ? "locked" : null)).ToList();
+        var items = outfits.Select((o, i) => new ListDetailItem($"alias:{i}", o.Alias, o.Locked ? "已锁定" : null)).ToList();
         if (creatingOutfitAlias)
-            items.Add(new ListDetailItem(NewOutfitKey, "New outfit alias"));
+            items.Add(new ListDetailItem(NewOutfitKey, "新建套装别名"));
 
-        using (Section.Begin("outfitAliases", "Your outfit aliases"))
+        using (Section.Begin("outfitAliases", "你的套装别名"))
         {
             outfitList.Draw("outfits", items, DrawOutfitToolbar, item => DrawOutfitDetail(config, item),
                 () => outfitList.Selected == NewOutfitKey && newOutfitAlias.Trim().Length > 0,
@@ -52,13 +52,13 @@ public sealed partial class ModuleWindow
                     if (item?.Key != NewOutfitKey)
                         creatingOutfitAlias = false;
                 },
-                "No outfit aliases yet. Use + New to add one.");
+                "暂无套装别名，点击「+ 新建」添加。");
         }
     }
 
     private void DrawOutfitToolbar()
     {
-        if (!ImGui.Button("+ New##outfitAlias"))
+        if (!ImGui.Button("+ 新建##outfitAlias"))
             return;
         creatingOutfitAlias = true;
         newOutfitAlias = "";
@@ -73,7 +73,7 @@ public sealed partial class ModuleWindow
         var designNames = designs.Select(d => d.Name).ToArray();
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose an outfit alias, or use + New to add one.");
+            IconGlyph.WrappedDisabled("选择套装别名或点击「+ 新建」。");
             return;
         }
 
@@ -100,30 +100,30 @@ public sealed partial class ModuleWindow
             return;
         }
 
-        if (DrawDeferredTextInput("Alias##outfitAliasEdit", (o, "alias"), o.Alias, 32, out var aliasBuffer) && aliasBuffer.Trim().Length > 0 && !IsReserved(aliasBuffer))
+        if (DrawDeferredTextInput("别名##outfitAliasEdit", (o, "alias"), o.Alias, 32, out var aliasBuffer) && aliasBuffer.Trim().Length > 0 && !IsReserved(aliasBuffer))
         {
             o.Alias = aliasBuffer.Trim();
             config.Save();
         }
-        IconGlyph.HelpMarker("Short word your Owner sends to apply this outfit.");
+        IconGlyph.HelpMarker("主人发送此短语即可应用套装。");
 
         var designIndex = designs.FindIndex(d => d.DesignId == o.DesignId);
-        if (designs.Count > 0 && ImGui.Combo("Design##outfitAliasEdit", ref designIndex, designNames, designNames.Length) && designIndex >= 0)
+        if (designs.Count > 0 && ImGui.Combo("设计##outfitAliasEdit", ref designIndex, designNames, designNames.Length) && designIndex >= 0)
         {
             o.DesignId = designs[designIndex].DesignId;
             o.DesignName = designs[designIndex].Name;
             config.Save();
         }
         if (designIndex < 0)
-            IconGlyph.WrappedDisabled($"Design: {o.DesignName} (not in the latest scan)");
+            IconGlyph.WrappedDisabled($"设计：{o.DesignName}（最新扫描未找到）");
 
         var locked = o.Locked;
-        if (ImGui.Checkbox("Lock##outfitAliasEdit", ref locked))
+        if (ImGui.Checkbox("锁定##outfitAliasEdit", ref locked))
         {
             o.Locked = locked;
             config.Save();
         }
-        IconGlyph.HelpMarker("Locks the design's slots so only an unlock can change them.");
+        IconGlyph.HelpMarker("锁定设计占用的装备栏，解锁后才能更改。");
 
         if (DrawAttachedMoodlePicker($"outfitAlias_{index}", o.AttachedMoodle, config, out var aliasMoodle))
         {
@@ -137,23 +137,23 @@ public sealed partial class ModuleWindow
     {
         if (designs.Count == 0)
         {
-            DrawGoToSyncTabPrompt("No scanned designs yet.");
+            DrawGoToSyncTabPrompt("尚未扫描到设计。");
             return;
         }
 
-        using (Section.Begin("outfitAdd", "Add an outfit alias"))
+        using (Section.Begin("outfitAdd", "添加套装别名"))
         {
             newOutfitDesignIndex = Math.Clamp(newOutfitDesignIndex, 0, designNames.Length - 1);
-            ImGui.InputText("Alias##newOutfit", ref newOutfitAlias, 32);
-            IconGlyph.HelpMarker("Short word your Owner sends to apply this outfit.");
-            ImGui.Combo("Design##newOutfit", ref newOutfitDesignIndex, designNames, designNames.Length);
-            IconGlyph.HelpMarker("The Glamourer design this alias applies. Rescan if it's missing.");
+            ImGui.InputText("别名##newOutfit", ref newOutfitAlias, 32);
+            IconGlyph.HelpMarker("主人发送此短语即可应用套装。");
+            ImGui.Combo("设计##newOutfit", ref newOutfitDesignIndex, designNames, designNames.Length);
+            IconGlyph.HelpMarker("此别名对应的 Glamourer 设计。若找不到请重新扫描。");
             if (DrawAttachedMoodlePicker("newOutfit", newOutfitMoodle, config, out var pickedOutfitMoodle, width: null))
                 newOutfitMoodle = pickedOutfitMoodle;
-            ImGui.Checkbox("Lock##newOutfit", ref newOutfitLocked);
-            IconGlyph.HelpMarker("Locks the design's slots so only an unlock can change them.");
+            ImGui.Checkbox("锁定##newOutfit", ref newOutfitLocked);
+            IconGlyph.HelpMarker("锁定设计占用的装备栏，解锁后才能更改。");
             DrawReservedWordWarning(newOutfitAlias);
-            if (ImGui.Button("Add outfit alias") && newOutfitAlias.Trim().Length > 0 && !IsReserved(newOutfitAlias))
+            if (ImGui.Button("添加套装别名") && newOutfitAlias.Trim().Length > 0 && !IsReserved(newOutfitAlias))
             {
                 var design = designs[newOutfitDesignIndex];
                 config.Aliases.Outfits.Add(new OutfitAliasDefinition
@@ -181,27 +181,27 @@ public sealed partial class ModuleWindow
     private void DrawOutfitQuickSectionBody(bool canSend)
     {
         var quick = plugin.Configuration.QuickCommands.Outfits;
-        DrawCommandRow("outfitQuickFixed", canSend, new RowCommand("Unlock outfit", "outfit unlock", FixedActionIds.UnlockOutfit, "Lets your Sub change outfits again."));
+        DrawCommandRow("outfitQuickFixed", canSend, new RowCommand("解锁套装", "outfit unlock", FixedActionIds.UnlockOutfit, "允许服从者再次更换套装。"));
         DrawOutfitStripSection(canSend);
 
         if (quick.Count == 0)
         {
-            DrawGoToSyncTabPrompt("No outfits imported yet.");
+            DrawGoToSyncTabPrompt("尚未导入套装。");
             return;
         }
 
-        using var _ = Section.Begin("outfitQuickList", "Your Sub's outfits");
+        using var _ = Section.Begin("outfitQuickList", "服从者的套装");
         DrawSavedQuickListDetail("outfitQuick", quick, canSend,
-            cmd => new ListDetailItem("", cmd.Label, OwnerLockOption.IsOutfitNotLocked(cmd) ? "not locked" : null),
-            "No outfits imported yet.");
+            cmd => new ListDetailItem("", cmd.Label, OwnerLockOption.IsOutfitNotLocked(cmd) ? "未锁定" : null),
+            "尚未导入套装。");
     }
 
-    private const string OutfitStripNeedsUpdate = "Your Sub's Oathbound needs an update to strip pieces.";
+    private const string OutfitStripNeedsUpdate = "服从者需更新 Oathbound 才能使用单件脱衣功能。";
 
     /// One piece at a time only: there is deliberately no button that strips every slot.
     private void DrawOutfitStripSection(bool canSend)
     {
-        using var _ = Section.Begin("outfitStrip", "Strip pieces");
+        using var _ = Section.Begin("outfitStrip", "脱下单件装备");
         var pairing = plugin.Configuration.GetActivePairing() is { Direction: PairingDirection.OwnerSide, IsPaired: true } p ? p : null;
         var supported = pairing?.PeerOutfitStrip == true;
         if (pairing is not null && !supported)
@@ -215,7 +215,7 @@ public sealed partial class ModuleWindow
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var labelWidth = GearSlots.Strippable.Max(s => ImGui.CalcTextSize(StripSlotLabel(s)).X);
-        var rowWidth = labelWidth + spacing + ActionsWidth("Strip") + spacing + ImGui.CalcTextSize(StripOffTag).X;
+        var rowWidth = labelWidth + spacing + ActionsWidth("脱衣") + spacing + ImGui.CalcTextSize(StripOffTag).X;
         var startX = ImGui.GetCursorPosX();
         var fullWidth = ImGui.GetContentRegionAvail().X;
         var columnGap = Scaled(24);
@@ -240,24 +240,24 @@ public sealed partial class ModuleWindow
 
         ImGui.Spacing();
         var count = stripped.Count;
-        var dressAllWidth = ActionsWidth("Dress all");
+        var dressAllWidth = ActionsWidth("穿回全部装备");
         if (count > 0)
         {
             ImGui.AlignTextToFramePadding();
-            Status.Inline(StatusKind.Info, count == 1 ? "1 piece off" : $"{count} pieces off");
+            Status.Inline(StatusKind.Info, count == 1 ? "已脱下 1 件" : $"已脱下 {count} 件");
             ImGui.SameLine();
         }
         // Always available: the estimate can miss a piece the Sub put back on (or didn't) themselves.
         ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), startX + fullWidth - dressAllWidth));
-        SendButton.Draw(plugin, new SendSpec("outfitDressAll", "Dress all")
+        SendButton.Draw(plugin, new SendSpec("outfitDressAll", "穿回全部装备")
         {
             Command = plugin.CommandComposer.OutfitDress(null),
-            Help = "Puts back every piece you took off.",
+            Help = "穿回你脱下的所有装备。",
             BlockedReason = blocked,
         });
     }
 
-    private const string StripOffTag = "off";
+    private const string StripOffTag = "已脱下";
 
     private static string StripSlotLabel(ApiEquipSlot slot)
     {
@@ -276,16 +276,16 @@ public sealed partial class ModuleWindow
         ImGui.TextUnformatted(StripSlotLabel(slot));
         ImGui.SameLine(x + labelWidth + ImGui.GetStyle().ItemSpacing.X);
         var spec = isStripped
-            ? new SendSpec($"outfitDress_{word}", "Dress")
+            ? new SendSpec($"outfitDress_{word}", "穿上")
             {
                 Command = plugin.CommandComposer.OutfitDress(slot),
-                Help = $"Puts back what your Sub wore on {name} before you took it off.",
+                Help = $"穿回服从者原本穿戴的{name}装备。",
                 BlockedReason = blocked,
             }
-            : new SendSpec($"outfitStrip_{word}", "Strip")
+            : new SendSpec($"outfitStrip_{word}", "脱衣")
             {
                 Command = plugin.CommandComposer.OutfitStrip(slot),
-                Help = $"Takes off your Sub's {name} and keeps it off until you dress them, unlock or revert.",
+                Help = $"脱下服从者的{name}装备，直到你重新穿回、解锁或还原。",
                 BlockedReason = blocked,
             };
         SendButton.Draw(plugin, spec);

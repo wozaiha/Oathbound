@@ -84,7 +84,7 @@ public sealed class CharacterRecordService
         pairing.ResolveTarget();
         config.SaveNow();
         dirty = true;
-        OathboundChat.Print($"Commands from {character} now count as {OwnerLabel(pairing)}.");
+        OathboundChat.Print($"来自 {character} 的命令现视为由 {OwnerLabel(pairing)} 发出。");
     }
 
     public void Reject(PairingState pairing, PeerCharacter character)
@@ -113,7 +113,7 @@ public sealed class CharacterRecordService
             .SelectMany(p => p.PeerCharacters.Where(c => c.State == PeerCharacterState.Pending).Select(c => (p, c)));
 
     private static string OwnerLabel(PairingState pairing) =>
-        pairing.ConfirmedCharacters.FirstOrDefault()?.ToString() ?? "your Owner";
+        pairing.ConfirmedCharacters.FirstOrDefault()?.ToString() ?? "你的主人";
 
     // ---- Publishing ----
 
@@ -307,12 +307,12 @@ public sealed class CharacterRecordService
             if (peerIsOwner)
             {
                 pairing.PeerCharacters.Add(new PeerCharacter { Name = added.Name, World = added.World, State = PeerCharacterState.Pending });
-                OathboundChat.Print($"{label} says {added.Name}@{added.World} is also them. Confirm it in Oathbound before it can send you commands.");
+                OathboundChat.Print($"{label} 表示 {added.Name}@{added.World} 也是其角色。请先在 Oathbound 中确认，之后该角色才能向你发送命令。");
             }
             else
             {
                 pairing.PeerCharacters.Add(new PeerCharacter { Name = added.Name, World = added.World, State = PeerCharacterState.Confirmed, ConfirmedAt = now });
-                OathboundChat.Print($"{label} is now also {added.Name}@{added.World}.");
+                OathboundChat.Print($"{label} 已关联角色 {added.Name}@{added.World}。");
             }
         }
 

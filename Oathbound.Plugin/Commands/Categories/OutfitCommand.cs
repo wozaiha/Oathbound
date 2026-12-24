@@ -65,7 +65,7 @@ public sealed class OutfitCommand
     public (bool Success, string? Reason) Apply(OutfitAliasDefinition alias)
     {
         if (runtimeState.OutfitForceLocked)
-            return (false, "the outfit is currently force-locked by your Owner.");
+            return (false, "当前套装已被主人强制锁定。");
 
         var result = ApplyDesign(alias.DesignId, alias.DesignName, alias.Locked, alias.AttachedMoodle, moodleOverride: null);
         if (result.Success)
@@ -94,7 +94,7 @@ public sealed class OutfitCommand
         var design = config.WardrobeMapping.LocalDesigns.Values
             .FirstOrDefault(d => string.Equals(d.Name, designName, StringComparison.OrdinalIgnoreCase));
         if (design is null)
-            return (false, $"no wardrobe design named \"{designName}\" in your Sub's scanned catalog.");
+            return (false, $"服从者的扫描目录中没有名为「{designName}」的衣柜设计。");
 
         var aliasMoodle = config.Aliases.Outfits.FirstOrDefault(a => a.DesignId == design.DesignId && a.AttachedMoodle is not null)?.AttachedMoodle;
         if (replaceStrips)
@@ -174,7 +174,7 @@ public sealed class OutfitCommand
         if (lockOwner is not null && lockOwner != Owner)
             return (StripResult.HeldBy, lockOwner);
         if (glamourer.GetEquipSlotValue(slot) is not { } worn)
-            return (StripResult.Failed, "Glamourer couldn't report what the slot shows.");
+            return (StripResult.Failed, "Glamourer 无法读取此装备栏的外观。");
         if (GearSlots.IsNothing(slot, worn.ItemId))
             return (StripResult.AlreadyEmpty, null);
         // Left over from a strip an unlock ended: the Sub may have dressed since, and a dress must put that back instead.
@@ -182,7 +182,7 @@ public sealed class OutfitCommand
             slotLocks.ForgetClaim(StripOwner, [slot]);
         var nothing = new Dictionary<ApiEquipSlot, SlotLockValue> { [slot] = new(GearSlots.NothingId(slot), 0, 0) };
         if (!slotLocks.TryLock(StripOwner, nothing, [Owner]))
-            return (StripResult.Failed, "Glamourer couldn't take the piece off.");
+            return (StripResult.Failed, "Glamourer 无法脱下这件装备。");
 
         config.OwnerLocks.OutfitStrips.RemoveAll(r => r.Slot == slot);
         config.OwnerLocks.OutfitStrips.Add(new OutfitStripRecord { Slot = slot, ByPairingId = CommandSourcePairingId });
@@ -255,13 +255,13 @@ public sealed class OutfitCommand
         // Before the design changes anything, so each slot remembers what the Sub wore there.
         var newlyClaimed = slots.Except(slotLocks.ClaimedSlots(Owner)).ToHashSet();
         if (!slotLocks.Claim(Owner, slots))
-            return (false, "Glamourer couldn't report what your gear slots show, so the outfit wasn't put on.");
+            return (false, "Glamourer 无法读取当前装备外观，未应用套装。");
 
         var ec = glamourer.ApplyDesign(designId);
         if (ec != GlamourerApiEc.Success)
         {
             slotLocks.ReleaseClaim(Owner, newlyClaimed);
-            var reason = $"Glamourer refused the apply: {ec}.";
+            var reason = $"Glamourer 拒绝应用：{ec}。";
             Plugin.Log.Warning($"Outfit apply failed for \"{designName}\": {reason}");
             return (false, reason);
         }
@@ -291,13 +291,13 @@ public sealed class OutfitCommand
         }
 
         if (toLock.Count > 0 && !slotLocks.TryRegisterAlreadyApplied(Owner, toLock))
-            return (false, "the design applied visually, but locking its slots afterward failed unexpectedly.");
+            return (false, "已应用设计外观，但锁定装备栏时意外失败。");
 
         if (conflicts.Count == 0)
             return (true, null);
 
-        var skipped = string.Join(", ", conflicts.Select(c => $"{c.Slot} (kept {c.Owner}'s)"));
-        return (true, $"Skipped {skipped} - already locked by something else.");
+        var skipped = string.Join(", ", conflicts.Select(c => $"{c.Slot}（保留了 {c.Owner} 的设置）"));
+        return (true, $"已跳过 {skipped}，该部位已被其他功能锁定。");
     }
 
     /// An empty folder scope includes all designs.
@@ -311,7 +311,7 @@ public sealed class OutfitCommand
         }
         catch (Exception ex)
         {
-            LastScanError = "Glamourer is not available - kept the previously scanned designs.";
+            LastScanError = "Glamourer 不可用，已保留上次扫描的设计。";
             Plugin.Log.Warning(ex, "Wardrobe rescan skipped: Glamourer IPC unavailable.");
             return;
         }

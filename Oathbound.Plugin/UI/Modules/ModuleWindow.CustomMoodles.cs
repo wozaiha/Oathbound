@@ -14,7 +14,7 @@ namespace Oathbound.Plugin.UI;
 /// The Owner's custom moodle builder. The Sub has none: they make their own in Moodles.
 public sealed partial class ModuleWindow
 {
-    private static readonly string[] CustomMoodleKindNames = ["Positive", "Negative", "Special"];
+    private static readonly string[] CustomMoodleKindNames = ["正面", "负面", "特殊"];
     private const int IconResultLimit = 120;
 
     private CustomMoodle cmDraft = NewCustomMoodleDraft();
@@ -60,37 +60,37 @@ public sealed partial class ModuleWindow
         var d = cmDraft;
         var title = d.Title;
         ItemWidth(280);
-        if (ImGui.InputText("Title##cmTitle", ref title, CustomMoodle.MaxTitleLength))
+        if (ImGui.InputText("称号##cmTitle", ref title, CustomMoodle.MaxTitleLength))
             d.Title = title.Replace("\n", "").Replace("\r", "");
-        IconGlyph.HelpMarker("Moodles' color tags work here, e.g. [color=red]Owned[/color].");
+        IconGlyph.HelpMarker("支持 Moodles 颜色标签，例如 [color=red]已有归属[/color]。");
         var description = d.Description;
         ItemWidth(280);
-        if (ImGui.InputTextWithHint("Description##cmDescription", "optional", ref description, CustomMoodle.MaxDescriptionLength))
+        if (ImGui.InputTextWithHint("描述##cmDescription", "可选", ref description, CustomMoodle.MaxDescriptionLength))
             d.Description = description.Replace("\n", "").Replace("\r", "");
 
         var kind = d.Kind;
         ItemWidth(160);
-        if (ImGui.Combo("Kind##cmKind", ref kind, CustomMoodleKindNames, CustomMoodleKindNames.Length))
+        if (ImGui.Combo("类别##cmKind", ref kind, CustomMoodleKindNames, CustomMoodleKindNames.Length))
             d.Kind = kind;
 
         var untilRemoved = d.Seconds == 0;
-        if (ImGui.Checkbox("Until removed##cmUntilRemoved", ref untilRemoved))
+        if (ImGui.Checkbox("直到移除##cmUntilRemoved", ref untilRemoved))
             d.Seconds = untilRemoved ? 0 : 3600;
         if (!untilRemoved)
         {
             ImGui.SameLine();
             var minutes = Math.Max(1, d.Seconds / 60);
             ItemWidth(110);
-            if (ImGui.InputInt("minutes##cmMinutes", ref minutes, 15, 60))
+            if (ImGui.InputInt("分钟##cmMinutes", ref minutes, 15, 60))
                 d.Seconds = Math.Clamp(minutes, CustomMoodle.MinSeconds / 60, CustomMoodle.MaxSeconds / 60) * 60;
             ImGui.SameLine();
             ImGui.TextDisabled($"= {TimeText.Duration(TimeSpan.FromSeconds(d.Seconds))}");
         }
 
-        Section.SubHeading("Icon");
+        Section.SubHeading("图标");
         DrawStatusIconPicker(d);
 
-        Section.SubHeading("Preview");
+        Section.SubHeading("预览");
         if (d.IconId > 0)
         {
             DrawMoodleIcon((uint)d.IconId);
@@ -98,19 +98,19 @@ public sealed partial class ModuleWindow
         }
         ImGui.BeginGroup();
         ImGui.TextColored(d.Kind switch { 1 => Theme.Caution, 2 => Theme.AccentHover, _ => Theme.Ok },
-            d.Title.Length == 0 ? "(no title)" : MoodlesTextFormat.StripMarkup(d.Title));
+            d.Title.Length == 0 ? "（无标题）" : MoodlesTextFormat.StripMarkup(d.Title));
         if (d.Description.Length > 0)
             IconGlyph.WrappedDisabled(d.Description);
-        ImGui.TextDisabled(d.Seconds == 0 ? "Until removed" : $"Lasts {TimeText.Duration(TimeSpan.FromSeconds(d.Seconds))}");
+        ImGui.TextDisabled(d.Seconds == 0 ? "直到移除" : $"持续 {TimeText.Duration(TimeSpan.FromSeconds(d.Seconds))}");
         ImGui.EndGroup();
 
-        var problem = d.Problem() ?? (CommandSelector.Fits(d.ApplyCommand()) ? null : "Too long to send - shorten the title, description or color tags.");
+        var problem = d.Problem() ?? (CommandSelector.Fits(d.ApplyCommand()) ? null : "内容过长，无法发送，请缩短标题、描述或颜色标签。");
         if (problem is not null)
             Status.Line(StatusKind.Caution, problem);
         ImGui.Spacing();
         using (ImRaii.Disabled(problem is not null))
         {
-            if (ImGui.Button(cmEditing is null ? "Save moodle" : "Save changes"))
+            if (ImGui.Button(cmEditing is null ? "保存状态" : "保存更改"))
             {
                 // Same id on an edit, so sending it again updates the copy the Sub already has.
                 var saved = d.Clone();
@@ -130,7 +130,7 @@ public sealed partial class ModuleWindow
         if (cmEditing is not null)
         {
             ImGui.SameLine();
-            if (ImGui.Button("Cancel##cmCancel"))
+            if (ImGui.Button("取消##cmCancel"))
                 ResetCustomMoodleBuilder();
         }
     }
@@ -138,7 +138,7 @@ public sealed partial class ModuleWindow
     private void DrawStatusIconPicker(CustomMoodle d)
     {
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##cmIconSearch", "Search status icons by name (e.g. Heart, Bind)", ref cmIconSearch, 40);
+        ImGui.InputTextWithHint("##cmIconSearch", "按名称搜索状态图标（如 Heart、Bind）", ref cmIconSearch, 40);
         var filter = cmIconSearch.Trim();
         var rows = (filter.Length == 0 ? StatusIcons : StatusIcons.Where(s => s.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)))
             .Take(IconResultLimit).ToList();
@@ -163,9 +163,9 @@ public sealed partial class ModuleWindow
                     ImGui.SetTooltip(name);
             }
             if (rows.Count == 0)
-                ImGui.TextDisabled("Nothing matches.");
+                ImGui.TextDisabled("没有匹配项。");
         }
         if (filter.Length == 0)
-            ImGui.TextDisabled($"Showing {rows.Count} of {StatusIcons.Count} - search to find more.");
+            ImGui.TextDisabled($"显示 {rows.Count} / {StatusIcons.Count}，搜索可查看更多。");
     }
 }

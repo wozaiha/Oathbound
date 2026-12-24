@@ -26,118 +26,118 @@ public sealed partial class ModuleWindow
     internal void DrawPermissionsCard()
     {
         var permissions = plugin.Configuration.Permissions;
-        IconGlyph.Text(FontAwesomeIcon.ShieldAlt, "Permissions");
+        IconGlyph.Text(FontAwesomeIcon.ShieldAlt, "权限");
         ImGui.Separator();
-        IconGlyph.WrappedDisabled("What you'll accept from a paired Owner while you're set to Sub - each category is independent.");
+        IconGlyph.WrappedDisabled("作为服从者时，你可以分别设置允许配对主人使用的各类命令。");
         DrawSharedStatusNote();
         if (plugin.CageService.IsCaged)
-            Status.Line(StatusKind.Caution, "You're caged, so your permissions are locked as they are until the cage opens. Panic still opens it.");
+            Status.Line(StatusKind.Caution, "笼子打开前无法更改权限。紧急停止仍可开笼。");
         using var frozen = ImRaii.Disabled(plugin.CageService.IsCaged);
-        var group = Section.Begin("permBasic", "Everyday");
+        var group = Section.Begin("permBasic", "日常");
 
-        if (Layout.WrappedCheckbox("Title", permissions.Title, out var newTitle))
+        if (Layout.WrappedCheckbox("称号", permissions.Title, out var newTitle))
             SavePermission(() => permissions.Title = newTitle);
-        IconGlyph.HelpMarker("Lets a paired Owner apply or clear your Honorific title.");
+        IconGlyph.HelpMarker("允许配对主人设置或清除你的 Honorific 称号。");
         DrawPermissionDependencyNote(DependencyId.Honorific);
 
-        if (Layout.WrappedCheckbox("Outfit / Wardrobe", permissions.Outfit, out var newOutfit))
+        if (Layout.WrappedCheckbox("套装 / 衣柜", permissions.Outfit, out var newOutfit))
             SavePermission(() => permissions.Outfit = newOutfit);
-        IconGlyph.HelpMarker("Lets a paired Owner apply or unlock a Glamourer design.");
+        IconGlyph.HelpMarker("允许配对主人应用或解锁 Glamourer 设计。");
         DrawPermissionDependencyNote(DependencyId.Glamourer);
 
         group.Dispose();
-        group = Section.Begin("permAutomation", "Automation (needs the ToS acknowledgement)");
+        group = Section.Begin("permAutomation", "自动操作（需先确认服务条款）");
         var config = plugin.Configuration;
         if (!config.TosAcknowledged)
-            Status.Line(StatusKind.Caution, "Animation/Follow/Restraints/Teleport require the acknowledgement on the ToS tab first.");
+            Status.Line(StatusKind.Caution, "请先在「服务条款」页确认风险，再启用动画、跟随、束缚或传送。");
 
         using (ImRaii.Disabled(!config.TosAcknowledged))
         {
-            if (Layout.WrappedCheckbox("Animation", permissions.Gesture, out var newGesture))
+            if (Layout.WrappedCheckbox("动画", permissions.Gesture, out var newGesture))
                 SavePermission(() => permissions.Gesture = newGesture);
-            IconGlyph.HelpMarker("Lets your Owner play your shared animations on you.");
+            IconGlyph.HelpMarker("允许主人让你的角色播放你分享的动画。");
             DrawPermissionDependencyNote(DependencyId.Penumbra);
 
-            if (Layout.WrappedCheckbox("Follow / Leash", permissions.Follow, out var newFollow))
+            if (Layout.WrappedCheckbox("跟随 / 牵引", permissions.Follow, out var newFollow))
                 SavePermission(() => permissions.Follow = newFollow);
-            IconGlyph.HelpMarker("Lets a paired Owner lock your movement to follow them, blocking your own WASD input until released. Heavier automation footprint than the other three - see the README's Automation risk section.");
+            IconGlyph.HelpMarker("允许配对主人强制你跟随，解除前无法使用 WASD 移动。此功能比其他三项涉及更多自动操作，详见 README 的自动化风险章节。");
 
-            if (Layout.WrappedCheckbox("Restraints", permissions.Restraints, out var newRestraints))
+            if (Layout.WrappedCheckbox("束缚", permissions.Restraints, out var newRestraints))
                 SavePermission(() => permissions.Restraints = newRestraints);
-            IconGlyph.HelpMarker("Lets a paired Owner apply or release a restraint device. Restraint devices can suppress movement, force walking, block actions, garble your outgoing chat (Gagged), or hold you in a chosen animation (Arms/Legs/Full Body Cuffed) while active - Gagged rewrites content you actually typed, a heavier automation footprint than the others - see the Restraints tab and the README's Automation risk section.");
+            IconGlyph.HelpMarker("允许配对主人施加或解除束缚。束缚可限制移动、强制步行、禁用技能、使聊天内容含混不清（口塞），或让角色保持指定动画（手铐、脚镣或全身束缚）。口塞会改写你实际输入的内容，自动化风险更高。详见「束缚」页和 README 的自动化风险章节。");
             DrawPermissionDependencyNote(DependencyId.Glamourer, DependencyId.Penumbra);
 
-            if (Layout.WrappedCheckbox("Teleport", permissions.Teleport, out var newTeleport))
+            if (Layout.WrappedCheckbox("传送", permissions.Teleport, out var newTeleport))
                 SavePermission(() => permissions.Teleport = newTeleport);
-            IconGlyph.HelpMarker("Lets a paired Owner summon you to their side: your client changes world, teleports to your nearest attuned aetheryte (or travels to their housing ward), then walks, rides or flies to them. Your movement is locked the whole way - press Stop teleport in the header (or panic) to end it. Refused automatically while you're bound by duty, in combat, or when they're inside a house. Requires Lifestream and vnavmesh.");
+            IconGlyph.HelpMarker("允许配对主人将你召唤到身边。客户端会跨服，传送至最近已激活的以太之光或前往对方的住宅区，再步行、骑乘或飞到对方身边。全程锁定移动，可点击顶部的「停止传送」或执行紧急停止。处于副本或战斗中，或对方在房屋内时会自动拒绝。需要 Lifestream 和 vnavmesh。");
             DrawPermissionDependencyNote(DependencyGates.Teleport);
         }
 
         group.Dispose();
-        group = Section.Begin("permCollarMoodles", "Collar & Moodles");
-        if (Layout.WrappedCheckbox("Collar", permissions.Collar, out var newCollar))
+        group = Section.Begin("permCollarMoodles", "项圈与 Moodles");
+        if (Layout.WrappedCheckbox("项圈", permissions.Collar, out var newCollar))
             SavePermission(() => permissions.Collar = newCollar);
-        IconGlyph.HelpMarker("Locks your collar on automatically when you accept a pairing.");
+        IconGlyph.HelpMarker("接受配对时自动锁上项圈。");
 
         if (Layout.WrappedCheckbox("Moodles", permissions.Moodles, out var newMoodles))
             SavePermission(() => permissions.Moodles = newMoodles);
-        IconGlyph.HelpMarker("Lets your Owner add or clear your Moodles statuses.");
+        IconGlyph.HelpMarker("允许主人添加或清除你的 Moodles 状态。");
         DrawPermissionDependencyNote(DependencyId.Moodles);
         ImGui.Indent();
         using (ImRaii.Disabled(!permissions.Moodles))
         {
-            if (Layout.WrappedCheckbox("Allow moodles my Owner writes", permissions.OwnerWrittenMoodles, out var newOwnerWritten))
+            if (Layout.WrappedCheckbox("允许主人自定义状态效果", permissions.OwnerWrittenMoodles, out var newOwnerWritten))
                 SavePermission(() => permissions.OwnerWrittenMoodles = newOwnerWritten);
         }
-        IconGlyph.HelpMarker("Your Owner can put moodles they wrote themselves on you - their own title, description and icon - without you making them first. Other players see moodles through sync tools. Moodles also has to allow it: in Moodles' settings, \"Allow other plugins apply Moodles.\" and allow your Owner (friends, party members or everyone).");
+        IconGlyph.HelpMarker("主人可自行编写状态的名称、说明和图标并直接应用到你身上。其他玩家可通过同步工具看到这些状态。还需在 Moodles 设置中启用「Allow other plugins apply Moodles.」，并允许主人所在的分组（好友、队员或所有人）。");
         ImGui.Unindent();
 
         group.Dispose();
-        group = Section.Begin("permCustomChat", "Custom chat (own acknowledgement)");
+        group = Section.Begin("permCustomChat", "自定义聊天（需单独确认）");
         if (!config.CustomChatAcknowledged)
-            Status.Line(StatusKind.Caution, "Needs its own acknowledgement on the ToS tab first.");
+            Status.Line(StatusKind.Caution, "请先在「服务条款」页单独确认此项。");
 
         using (ImRaii.Disabled(!config.CustomChatAcknowledged))
         {
-            if (Layout.WrappedCheckbox("Custom chat messages", permissions.CustomChatMessages, out var newCustomChat))
+            if (Layout.WrappedCheckbox("自定义聊天消息", permissions.CustomChatMessages, out var newCustomChat))
                 SavePermission(() => permissions.CustomChatMessages = newCustomChat);
-            IconGlyph.HelpMarker("Lets a Custom Trigger's chat action send arbitrary text to any channel (including public chat) as your own character. A materially broader automation surface than Animation's closed set of self-targeting commands - see the README's Automation risk section.");
+            IconGlyph.HelpMarker("允许自定义触发器以你的角色身份向任意频道（包括公开频道）发送任意文本。其自动化范围比仅能对自己执行预设命令的动画功能更广，详见 README 的自动化风险章节。");
         }
 
         group.Dispose();
-        group = Section.Begin("permToyControl", "Toy control (own acknowledgement)");
+        group = Section.Begin("permToyControl", "玩具控制（需单独确认）");
         if (!config.ToyControlAcknowledged)
-            Status.Line(StatusKind.Caution, "Needs its own acknowledgement on the ToS tab first.");
+            Status.Line(StatusKind.Caution, "请先在「服务条款」页单独确认此项。");
 
         using (ImRaii.Disabled(!config.ToyControlAcknowledged))
         {
-            if (Layout.WrappedCheckbox("Toy control", permissions.ToyControl, out var newToyControl))
+            if (Layout.WrappedCheckbox("玩具控制", permissions.ToyControl, out var newToyControl))
                 SavePermission(() => permissions.ToyControl = newToyControl);
-            IconGlyph.HelpMarker("Lets a paired Owner remotely vibrate or run a pattern on a toy you have connected via Intiface Central, until it stops itself, you stop it, or a maximum duration elapses. Directly actuates a physical device, not just in-game state - the single heaviest automation footprint in this plugin - see the README's Automation risk section.");
+            IconGlyph.HelpMarker("允许配对主人远程控制通过 Intiface Central 连接的玩具，使其振动或运行指定模式，直到自动停止、你手动停止或达到时限。此功能直接控制实体设备，自动化风险在本插件中最高。详见 README 的自动化风险章节。");
         }
 
         group.Dispose();
-        group = Section.Begin("permRulebook", "Rulebook (own acknowledgement)");
+        group = Section.Begin("permRulebook", "规则手册（需单独确认）");
         if (!config.RulebookAcknowledged)
-            Status.Line(StatusKind.Caution, "Needs its own acknowledgement on the ToS tab first.");
+            Status.Line(StatusKind.Caution, "请先在「服务条款」页单独确认此项。");
 
         using (ImRaii.Disabled(!config.RulebookAcknowledged))
         {
-            if (Layout.WrappedCheckbox("Rulebook", permissions.Rulebook, out var newRulebook))
+            if (Layout.WrappedCheckbox("规则手册", permissions.Rulebook, out var newRulebook))
                 SavePermission(() => permissions.Rulebook = newRulebook);
-            IconGlyph.HelpMarker("Lets a rulebook you accepted run by itself: oaths, card draws, place and presence rules and points. Each consequence still needs its own permission above. Turning this off voids your open oaths.");
+            IconGlyph.HelpMarker("允许自动执行你接受的规则手册，包括誓约、抽牌、地点与在线状态规则以及积分。每项结果仍需相应权限。关闭此项将作废进行中的誓约。");
         }
 
         group.Dispose();
-        group = Section.Begin("permCage", "Cage (own acknowledgement)");
+        group = Section.Begin("permCage", "笼子（需单独确认）");
         if (!config.CageAcknowledged)
-            Status.Line(StatusKind.Caution, "Needs its own acknowledgement on the ToS tab first.");
+            Status.Line(StatusKind.Caution, "请先在「服务条款」页单独确认此项。");
 
         using (ImRaii.Disabled(!config.CageAcknowledged))
         {
-            if (Layout.WrappedCheckbox("Cage", permissions.Cage, out var newCage))
+            if (Layout.WrappedCheckbox("笼子", permissions.Cage, out var newCage))
                 SavePermission(() => permissions.Cage = newCage);
-            IconGlyph.HelpMarker("Lets a paired Owner put you in a cage they saved: you're walked to it and kept inside until its time is up or they open it, even while you're away from the keyboard. While caged you can't leave, change these permissions, struggle, use keys, take restraints off or stop what your Owner does - only what you allow here applies. If you aren't there yet, the cage waits for you to arrive; turning this off while it waits calls it off. Panic always opens it. Requires vnavmesh to walk you in.");
+            IconGlyph.HelpMarker("允许配对主人使用已保存的笼子。角色会自动走入笼中，直到时间到或主人开笼，离开键盘也不例外。期间无法离开、更改权限、挣扎、使用钥匙、解除束缚或停止主人的操作。主人仍受你授予的权限限制。若尚未到达，笼子会等待，此时关闭权限可取消。紧急停止始终可以开笼。自动走入需要 vnavmesh。");
             DrawPermissionDependencyNote(DependencyId.Vnavmesh);
         }
         group.Dispose();

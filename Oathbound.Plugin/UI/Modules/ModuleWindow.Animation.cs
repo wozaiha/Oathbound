@@ -25,17 +25,17 @@ public sealed partial class ModuleWindow
     private void DrawGestureModule()
     {
         var config = plugin.Configuration;
-        IconGlyph.WrappedDisabled("Select animation mods and scan them in the Sync module. Pick an animation to see it and give it an alias.");
+        IconGlyph.WrappedDisabled("在同步模块中选择并扫描动画模组，然后选择动画查看详情并设置别名。");
 
         var held = plugin.GestureCommand.IsHeld;
         if (plugin.GestureCommand.HasActiveTemporary && !held)
         {
             using (ImRaii.Disabled(plugin.CageService.IsCaged))
             {
-                if (ImGui.Button("Reset active animation"))
+                if (ImGui.Button("重置当前动画"))
                     plugin.GestureCommand.ResetActiveTemporary();
             }
-            IconGlyph.HelpMarker("Puts the animation mod back to its saved settings now, instead of after the ~30s idle timeout.");
+            IconGlyph.HelpMarker("立即还原动画模组的已保存设置，无需等待约 30 秒的空闲超时。");
         }
 
         var gestures = config.Aliases.Gestures;
@@ -46,17 +46,17 @@ public sealed partial class ModuleWindow
         {
             var withAlias = mod.Count(e => gestures.Any(g => g.GestureId == e.Id));
             return new ListDetailItem($"mod:{mod.Key}", mod.First().ModName, $"{mod.Count()}",
-                Tooltip: $"{mod.Count()} animation{(mod.Count() == 1 ? "" : "s")}, {withAlias} with an alias");
+                Tooltip: $"共 {mod.Count()} 个动画，其中 {withAlias} 个有别名");
         }).ToList();
         // Aliases whose animation is gone from the latest scan, so they can still be found and deleted.
         var staleCount = gestures.Count(g => string.IsNullOrEmpty(g.GestureId) || !config.GestureMapping.LocalCatalog.ContainsKey(g.GestureId));
         if (staleCount > 0)
-            items.Add(new ListDetailItem(StaleGesturesKey, "Missing from the scan", $"{staleCount}", Group: "Needs rescan"));
+            items.Add(new ListDetailItem(StaleGesturesKey, "扫描未找到", $"{staleCount}", Group: "需要重新扫描"));
 
-        using (Section.Begin("gestureAliases", "Your animations"))
+        using (Section.Begin("gestureAliases", "你的动画"))
         {
             if (catalog.Count == 0)
-                DrawGoToSyncTabPrompt("No scanned animations yet.");
+                DrawGoToSyncTabPrompt("尚未扫描到动画。");
             gestureList.Draw("gestures", items, null, item => DrawGestureModDetail(config, gestures, catalog, item),
                 () => newGestureAlias.Trim().Length > 0,
                 _ =>
@@ -64,7 +64,7 @@ public sealed partial class ModuleWindow
                     newGestureAlias = "";
                     gestureAnimId = null;
                 },
-                "Nothing scanned yet.");
+                "尚未扫描。");
         }
     }
 
@@ -75,13 +75,13 @@ public sealed partial class ModuleWindow
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose an animation mod.");
+            IconGlyph.WrappedDisabled("请选择动画模组。");
             return;
         }
 
         if (item.Key == StaleGesturesKey)
         {
-            Status.Line(StatusKind.Caution, "These aliases point at animations that aren't in the latest scan. Rescan, or delete them and make them again.");
+            Status.Line(StatusKind.Caution, "最新扫描未找到这些别名对应的动画。请重新扫描，或删除别名后重新创建。");
             foreach (var (stale, index) in gestures.Select((g, i) => (g, i)).ToList())
             {
                 if (!string.IsNullOrEmpty(stale.GestureId) && config.GestureMapping.LocalCatalog.ContainsKey(stale.GestureId))
@@ -91,7 +91,7 @@ public sealed partial class ModuleWindow
                 ImGui.TextColored(Theme.AccentHover, stale.Alias);
                 ImGui.SameLine();
                 ImGui.TextDisabled($"{(stale.AnimationName.Length > 0 ? stale.AnimationName : stale.EmoteName)} ({stale.ModName})");
-                ContinueRowOrWrap(ButtonWidth("Delete"));
+                ContinueRowOrWrap(ButtonWidth("删除"));
                 if (ConfirmDelete.Button("delete", stale.Alias))
                 {
                     gestures.RemoveAt(index);
@@ -109,9 +109,9 @@ public sealed partial class ModuleWindow
             return;
         var selected = anims.FirstOrDefault(e => e.Id == gestureAnimId) ?? anims[0];
         ImGui.TextColored(Theme.AccentHover, anims[0].ModName);
-        ImGui.TextDisabled($"{anims.Count} animation{(anims.Count == 1 ? "" : "s")}");
+        ImGui.TextDisabled($"{anims.Count} 个动画");
 
-        Section.SubHeading("Animations");
+        Section.SubHeading("动画");
         DrawAnimationPicker(anims, selected.Id, e => gestures.Where(g => g.GestureId == e.Id).Select(g => g.Alias), e => e.GroupName,
             e => $"{e.AnimationName} - {e.Trigger!.Label}", e => e.Id, id =>
             {
@@ -132,21 +132,21 @@ public sealed partial class ModuleWindow
         if (entry.GroupName.Length > 0)
             ImGui.TextDisabled(entry.GroupName);
         if (entry.Unplayable is { } why)
-            Status.Line(StatusKind.Caution, $"Can't be played or shared: {why}");
-        ImGui.TextUnformatted($"Plays: {entry.Trigger.DisplayName}");
+            Status.Line(StatusKind.Caution, $"无法播放或分享：{why}");
+        ImGui.TextUnformatted($"播放：{entry.Trigger.DisplayName}");
         if (entry.Trigger.Label != entry.Trigger.DisplayName)
             ImGui.TextDisabled(entry.Trigger.Label);
         if (entry.GroupSelections.Count > 0)
         {
-            Section.SubHeading("Mod options it turns on");
+            Section.SubHeading("启用的模组选项");
             foreach (var (group, options) in entry.GroupSelections)
                 IconGlyph.WrappedDisabled($"{group}: {string.Join(", ", options)}");
         }
 
-        Section.SubHeading("Aliases");
+        Section.SubHeading("别名");
         var bound = gestures.Select((g, i) => (g, i)).Where(x => x.g.GestureId == entry.Id).ToList();
         if (bound.Count == 0)
-            IconGlyph.WrappedDisabled("No alias plays this yet.");
+            IconGlyph.WrappedDisabled("尚无播放此动画的别名。");
         foreach (var (alias, index) in bound)
         {
             ImGui.PushID($"gestureAlias_{index}");
@@ -166,14 +166,14 @@ public sealed partial class ModuleWindow
             ImGui.PopID();
         }
 
-        Section.SubHeading("Add an alias");
+        Section.SubHeading("添加别名");
         ItemWidth(160);
-        ImGui.InputTextWithHint("##newGesture", "word", ref newGestureAlias, 32);
-        IconGlyph.HelpMarker("Short word your Owner sends to play this animation.");
+        ImGui.InputTextWithHint("##newGesture", "别名", ref newGestureAlias, 32);
+        IconGlyph.HelpMarker("主人发送此短语即可播放动画。");
         DrawReservedWordWarning(newGestureAlias);
         using (ImRaii.Disabled(newGestureAlias.Trim().Length == 0 || IsReserved(newGestureAlias)))
         {
-            if (ImGui.Button("Add alias##newGesture"))
+            if (ImGui.Button("添加别名##newGesture"))
             {
                 gestures.Add(new GestureAliasDefinition
                 {
@@ -197,12 +197,12 @@ public sealed partial class ModuleWindow
         // No Clear imported here: wiping the imported list was too easy to hit while trying to stop an animation.
 
         // Drawn even with nothing imported - the Sub may be held by an alias or a Custom Trigger.
-        DrawCommandRow("gestureQuickFixed", canSend, new RowCommand("Stop animation", $"gesture {CommandComposer.StopGestureWord}", FixedActionIds.StopAnimation,
-            "An animation you send holds your Sub in place. This stops it and gives them their movement back."));
+        DrawCommandRow("gestureQuickFixed", canSend, new RowCommand("停止动画", $"gesture {CommandComposer.StopGestureWord}", FixedActionIds.StopAnimation,
+            "发送动画后，服从者会被固定在原地。停止后即可恢复移动。"));
 
         if (quick.Count == 0)
         {
-            DrawGoToSyncTabPrompt("No animations imported yet.");
+            DrawGoToSyncTabPrompt("尚未导入动画。");
             return;
         }
 
@@ -216,17 +216,17 @@ public sealed partial class ModuleWindow
             quick.AddRange(ordered);
         }
 
-        using var _ = Section.Begin("gestureQuickList", "Your Sub's animations");
-        static string ModOf(QuickCommand c) => c.GestureModName ?? "Other";
+        using var _ = Section.Begin("gestureQuickList", "服从者的动画");
+        static string ModOf(QuickCommand c) => c.GestureModName ?? "其他";
         var items = ListGroups.Finish(quick.GroupBy(ModOf).Select(mod => new ListDetailItem($"mod:{mod.Key}", mod.Key, $"{mod.Count()}",
-            Tooltip: $"{mod.Count()} animation{(mod.Count() == 1 ? "" : "s")}",
+            Tooltip: $"{mod.Count()} 个动画",
             Group: mod.All(c => c.Source == ImportSource.Imported) ? ListGroups.FromSub : ListGroups.WrittenByYou)));
         var listDetail = QuickList("gestureQuick");
         listDetail.Draw("gestureQuick", items, null, item =>
             {
                 if (item is null)
                 {
-                    IconGlyph.WrappedDisabled("Choose an animation mod.");
+                    IconGlyph.WrappedDisabled("请选择动画模组。");
                     return;
                 }
                 var anims = quick.Where(c => $"mod:{ModOf(c)}" == item.Key).ToList();
@@ -235,9 +235,9 @@ public sealed partial class ModuleWindow
                 var selected = ownerGestureAnim is { } current && anims.Contains(current) ? current : anims[0];
                 ownerGestureAnim = selected;
                 ImGui.TextColored(Theme.AccentHover, item.Label);
-                ImGui.TextDisabled($"{anims.Count} animation{(anims.Count == 1 ? "" : "s")}");
+                ImGui.TextDisabled($"{anims.Count} 个动画");
 
-                Section.SubHeading("Animations");
+                Section.SubHeading("动画");
                 // Switching would drop an unsaved edit, so the others wait until it's saved or cancelled.
                 var dirty = QuickEditDirty(selected);
                 DrawAnimationPicker(anims, quick.IndexOf(selected).ToString(), _ => [], c => c.GestureGroupName,
@@ -256,7 +256,7 @@ public sealed partial class ModuleWindow
                     if (cmd.GestureGroupName is { Length: > 0 } group)
                         ImGui.TextDisabled(group);
                     if (AutoLabeledGesture(plugin.Configuration, cmd) is { Trigger: { } trigger })
-                        ImGui.TextUnformatted($"Plays: {trigger.Label}");
+                        ImGui.TextUnformatted($"播放：{trigger.Label}");
                 });
             },
             () => ownerGestureAnim is { } c && QuickEditDirty(c),
@@ -265,7 +265,7 @@ public sealed partial class ModuleWindow
                 CancelQuickCommandEdit();
                 ownerGestureAnim = null;
             },
-            "No animations imported yet.");
+            "尚未导入动画。");
     }
 
     private QuickCommand? ownerGestureAnim;

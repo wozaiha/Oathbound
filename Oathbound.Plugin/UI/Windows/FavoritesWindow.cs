@@ -16,7 +16,7 @@ public sealed class FavoritesWindow : Window, IDisposable
 {
     private readonly Plugin plugin;
 
-    public FavoritesWindow(Plugin plugin) : base("Favorites###CollarFavoritesWindow")
+    public FavoritesWindow(Plugin plugin) : base("收藏夹###CollarFavoritesWindow")
     {
         this.plugin = plugin;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(360, 240), MaximumSize = new Vector2(float.MaxValue, float.MaxValue) };
@@ -24,7 +24,7 @@ public sealed class FavoritesWindow : Window, IDisposable
         {
             Icon = FontAwesomeIcon.QuestionCircle,
             Click = _ => plugin.Tutorial.Start("favorites", plugin.Configuration.ResolveActiveDirection() == PairingDirection.OwnerSide),
-            ShowTooltip = () => ImGui.SetTooltip("Tour of Favorites"),
+            ShowTooltip = () => ImGui.SetTooltip("收藏夹教程"),
         });
     }
 
@@ -45,7 +45,7 @@ public sealed class FavoritesWindow : Window, IDisposable
         var isOwnerMode = plugin.Configuration.ResolveActiveDirection() == PairingDirection.OwnerSide;
         if (!isOwnerMode)
         {
-            IconGlyph.WrappedDisabled("Favorites are for Owners - star a command in any module while paired as Owner.");
+            IconGlyph.WrappedDisabled("收藏夹仅限主人使用。以主人身份配对后，在任意模块中为命令添加星标。");
             return;
         }
 
@@ -54,7 +54,7 @@ public sealed class FavoritesWindow : Window, IDisposable
 
         if (favoritesByCategory.Count == 0 && !teleportFavorited)
         {
-            IconGlyph.WrappedDisabled("Nothing favorited yet - favorite a command from any module's Quick section to see it here.");
+            IconGlyph.WrappedDisabled("暂无收藏。为任意模块快捷区的命令添加星标后即可在此查看。");
             return;
         }
 
@@ -73,7 +73,7 @@ public sealed class FavoritesWindow : Window, IDisposable
             ImGui.Spacing();
         }
 
-        if (teleportFavorited && ImGui.CollapsingHeader("Teleport###favTeleportGroup", ImGuiTreeNodeFlags.DefaultOpen))
+        if (teleportFavorited && ImGui.CollapsingHeader("传送###favTeleportGroup", ImGuiTreeNodeFlags.DefaultOpen))
         {
             ImGui.Indent();
             DrawTeleportRow();
@@ -89,10 +89,10 @@ public sealed class FavoritesWindow : Window, IDisposable
         var piece = pickAtSend ? RestraintPieces.DrawCombo(plugin.Configuration, $"fav_{cmd.Label}", cmd, 180 * ImGuiHelpers.GlobalScale) : null;
         if (pickAtSend)
             ImGui.SameLine();
-        var spec = new SendSpec($"fav_{cmd.Label}_{cmd.Command}", "Send")
+        var spec = new SendSpec($"fav_{cmd.Label}_{cmd.Command}", "发送")
         {
             Command = OwnerMoodleOverride.ForFavoriteSend(plugin.Configuration, piece ?? cmd),
-            BlockedReason = pickAtSend && piece is null ? "Choose which piece to send." : null,
+            BlockedReason = pickAtSend && piece is null ? "请选择要发送的部件。" : null,
         };
         if (SendButton.Draw(plugin, spec) && piece is not null)
             RestraintPieces.Sent(plugin.Configuration, cmd, piece);
@@ -106,14 +106,14 @@ public sealed class FavoritesWindow : Window, IDisposable
     /// Teleport has no static command text; resolved live via TeleportSendAction.
     private void DrawTeleportRow()
     {
-        var spec = new SendSpec("favTeleport", "Send")
+        var spec = new SendSpec("favTeleport", "发送")
         {
-            Help = "Teleport your paired Sub to your current position.",
+            Help = "将配对的服从者传送到你当前的位置。",
             Custom = SendNotice.Teleport(plugin),
         };
         SendButton.Draw(plugin, spec);
         ImGui.SameLine();
-        ImGui.TextUnformatted("Teleport");
+        ImGui.TextUnformatted("传送");
         SendGate.Tooltip(SendGate.Evaluate(plugin, spec));
     }
 }

@@ -66,7 +66,21 @@ public static class LeashPalette
 
     public static string MetalLabel(string word) => word switch
     {
-        "rosegold" => "Rose gold",
+        "iron" => "铁",
+        "steel" => "钢",
+        "silver" => "银",
+        "gold" => "金",
+        "copper" => "铜",
+        "black" => "黑色",
+        "gunmetal" => "枪灰色",
+        "brown" => "棕色",
+        "tan" => "黄褐色",
+        "red" => "红色",
+        "pink" => "粉色",
+        "purple" => "紫色",
+        "blue" => "蓝色",
+        "white" => "白色",
+        "rosegold" => "玫瑰金",
         _ => char.ToUpperInvariant(word[0]) + word[1..],
     };
 
@@ -89,10 +103,10 @@ public static class LeashPalette
 
     public static string TypeLabel(LeashType type) => type switch
     {
-        LeashType.Nipples => "Nipple chain",
-        LeashType.Plug => "Plug",
-        LeashType.Cuffs => "Handcuffs",
-        _ => "Chain",
+        LeashType.Nipples => "乳夹链",
+        LeashType.Plug => "尾塞",
+        LeashType.Cuffs => "手铐",
+        _ => "链条",
     };
 
     /// For migrating a custom leash colour to the closest picker metal.

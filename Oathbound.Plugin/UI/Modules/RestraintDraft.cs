@@ -125,7 +125,7 @@ public sealed partial class ModuleWindow
 
     /// Save and Discard in the same place at the bottom of every restraint editor. `invalidReason` disables Save and
     /// says why.
-    private static void DrawSaveBar(string id, bool dirty, string? invalidReason, Action onSave, Action onDiscard, string saveLabel = "Save")
+    private static void DrawSaveBar(string id, bool dirty, string? invalidReason, Action onSave, Action onDiscard, string saveLabel = "保存")
     {
         ImGui.Spacing();
         ImGui.Separator();
@@ -139,12 +139,12 @@ public sealed partial class ModuleWindow
         ImGui.SameLine();
         using (ImRaii.Disabled(!dirty))
         {
-            if (ImGui.Button($"Discard##saveBar_{id}"))
+            if (ImGui.Button($"放弃##saveBar_{id}"))
                 onDiscard();
         }
         if (dirty && invalidReason is not null)
             Status.Line(StatusKind.Caution, invalidReason);
         else if (dirty)
-            Status.Line(StatusKind.Muted, "Unsaved changes.");
+            Status.Line(StatusKind.Muted, "有未保存的更改。");
     }
 }

@@ -69,7 +69,7 @@ public static class QuickAccessMenu
 
             if (favoritesByCategory.Count == 0 && !teleportFavorited)
             {
-                ImGui.TextUnformatted("Nothing favorited yet");
+                ImGui.TextUnformatted("暂无收藏");
             }
             else
             {
@@ -89,9 +89,9 @@ public static class QuickAccessMenu
             }
         }
 
-        if (ImGui.MenuItem("Open main window"))
+        if (ImGui.MenuItem("打开主窗口"))
             plugin.OpenMainWindow();
-        if (ImGui.MenuItem("Open settings"))
+        if (ImGui.MenuItem("打开设置"))
             plugin.ToggleSettingsUi();
 
         ImGui.EndPopup();
@@ -100,30 +100,30 @@ public static class QuickAccessMenu
     /// Fixed actions with static command text, grouped like their rows in the UI. Shared with FavoritesWindow.
     internal static readonly (string Id, string Label, string Category, string Command)[] FixedActions =
     [
-        (FixedActionIds.CollarLock, "Collar lock", "Collar", "collar lock"),
-        (FixedActionIds.CollarUnlock, "Collar unlock", "Collar", "collar unlock"),
-        (FixedActionIds.ClearMoodle, "Clear moodles", "Moodles", "moodle clear"),
-        (FixedActionIds.RestraintUnlock, "Unlock restraints", "Restraints", "restraint unlock"),
-        (FixedActionIds.ClearTitle, "Clear title", "Title", "title clear"),
-        (FixedActionIds.UnlockOutfit, "Unlock outfit", "Outfit", "outfit unlock"),
-        (FixedActionIds.LeashDefault, "Leash", "Follow", ControlWords.Leash),
-        (FixedActionIds.UnleashDefault, "Unleash", "Follow", ControlWords.Unleash),
-        (FixedActionIds.CustomTriggerRevert, "Revert custom triggers", "Custom Triggers", "customtrigger revert"),
-        (FixedActionIds.StopAnimation, "Stop animation", "Animation", $"gesture {CommandComposer.StopGestureWord}"),
+        (FixedActionIds.CollarLock, "锁上项圈", "项圈", "collar lock"),
+        (FixedActionIds.CollarUnlock, "解锁项圈", "项圈", "collar unlock"),
+        (FixedActionIds.ClearMoodle, "清除状态", "Moodles", "moodle clear"),
+        (FixedActionIds.RestraintUnlock, "解除束缚", "束缚", "restraint unlock"),
+        (FixedActionIds.ClearTitle, "清除称号", "称号", "title clear"),
+        (FixedActionIds.UnlockOutfit, "解锁套装", "套装", "outfit unlock"),
+        (FixedActionIds.LeashDefault, "牵引", "跟随", ControlWords.Leash),
+        (FixedActionIds.UnleashDefault, "解除牵引", "跟随", ControlWords.Unleash),
+        (FixedActionIds.CustomTriggerRevert, "撤销自定义触发器", "自定义触发器", "customtrigger revert"),
+        (FixedActionIds.StopAnimation, "停止动画", "动画", $"gesture {CommandComposer.StopGestureWord}"),
     ];
 
     internal static List<(string Label, List<QuickCommand> Favorites)> CategorizedFavorites(OwnerQuickCommands quick)
     {
         (string Label, List<QuickCommand> List)[] categories =
         [
-            ("Title", quick.Titles),
-            ("Outfit", quick.Outfits),
-            ("Animation", quick.Gestures),
-            ("Follow", quick.Follow),
+            ("称号", quick.Titles),
+            ("套装", quick.Outfits),
+            ("动画", quick.Gestures),
+            ("跟随", quick.Follow),
             ("Moodles", quick.Moodles),
-            ("Custom moodles", quick.CustomMoodles),
-            ("Restraints", quick.Restraints),
-            ("Custom Trigger Bundles", quick.Aliases),
+            ("自定义状态效果", quick.CustomMoodles),
+            ("束缚", quick.Restraints),
+            ("自定义触发器组合", quick.Aliases),
         ];
 
         return categories
@@ -154,14 +154,14 @@ public static class QuickAccessMenu
     {
         (string Label, List<QuickCommand> List)[] categories =
         [
-            ("Title", quick.Titles),
-            ("Outfit", quick.Outfits),
-            ("Animation", quick.Gestures),
-            ("Follow", quick.Follow),
+            ("称号", quick.Titles),
+            ("套装", quick.Outfits),
+            ("动画", quick.Gestures),
+            ("跟随", quick.Follow),
             ("Moodles", quick.Moodles),
-            ("Custom moodles", quick.CustomMoodles),
-            ("Restraints", quick.Restraints),
-            ("Custom Trigger Bundles", quick.Aliases),
+            ("自定义状态效果", quick.CustomMoodles),
+            ("束缚", quick.Restraints),
+            ("自定义触发器组合", quick.Aliases),
         ];
 
         return categories
@@ -187,7 +187,7 @@ public static class QuickAccessMenu
             return;
         var pieces = RestraintPieces.Of(plugin.Configuration, cmd);
         if (pieces.Count == 0)
-            ImGui.TextDisabled("No pieces shared");
+            ImGui.TextDisabled("没有共享部件");
         foreach (var piece in pieces)
         {
             var copy = cmd.ForPiece(piece.ItemId, piece.Name);
@@ -199,9 +199,9 @@ public static class QuickAccessMenu
 
     /// The popup closes on click, so a failure is reported as a notification.
     private static void DrawTeleportMenuItem(Plugin plugin) =>
-        DrawSendMenuItem(plugin, new SendSpec("favTeleport", "Teleport")
+        DrawSendMenuItem(plugin, new SendSpec("favTeleport", "传送")
         {
-            Help = "Teleport your paired Sub to your current position.",
+            Help = "将配对的服从者传送到你当前的位置。",
             Custom = SendNotice.Teleport(plugin),
         });
 

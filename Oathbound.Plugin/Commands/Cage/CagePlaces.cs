@@ -16,12 +16,12 @@ public static class CagePlaces
         var territory = Plugin.ClientState.TerritoryType;
         if (player is null || territory == 0)
         {
-            error = "Could not read your current location - try again once you've finished loading in.";
+            error = "无法读取当前位置，请在加载完成后重试。";
             return null;
         }
         if (TeleportDestinations.InDuty() || TeleportDestinations.IsInnRoom(territory))
         {
-            error = "Cages can't be placed in duties, inn rooms or other instanced areas.";
+            error = "无法在副本、旅馆房间或其他独立区域放置笼子。";
             return null;
         }
 
@@ -29,8 +29,8 @@ public static class CagePlaces
         if (place is null)
         {
             error = TeleportDestinations.IsInsideHousing()
-                ? "This house or apartment can't be told apart from others here - try inside the house itself."
-                : "Could not read your current location - try again in a moment.";
+                ? "无法区分此处的房屋或公寓，请进入室内重试。"
+                : "无法读取当前位置，请稍后重试。";
             return null;
         }
         label = Describe(place);
@@ -79,18 +79,18 @@ public static class CagePlaces
         switch (place.Kind)
         {
             case CagePlaceKind.Territory:
-                return territories.GetRowOrDefault(place.Territory)?.PlaceName.ValueNullable?.Name.ExtractText() is { Length: > 0 } name ? name : $"Zone {place.Territory}";
+                return territories.GetRowOrDefault(place.Territory)?.PlaceName.ValueNullable?.Name.ExtractText() is { Length: > 0 } name ? name : $"区域 {place.Territory}";
             case CagePlaceKind.Ward:
-                var district = territories.GetRowOrDefault(place.Territory)?.PlaceName.ValueNullable?.Name.ExtractText() ?? "Residential district";
+                var district = territories.GetRowOrDefault(place.Territory)?.PlaceName.ValueNullable?.Name.ExtractText() ?? "住宅区";
                 var world = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.World>().GetRowOrDefault(place.WorldId)?.Name.ExtractText() ?? "";
-                return $"{district} ward {place.Ward}{(place.Subdivision ? " (subdivision)" : "")}{(world.Length > 0 ? $", {world}" : "")}";
+                return $"{district} 第 {place.Ward} 区{(place.Subdivision ? "（扩建区）" : "")}{(world.Length > 0 ? $", {world}" : "")}";
             default:
                 HouseId house = place.HouseId;
                 var houseWorld = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.World>().GetRowOrDefault(house.WorldId)?.Name.ExtractText() ?? "";
                 var where = house.IsApartment
-                    ? $"apartment {house.RoomNumber}, ward {house.WardIndex + 1}"
-                    : $"ward {house.WardIndex + 1} plot {house.PlotIndex + 1}{(house.RoomNumber > 0 ? $" room {house.RoomNumber}" : "")}";
-                return $"House: {where}{(houseWorld.Length > 0 ? $", {houseWorld}" : "")}";
+                    ? $"第 {house.WardIndex + 1} 区，公寓 {house.RoomNumber}"
+                    : $"第 {house.WardIndex + 1} 区 {house.PlotIndex + 1} 号地{(house.RoomNumber > 0 ? $" {house.RoomNumber} 号房间" : "")}";
+                return $"房屋：{where}{(houseWorld.Length > 0 ? $", {houseWorld}" : "")}";
         }
     }
 }

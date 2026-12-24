@@ -43,8 +43,8 @@ public sealed partial class ModuleWindow
 
     private static readonly (string Label, int? Seconds)[] DurationPresets =
     [
-        ("Until I clear it", null), ("15 minutes", 900), ("30 minutes", 1800), ("1 hour", 3600), ("2 hours", 7200), ("6 hours", 21600),
-        ("12 hours", 43200), ("1 day", 86400), ("3 days", 259200), ("7 days", 604800),
+        ("直到我清除", null), ("15 分钟", 900), ("30 分钟", 1800), ("1 小时", 3600), ("2 小时", 7200), ("6 小时", 21600),
+        ("12 小时", 43200), ("1 天", 86400), ("3 天", 259200), ("7 天", 604800),
     ];
 
     private static float DurationComboWidth =>
@@ -99,7 +99,7 @@ public sealed partial class ModuleWindow
             ImGui.EndCombo();
         }
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("How long it stays on, locked, before it comes off by itself. You can always end it sooner.");
+            ImGui.SetTooltip("锁定时长，到期自动移除。你可随时提前结束。");
         return result;
     }
 
@@ -121,25 +121,25 @@ public sealed partial class ModuleWindow
         ImGui.PushID("cons" + id);
         var style = ImGui.GetStyle();
         // Points and card draws first: they're what most outcomes are, and what ties rules to the points and the deck.
-        if (ImGui.Button("+ Give points"))
+        if (ImGui.Button("+ 加分"))
         {
             rbAddLedger = 5;
             OpenConsequencePicker(ConsequenceKind.Ledger, null);
         }
-        ContinueRowOrWrap(ButtonWidth("+ Take points"));
-        if (ImGui.Button("+ Take points"))
+        ContinueRowOrWrap(ButtonWidth("+ 扣分"));
+        if (ImGui.Button("+ 扣分"))
         {
             rbAddLedger = -5;
             OpenConsequencePicker(ConsequenceKind.Ledger, null);
         }
-        ContinueRowOrWrap(ButtonWidth("+ Draw a reward"));
-        if (ImGui.Button("+ Draw a reward"))
+        ContinueRowOrWrap(ButtonWidth("+ 抽取奖励"));
+        if (ImGui.Button("+ 抽取奖励"))
         {
             commands.Add(CardPiles.DrawCommand(CardPile.Reward));
             changed = true;
         }
-        ContinueRowOrWrap(ButtonWidth("+ Draw a punishment"));
-        if (ImGui.Button("+ Draw a punishment"))
+        ContinueRowOrWrap(ButtonWidth("+ 抽取惩罚"));
+        if (ImGui.Button("+ 抽取惩罚"))
         {
             commands.Add(CardPiles.DrawCommand(CardPile.Punishment));
             changed = true;
@@ -148,14 +148,14 @@ public sealed partial class ModuleWindow
         var hasLadder = plugin.Configuration.GetActivePairing()?.Rulebook.Draft.Ladder is { Stages.Count: > 0 };
         if (hasLadder)
         {
-            ContinueRowOrWrap(ButtonWidth("+ Tighten"));
-            if (ImGui.Button("+ Tighten"))
+            ContinueRowOrWrap(ButtonWidth("+ 收紧"));
+            if (ImGui.Button("+ 收紧"))
             {
                 commands.Add(LadderCommand.UpCommand);
                 changed = true;
             }
-            ContinueRowOrWrap(ButtonWidth("+ Loosen"));
-            if (ImGui.Button("+ Loosen"))
+            ContinueRowOrWrap(ButtonWidth("+ 放宽"));
+            if (ImGui.Button("+ 放宽"))
             {
                 commands.Add(LadderCommand.DownCommand);
                 changed = true;
@@ -165,7 +165,7 @@ public sealed partial class ModuleWindow
         ItemWidth(140);
         // Opened after EndCombo: a popup opened from inside the combo would get the combo's id and never show.
         ConsequenceKind? more = null;
-        if (ImGui.BeginCombo("##more", "+ More..."))
+        if (ImGui.BeginCombo("##more", "+ 更多…"))
         {
             foreach (var (kind, label) in ConsequenceKinds.Where(k => k.Kind is not (ConsequenceKind.Ledger or ConsequenceKind.DeckDraw or ConsequenceKind.Tighten or ConsequenceKind.Loosen)))
             {
@@ -186,7 +186,7 @@ public sealed partial class ModuleWindow
                 OpenConsequencePicker(picked, null);
         }
         if (commands.Count == 0)
-            IconGlyph.WrappedDisabled("Nothing yet.");
+            IconGlyph.WrappedDisabled("暂无内容。");
 
         for (var i = 0; i < commands.Count; i++)
         {
@@ -195,7 +195,7 @@ public sealed partial class ModuleWindow
             var label = ConsequenceKinds.First(k => k.Kind == kind).Label;
             var canChange = FixedCommand(kind) is null;
             var timed = TakesDuration(commands[i]);
-            var actions = (timed ? DurationComboWidth + style.ItemSpacing.X : 0) + (canChange ? ButtonWidth("Change") + style.ItemSpacing.X : 0) + ButtonWidth("x");
+            var actions = (timed ? DurationComboWidth + style.ItemSpacing.X : 0) + (canChange ? ButtonWidth("更改") + style.ItemSpacing.X : 0) + ButtonWidth("x");
             TextWithActions(kind is ConsequenceKind.Ledger or ConsequenceKind.DeckDraw or ConsequenceKind.Tighten or ConsequenceKind.Loosen
                 ? RuleText.Cap(RuleSentence.Describe(commands[i]))
                 : $"{label}: {RuleText.Cap(ConsequenceText.Describe(commands[i]))}", actions, t => ImGui.TextColored(Theme.TextMuted, t));
@@ -210,7 +210,7 @@ public sealed partial class ModuleWindow
                 ImGui.SameLine();
             if (canChange)
             {
-                if (ImGui.Button("Change"))
+                if (ImGui.Button("更改"))
                     OpenConsequencePicker(kind, i);
                 ImGui.SameLine();
             }
@@ -266,52 +266,52 @@ public sealed partial class ModuleWindow
         switch (rbPickKind)
         {
             case ConsequenceKind.Title:
-                command = DrawSavedPicker("Titles", "No saved titles yet. Save some in the Title module.");
+                command = DrawSavedPicker("称号", "请先在称号模块保存称号。");
                 break;
             case ConsequenceKind.Outfit:
-                command = DrawSavedPicker("Outfits", "No saved outfits yet. Save some in the Outfit module.");
+                command = DrawSavedPicker("套装", "请先在套装模块保存套装。");
                 break;
             case ConsequenceKind.Animation:
-                command = DrawSavedPicker("Animations", "No saved animations yet. Save some in the Animation module.");
+                command = DrawSavedPicker("动画", "请先在动画模块保存动画。");
                 break;
             case ConsequenceKind.Moodle:
-                command = DrawSavedPicker("Moodles", "No saved moodles yet. Save some in the Moodles module.");
+                command = DrawSavedPicker("Moodles", "请先在 Moodles 模块保存状态。");
                 break;
             case ConsequenceKind.Restraint:
-                command = DrawSavedPicker("Restraints", "No saved restraints yet. Save some in the Restraints module.");
+                command = DrawSavedPicker("束缚", "请先在束缚模块保存束缚。");
                 break;
             case ConsequenceKind.CustomTrigger:
-                command = DrawSavedPicker("Custom Triggers", "No saved Custom Triggers yet. Save some in the Custom Triggers module.");
+                command = DrawSavedPicker("自定义触发器", "请先在自定义触发器模块保存触发器。");
                 break;
             case ConsequenceKind.Ledger:
                 ItemWidth(120);
-                ImGui.InputInt("points", ref rbAddLedger, 1, 5);
+                ImGui.InputInt("积分", ref rbAddLedger, 1, 5);
                 rbAddLedger = Math.Clamp(rbAddLedger, -RulebookLimits.MaxLedgerChange, RulebookLimits.MaxLedgerChange);
-                ImGui.TextDisabled("Positive gives points, negative takes them away.");
+                ImGui.TextDisabled("正数加分，负数扣分。");
                 command = rbAddLedger == 0 ? null : LedgerCommandText(rbAddLedger, "");
                 break;
             case ConsequenceKind.DeckDraw:
                 ItemWidth(160);
-                ImGui.Combo("pile", ref rbAddDeckPile, DeckPileNames, DeckPileNames.Length);
+                ImGui.Combo("牌堆", ref rbAddDeckPile, DeckPileNames, DeckPileNames.Length);
                 command = $"{ConsequenceValidator.DeckWord} draw {(rbAddDeckPile == 1 ? "reward" : "punishment")}";
                 break;
             case ConsequenceKind.RestraintTimer:
                 ItemWidth(120);
-                ImGui.InputInt("minutes", ref rbAddTimerMinutes, 5, 30);
+                ImGui.InputInt("分钟", ref rbAddTimerMinutes, 5, 30);
                 rbAddTimerMinutes = Math.Clamp(rbAddTimerMinutes, -RestraintCommand.MaxTimerAdjustSeconds / 60, RestraintCommand.MaxTimerAdjustSeconds / 60);
-                ImGui.TextDisabled("Negative takes time off. Only changes restraints that are on a timer.");
+                ImGui.TextDisabled("负数缩短时间，仅影响定时束缚。");
                 command = rbAddTimerMinutes == 0 ? null : $"restraint timer {(rbAddTimerMinutes > 0 ? "+" : "-")}{Math.Abs(rbAddTimerMinutes) * 60}";
                 break;
             case ConsequenceKind.Toy:
                 var patterns = ToyControlCommand.BuiltInPatternNames.ToArray();
                 rbAddToy = Math.Clamp(rbAddToy, 0, patterns.Length - 1);
                 ItemWidth(200);
-                ImGui.Combo("pattern", ref rbAddToy, patterns, patterns.Length);
+                ImGui.Combo("模式", ref rbAddToy, patterns, patterns.Length);
                 command = ToyControlCommand.BuildPatternCommand(patterns[rbAddToy]);
                 break;
             case ConsequenceKind.Typed:
                 ImGui.SetNextItemWidth(-1);
-                ImGui.InputTextWithHint("##typed", "e.g. moodle apply \"Blushing\"", ref rbAddTyped, CommandSelector.MaxCommandLength);
+                ImGui.InputTextWithHint("##typed", "例如 moodle apply \"Blushing\"", ref rbAddTyped, CommandSelector.MaxCommandLength);
                 if (rbAddTyped.Trim().Length > 0)
                 {
                     error = ConsequenceValidator.Check(rbAddTyped);
@@ -323,17 +323,17 @@ public sealed partial class ModuleWindow
         if (error is not null)
             Status.Line(StatusKind.Error, error);
         if (command is not null && rbPickKind != ConsequenceKind.Typed)
-            ImGui.TextDisabled($"Will: {ConsequenceText.Describe(command)}");
+            ImGui.TextDisabled($"将执行：{ConsequenceText.Describe(command)}");
 
         ImGui.Spacing();
         string? result = null;
         using (ImRaii.Disabled(command is null))
         {
-            if (ImGui.Button("Use"))
+            if (ImGui.Button("使用"))
                 result = command;
         }
         ImGui.SameLine();
-        if (ImGui.Button("Cancel"))
+        if (ImGui.Button("取消"))
             ImGui.CloseCurrentPopup();
         return result;
     }
@@ -349,7 +349,7 @@ public sealed partial class ModuleWindow
         }
 
         ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##search", "Search", ref rbAddSearch, 64);
+        ImGui.InputTextWithHint("##search", "搜索", ref rbAddSearch, 64);
         var filter = rbAddSearch.Trim();
         using (Section.List("savedChoices", Scaled(220)))
         {
@@ -366,7 +366,7 @@ public sealed partial class ModuleWindow
                     ImGui.SetTooltip(cmd.Label);
             }
             if (rows.Count == 0)
-                ImGui.TextDisabled("Nothing matches.");
+                ImGui.TextDisabled("没有匹配项。");
         }
 
         if (rbAddPick is not { } pick)
@@ -392,16 +392,16 @@ public sealed partial class ModuleWindow
                 if (cmd.Command.Trim().Length > 0 && ConsequenceValidator.Check(cmd.Command) is null)
                     list.Add((kind, display?.Invoke(cmd) ?? cmd.Label, cmd));
         }
-        Add("Titles", q.Titles);
-        Add("Outfits", q.Outfits);
-        Add("Animations", q.Gestures, ShortAnimationLabel);
+        Add("称号", q.Titles);
+        Add("套装", q.Outfits);
+        Add("动画", q.Gestures, ShortAnimationLabel);
         Add("Moodles", q.Moodles, c => MoodlesTextFormat.StripMarkup(c.Label));
-        Add("Moodles", q.CustomMoodles, c => $"{MoodlesTextFormat.StripMarkup(c.Label)} (yours)");
+        Add("Moodles", q.CustomMoodles, c => $"{MoodlesTextFormat.StripMarkup(c.Label)}（你的）");
         // A pick-at-send restraint is stored as one of its pieces.
-        Add("Restraints", q.Restraints
+        Add("束缚", q.Restraints
             .SelectMany(r => RestraintPieces.IsPickAtSend(r) ? RestraintPieces.Expand(plugin.Configuration, r) : [r])
             .Where(r => r.RestraintRules is { Count: > 0 } || r.RestraintCatalogId is null));
-        Add("Custom Triggers", q.Aliases);
+        Add("自定义触发器", q.Aliases);
         return list;
     }
 

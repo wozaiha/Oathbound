@@ -27,19 +27,19 @@ public sealed class CustomMoodle
     public string? Problem()
     {
         if (string.IsNullOrWhiteSpace(Title))
-            return "It needs a title.";
+            return "请填写标题。";
         if (Title.Length > MaxTitleLength)
-            return $"The title is at most {MaxTitleLength} characters.";
+            return $"标题最多 {MaxTitleLength} 个字符。";
         if (Description.Length > MaxDescriptionLength)
-            return $"The description is at most {MaxDescriptionLength} characters.";
+            return $"描述最多 {MaxDescriptionLength} 个字符。";
         if (Title.Contains('\n') || Title.Contains('\r') || Description.Contains('\n') || Description.Contains('\r'))
-            return "No line breaks.";
+            return "不能包含换行。";
         if (IconId <= 0)
-            return "Pick an icon.";
+            return "请选择图标。";
         if (Kind is < 0 or > 2)
-            return "Pick positive, negative or special.";
+            return "请选择正面、负面或特殊。";
         if (Seconds != 0 && Seconds is < MinSeconds or > MaxSeconds)
-            return "It lasts 1 minute to 7 days, or until removed.";
+            return "时长可设为 1 分钟到 7 天，或持续到移除。";
         return null;
     }
 

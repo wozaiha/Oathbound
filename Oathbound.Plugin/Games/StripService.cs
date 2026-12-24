@@ -37,7 +37,7 @@ public sealed class StripService
         skipped = "";
         if (!glamourer.IsAvailable)
         {
-            skipped = "Glamourer isn't available";
+            skipped = "Glamourer 不可用";
             return null;
         }
         var holder = Holder(sessionId);
@@ -50,26 +50,26 @@ public sealed class StripService
                 continue;
             if (slotLocks.IsLocked(slot))
             {
-                reasons.Add($"{name} is locked");
+                reasons.Add($"{name} 已锁定");
                 continue;
             }
             if (glamourer.GetEquipSlotValue(slot) is not { } worn)
             {
-                reasons.Add($"{name} couldn't be read");
+                reasons.Add($"无法读取 {name}");
                 continue;
             }
             if (worn.ItemId == 0 || worn.ItemId == nothing)
                 continue;
             if (!slotLocks.Claim(holder, [slot]))
             {
-                reasons.Add($"{name} couldn't be read");
+                reasons.Add($"无法读取 {name}");
                 continue;
             }
             var ec = glamourer.SetItemOnce(slot, nothing, [0, 0]);
             if (ec == GlamourerApiEc.Success)
                 return slot;
             slotLocks.ReleaseClaim(holder, [slot]);
-            reasons.Add($"Glamourer refused {name} ({ec})");
+            reasons.Add($"Glamourer 拒绝应用 {name}（{ec}）");
         }
         skipped = string.Join(", ", reasons);
         if (skipped.Length > 0)

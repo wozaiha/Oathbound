@@ -6,7 +6,7 @@ namespace Oathbound.Plugin.Rulebook;
 /// Whole-document checks: the Owner can't publish what fails here, and the Sub refuses a version that fails here.
 public static class RulebookValidation
 {
-    public const string NeedsNewerVersion = "it uses something this version of Oathbound doesn't know - update Oathbound to accept it";
+    public const string NeedsNewerVersion = "当前版本不支持其中的部分内容，请更新 Oathbound 后再接受";
 
     public static string? Check(RulebookDocument doc)
     {
@@ -17,104 +17,104 @@ public static class RulebookValidation
         foreach (var (id, name) in doc.AllRules())
         {
             if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
-                return "Two rules share an id.";
+                return "两条规则使用了相同的 ID。";
             if (name.Length > RulebookLimits.MaxNameLength)
-                return $"\"{name[..20]}...\" has a name longer than {RulebookLimits.MaxNameLength} characters.";
+                return $"「{name[..20]}…」的名称超过 {RulebookLimits.MaxNameLength} 个字符。";
         }
 
         foreach (var o in doc.Oaths)
-            if (CheckOath(o) is { } e) return $"Oath \"{Label(o.Name)}\": {e}";
+            if (CheckOath(o) is { } e) return $"誓约「{Label(o.Name)}」：{e}";
 
         if (ConsequenceValidator.CheckLadder(doc.Ladder) is { } ladderError)
-            return $"Ladder: {ladderError}";
+            return $"阶梯：{ladderError}";
         if (doc.Ladder?.Stages.Any(st => st.Name.Length > RulebookLimits.MaxNameLength) == true)
-            return $"A ladder stage has a name longer than {RulebookLimits.MaxNameLength} characters.";
+            return $"阶梯等级名称超过 {RulebookLimits.MaxNameLength} 个字符。";
         if (doc.Ladder is not { Stages.Count: > 0 } && ConsequenceValidator.AllConsequences(doc).Any(c => c.Any(ConsequenceValidator.IsLadderMove)))
-            return "Tighten and Loosen need a ladder with at least one stage.";
+            return "阶梯至少需有一级才能收紧或放宽。";
 
         if (doc.Deck.Count > RulebookLimits.MaxDeckCards)
-            return $"The deck holds more than {RulebookLimits.MaxDeckCards} cards.";
+            return $"牌组超过 {RulebookLimits.MaxDeckCards} 张卡牌。";
         foreach (var c in doc.Deck)
         {
             if (string.IsNullOrWhiteSpace(c.Name) || c.Name.Length > RulebookLimits.MaxNameLength)
-                return "Every card needs a name.";
+                return "每张卡牌都需要名称。";
             if (c.Weight is < RulebookLimits.MinCardWeight or > RulebookLimits.MaxCardWeight)
-                return $"Card \"{Label(c.Name)}\": weight must be {RulebookLimits.MinCardWeight}-{RulebookLimits.MaxCardWeight}.";
+                return $"卡牌「{Label(c.Name)}」的权重必须为 {RulebookLimits.MinCardWeight} 至 {RulebookLimits.MaxCardWeight}。";
             if (c.Consequence.Count == 0)
-                return $"Card \"{Label(c.Name)}\" does nothing.";
+                return $"卡牌「{Label(c.Name)}」未设置效果。";
             if (ConsequenceValidator.CheckAll(c.Consequence) is { } e)
-                return $"Card \"{Label(c.Name)}\": {e}";
+                return $"卡牌「{Label(c.Name)}」：{e}";
         }
 
         foreach (var p in doc.Places)
         {
             if (p.Places.Count == 0)
-                return $"Place rule \"{Label(p.Name)}\" has no places.";
+                return $"地点规则「{Label(p.Name)}」未设置地点。";
             if (p.Enter.Count + p.Leave.Count == 0)
-                return $"Place rule \"{Label(p.Name)}\" does nothing.";
+                return $"地点规则「{Label(p.Name)}」未设置操作。";
             if ((CheckCooldown(p.CooldownSeconds) ?? ConsequenceValidator.CheckAll(p.Enter.Concat(p.Leave))) is { } e)
-                return $"Place rule \"{Label(p.Name)}\": {e}";
+                return $"地点规则「{Label(p.Name)}」：{e}";
         }
 
         foreach (var p in doc.Presence)
         {
             if (p.RangeYalms is < RulebookLimits.MinRangeYalms or > RulebookLimits.MaxRangeYalms)
-                return $"Presence rule \"{Label(p.Name)}\": range must be {RulebookLimits.MinRangeYalms}-{RulebookLimits.MaxRangeYalms} yalms.";
+                return $"在线状态规则「{Label(p.Name)}」的范围必须为 {RulebookLimits.MinRangeYalms} 至 {RulebookLimits.MaxRangeYalms} 码。";
             if (!p.DoesAnything)
-                return $"Presence rule \"{Label(p.Name)}\" does nothing.";
+                return $"在线状态规则「{Label(p.Name)}」未设置操作。";
             if (p.LeashLengthYalms is < Commands.LengthOption.MinYalms or > Commands.LengthOption.MaxYalms)
-                return $"Presence rule \"{Label(p.Name)}\": the leash is {Commands.LengthOption.MinYalms}-{Commands.LengthOption.MaxYalms} yalms.";
+                return $"在线状态规则「{Label(p.Name)}」的绳长必须为 {Commands.LengthOption.MinYalms} 至 {Commands.LengthOption.MaxYalms} 码。";
             if ((CheckPresenceTell(p.ArriveTell) ?? CheckPresenceTell(p.DepartTell)) is { } tellError)
-                return $"Presence rule \"{Label(p.Name)}\": {tellError}";
+                return $"在线状态规则「{Label(p.Name)}」：{tellError}";
             if ((CheckCooldown(p.CooldownSeconds) ?? ConsequenceValidator.CheckAll(p.Arrive.Concat(p.Depart))) is { } e)
-                return $"Presence rule \"{Label(p.Name)}\": {e}";
+                return $"在线状态规则「{Label(p.Name)}」：{e}";
         }
 
         if (doc.Thresholds.Count > RulebookLimits.MaxThresholds)
-            return $"More than {RulebookLimits.MaxThresholds} milestones.";
+            return $"里程碑超过 {RulebookLimits.MaxThresholds} 个。";
         foreach (var t in doc.Thresholds)
         {
             if (t.Score is < RulebookLimits.MinLedger or > RulebookLimits.MaxLedger)
-                return $"Milestone \"{Label(t.Name)}\": points must be {RulebookLimits.MinLedger} to {RulebookLimits.MaxLedger}.";
+                return $"里程碑「{Label(t.Name)}」的积分必须为 {RulebookLimits.MinLedger} 至 {RulebookLimits.MaxLedger}。";
             if (t.ResetTo is < RulebookLimits.MinLedger or > RulebookLimits.MaxLedger)
-                return $"Milestone \"{Label(t.Name)}\": reset value is out of range.";
+                return $"里程碑「{Label(t.Name)}」的重置值超出范围。";
             if (t.Consequence.Count == 0 && !t.DrawCard)
-                return $"Milestone \"{Label(t.Name)}\" does nothing.";
+                return $"里程碑「{Label(t.Name)}」未设置操作。";
             if ((CheckCooldown(t.CooldownSeconds) ?? ConsequenceValidator.CheckAll(t.Consequence)) is { } e)
-                return $"Milestone \"{Label(t.Name)}\": {e}";
+                return $"里程碑「{Label(t.Name)}」：{e}";
         }
 
         if (doc.Times.Count > RulebookLimits.MaxTimeRules)
-            return $"More than {RulebookLimits.MaxTimeRules} time rules.";
+            return $"时间规则超过 {RulebookLimits.MaxTimeRules} 条。";
         foreach (var t in doc.Times)
         {
             if (t.Trigger == TimeTrigger.AtTime && (t.Minutes is < 0 or >= 1440 || (t.Weekdays & TimeRules.EveryDay) == 0))
-                return $"Time rule \"{Label(t.Name)}\" needs a time and at least one day.";
+                return $"时间规则「{Label(t.Name)}」需要指定时间并选择至少一天。";
             if (t.Consequence.Count == 0)
-                return $"Time rule \"{Label(t.Name)}\" does nothing.";
+                return $"时间规则「{Label(t.Name)}」未设置操作。";
             if ((CheckCooldown(t.CooldownSeconds) ?? ConsequenceValidator.CheckAll(t.Consequence)) is { } e)
-                return $"Time rule \"{Label(t.Name)}\": {e}";
+                return $"时间规则「{Label(t.Name)}」：{e}";
         }
 
         if (doc.Shop.Count > RulebookLimits.MaxShopItems)
-            return $"The shop holds more than {RulebookLimits.MaxShopItems} items.";
+            return $"商店超过 {RulebookLimits.MaxShopItems} 件商品。";
         foreach (var i in doc.Shop)
         {
             if (string.IsNullOrWhiteSpace(i.Name))
-                return "Every shop item needs a name.";
+                return "每件商品都需要名称。";
             if (i.Price is < RulebookLimits.MinPrice or > RulebookLimits.MaxPrice)
-                return $"Shop item \"{Label(i.Name)}\": the price must be {RulebookLimits.MinPrice}-{RulebookLimits.MaxPrice}.";
+                return $"商品「{Label(i.Name)}」的价格必须为 {RulebookLimits.MinPrice} 至 {RulebookLimits.MaxPrice}。";
             if (!i.DrawReward && i.Consequence.Count == 0)
-                return $"Shop item \"{Label(i.Name)}\" gives nothing.";
+                return $"商品「{Label(i.Name)}」未设置购买效果。";
             if (i.DrawReward && i.Consequence.Count > 0)
-                return $"Shop item \"{Label(i.Name)}\": draw a card or run something, not both.";
+                return $"商品「{Label(i.Name)}」只能选择抽牌或执行操作，不能同时选择。";
             if (i.CooldownSeconds != 0 && CheckCooldown(i.CooldownSeconds) is { } cooldownError)
-                return $"Shop item \"{Label(i.Name)}\": {cooldownError}";
+                return $"商品「{Label(i.Name)}」：{cooldownError}";
             if (ConsequenceValidator.CheckAll(i.Consequence) is { } e)
-                return $"Shop item \"{Label(i.Name)}\": {e}";
+                return $"商品「{Label(i.Name)}」：{e}";
         }
 
-        return CheckCooldown(doc.DrawOn.CooldownSeconds) is { } drawError ? $"Deck draws: {drawError}" : null;
+        return CheckCooldown(doc.DrawOn.CooldownSeconds) is { } drawError ? $"牌组抽牌：{drawError}" : null;
     }
 
     /// Values a newer Owner wrote that this version read as Unknown.
@@ -130,75 +130,75 @@ public static class RulebookValidation
     {
         if (o.Kept.Count + o.Broken.Count == 0 && o.KeptLedger == 0 && o.BrokenLedger == 0 && o.LedgerPerDone == 0 && o.LedgerPerMissed == 0
             && o.LedgerPerStrike == 0 && o.StreakEvery == 0)
-            return "it has no outcome.";
+            return "未设置执行结果。";
         if (!OathConditions.IsRitual(o.Condition) && (o.LedgerPerDone != 0 || o.LedgerPerMissed != 0))
-            return "only rituals give or take points each time.";
+            return "仅仪式可在每次执行时增减积分。";
         if (o.Scope == OathScope.NextDuty && !OathConditions.IsDuty(o.Condition))
-            return "only duty oaths can last for the next duty.";
+            return "仅副本誓约可将范围设为下次副本。";
         if (o.Strikes is < 0 or > RulebookLimits.MaxStrikes)
-            return $"strikes are 0-{RulebookLimits.MaxStrikes}.";
+            return $"警告次数应为 0 至 {RulebookLimits.MaxStrikes}。";
         if ((o.Strikes > 0 || o.LedgerPerStrike != 0) && !OathConditions.CanStrike(o.Condition))
-            return "this kind of oath can't have strikes.";
+            return "此类誓约不支持警告。";
         if (o.StreakEvery != 0 && o.StreakEvery is < RulebookLimits.MinStreak or > RulebookLimits.MaxStreak)
-            return $"a streak is every {RulebookLimits.MinStreak}-{RulebookLimits.MaxStreak} in a row.";
+            return $"连续次数应为 {RulebookLimits.MinStreak} 至 {RulebookLimits.MaxStreak}。";
         if (o.StreakEvery != 0 && o.StreakLedger == 0 && !o.StreakDrawReward)
-            return "the streak gives nothing.";
+            return "未设置连续奖励。";
         if (o.StreakEvery != 0 && !OathConditions.IsRitual(o.Condition) && o.Recurrence == OathRecurrence.Once)
-            return "only rituals and recurring oaths can have a streak.";
+            return "仅仪式和重复誓约支持连续奖励。";
         if (o.Condition == OathCondition.JobLock && o.JobIds.Count == 0)
-            return "pick at least one allowed job.";
+            return "请至少选择一个允许的职业。";
         if (o.Condition == OathCondition.KeepItOn && o.GraceSeconds is < RulebookLimits.MinKeepItOnGraceSeconds or > RulebookLimits.MaxKeepItOnGraceSeconds)
-            return "the grace time is 1-15 minutes.";
+            return "宽限时间应为 1 至 15 分钟。";
         if (o.Condition == OathCondition.StayAtSide)
         {
             if (o.GraceSeconds is < RulebookLimits.MinSideGraceSeconds or > RulebookLimits.MaxSideGraceSeconds)
-                return "the grace time is 10 seconds to 10 minutes.";
+                return "宽限时间应为 10 秒至 10 分钟。";
             if (o.RangeYalms is < RulebookLimits.MinRangeYalms or > RulebookLimits.MaxRangeYalms)
-                return $"the range is {RulebookLimits.MinRangeYalms}-{RulebookLimits.MaxRangeYalms} yalms.";
+                return $"范围应为 {RulebookLimits.MinRangeYalms} 至 {RulebookLimits.MaxRangeYalms} 码。";
         }
         if (o.Condition == OathCondition.AskBeforeLogoff && CheckPresenceTell(o.Phrase) is { } grantError)
-            return $"the grant word: {grantError}";
+            return $"准许用词：{grantError}";
         if (o.Condition == OathCondition.AskBeforeLogoff && o.LeaveWindowMinutes is < RulebookLimits.MinLeaveWindowMinutes or > RulebookLimits.MaxLeaveWindowMinutes)
-            return $"leave lasts {RulebookLimits.MinLeaveWindowMinutes}-{RulebookLimits.MaxLeaveWindowMinutes} minutes.";
+            return $"许可时长应为 {RulebookLimits.MinLeaveWindowMinutes} 至 {RulebookLimits.MaxLeaveWindowMinutes} 分钟。";
         if (o.Scope == OathScope.ForATime && o.DurationMinutes is < RulebookLimits.MinOathMinutes or > RulebookLimits.MaxOathMinutes)
-            return "a timed oath lasts 10 minutes to 30 days.";
+            return "定时誓约时长应为 10 分钟至 30 天。";
         if (OathConditions.IsRitual(o.Condition))
         {
             if (o.PeriodDays is < 1 or > RulebookLimits.MaxPeriodDays)
-                return $"it repeats every 1-{RulebookLimits.MaxPeriodDays} days.";
+                return $"重复间隔应为 1 至 {RulebookLimits.MaxPeriodDays} 天。";
             if (o.TimesPerPeriod is < 1 or > RulebookLimits.MaxTimesPerPeriod)
-                return $"it's done 1-{RulebookLimits.MaxTimesPerPeriod} times each time.";
+                return $"每周期需完成 1 至 {RulebookLimits.MaxTimesPerPeriod} 次。";
             if (o.DurationMinutes < o.PeriodDays * 1440)
-                return "it has to last at least one full repeat.";
+                return "持续时间至少要覆盖一个完整周期。";
         }
         if (o.Condition == OathCondition.GreetOwner && o.EmoteId == 0 && string.IsNullOrEmpty(o.AnimationId))
-            return "pick the gesture or animation they greet you with.";
+            return "请选择问候时使用的动作或动画。";
         if (o.Condition == OathCondition.GreetOwner && o.HoldSeconds is < Commands.GestureCommand.MinHoldSeconds or > Commands.GestureCommand.MaxHoldSeconds)
-            return $"the hold is {Commands.GestureCommand.MinHoldSeconds}-{Commands.GestureCommand.MaxHoldSeconds} seconds.";
+            return $"保持时间应为 {Commands.GestureCommand.MinHoldSeconds} 至 {Commands.GestureCommand.MaxHoldSeconds} 秒。";
         if (o.AnimationLabel.Length > RulebookLimits.MaxPhraseLength * 4)
-            return "the animation name is too long.";
+            return "动画名称过长。";
         if (OathConditions.NeedsPhrase(o.Condition) && string.IsNullOrWhiteSpace(o.Phrase))
             return o.Condition switch
             {
-                OathCondition.AddressOwner => "set the word they must call you.",
-                OathCondition.AskBeforeLogoff => "set the word that grants leave.",
-                _ => "set the forbidden word.",
+                OathCondition.AddressOwner => "请设置对方必须使用的称呼。",
+                OathCondition.AskBeforeLogoff => "请设置准许下线的用词。",
+                _ => "请设置禁用词。",
             };
         if (o.Phrase.Length > RulebookLimits.MaxPhraseLength)
-            return $"the words are at most {RulebookLimits.MaxPhraseLength} characters.";
+            return $"文本最多 {RulebookLimits.MaxPhraseLength} 个字符。";
         if (o.Condition == OathCondition.DutyTimeLimit && o.TimeLimitMinutes is < 1 or > 600)
-            return "the duty time limit must be 1-600 minutes.";
+            return "副本时限应为 1 至 600 分钟。";
         if (o.Condition is OathCondition.StayInPlaces or OathCondition.AvoidPlaces && o.Places.Count == 0)
-            return "it needs at least one place.";
+            return "至少需要一个地点。";
         if (o.Condition == OathCondition.Curfew && (o.CurfewStartMinutes is < 0 or >= 1440 || o.CurfewEndMinutes is < 0 or >= 1440 || o.CurfewStartMinutes == o.CurfewEndMinutes))
-            return "the curfew needs a start and end time.";
+            return "宵禁需要设置开始和结束时间。";
         if (o.KeptLedger is < -RulebookLimits.MaxLedgerChange or > RulebookLimits.MaxLedgerChange ||
             o.BrokenLedger is < -RulebookLimits.MaxLedgerChange or > RulebookLimits.MaxLedgerChange ||
             o.LedgerPerDone is < -RulebookLimits.MaxLedgerChange or > RulebookLimits.MaxLedgerChange ||
             o.LedgerPerMissed is < -RulebookLimits.MaxLedgerChange or > RulebookLimits.MaxLedgerChange ||
             o.LedgerPerStrike is < -RulebookLimits.MaxLedgerChange or > RulebookLimits.MaxLedgerChange ||
             o.StreakLedger is < -RulebookLimits.MaxLedgerChange or > RulebookLimits.MaxLedgerChange)
-            return $"a points change is at most {RulebookLimits.MaxLedgerChange}.";
+            return $"单次积分变动最多 {RulebookLimits.MaxLedgerChange} 分。";
         return ConsequenceValidator.CheckAll(o.Kept.Concat(o.Broken));
     }
 
@@ -209,14 +209,14 @@ public static class RulebookValidation
         if (t.Length == 0)
             return null;
         if (t.Length > RulebookLimits.MaxPresenceTellLength)
-            return $"a message is at most {RulebookLimits.MaxPresenceTellLength} characters.";
+            return $"消息最多 {RulebookLimits.MaxPresenceTellLength} 个字符。";
         if (t.StartsWith('/') || t.StartsWith("collar", System.StringComparison.OrdinalIgnoreCase) || t.Contains('\n'))
-            return "a message can't start with / or \"collar\", or have line breaks.";
+            return "消息不能以 / 或「collar」开头，也不能包含换行。";
         return null;
     }
 
     private static string? CheckCooldown(int seconds) =>
-        seconds < RulebookLimits.MinCooldownSeconds ? $"the cooldown must be at least {RulebookLimits.MinCooldownSeconds} seconds." : null;
+        seconds < RulebookLimits.MinCooldownSeconds ? $"冷却时间至少为 {RulebookLimits.MinCooldownSeconds} 秒。" : null;
 
-    private static string Label(string name) => string.IsNullOrWhiteSpace(name) ? "(unnamed)" : name;
+    private static string Label(string name) => string.IsNullOrWhiteSpace(name) ? "（未命名）" : name;
 }

@@ -173,7 +173,7 @@ public sealed class LeashRenderer : IDisposable
     /// Draws the bones the fittings are placed from, and the points they get.
     public bool DebugShowBones { get; set; }
     /// What the last frame did with the leashes, for the debug panel.
-    public string DebugStatus { get; private set; } = "not drawn yet";
+    public string DebugStatus { get; private set; } = "尚未绘制";
     private static readonly Guid DebugPairingId = new("0b5e55ed-0000-4000-8000-00000000d1a6");
 #endif
 
@@ -235,10 +235,10 @@ public sealed class LeashRenderer : IDisposable
                 }
             if (!config.ShowLeashLine || (entries.Count == 0 && posts.Count == 0))
             {
-                Report(!config.ShowLeashLine ? "leash line is turned off" : "no leashes");
+                Report(!config.ShowLeashLine ? "牵引线已关闭" : "没有牵引绳");
                 return;
             }
-            Report($"{entries.Count} leash(es), none drawn: an end isn't in view");
+            Report($"{entries.Count} 条牵引绳均未绘制，端点不在视野内");
             cuffedSubs.Clear();
             if (config.ShowDrawnRestraints)
                 foreach (var (cuffed, cuffs) in state.ActiveCuffs())
@@ -387,13 +387,13 @@ public sealed class LeashRenderer : IDisposable
     {
         if (extent < MinVisibleExtent)
         {
-            Report("drawing out");
+            Report("正在展开");
             return;
         }
         if (!BoneLocator.TryGetPose(sub, out var subPose) || !subPose.TryGetWorld(BoneLocator.Neck, out var neck) ||
             !BoneLocator.TryGetPose(owner, out var ownerPose) || !ownerPose.TryGetWorld(BoneLocator.RightHand, out var hand))
         {
-            Report("couldn't find the neck or hand bone");
+            Report("找不到颈部或手部骨骼");
             if (warnedPairs.Add((sub.GameObjectId, owner.GameObjectId)))
                 Plugin.Log.Warning($"Leash line: couldn't find the neck/hand bone for this pair - not drawing it.");
             return;
@@ -442,7 +442,7 @@ public sealed class LeashRenderer : IDisposable
         // Null in cutscenes or while the screen is faded.
         if (strokes.Begin() is not { } batch)
         {
-            Report("nothing may be drawn now (cutscene or faded screen)");
+            Report("当前无法绘制（过场动画或黑屏）");
             return;
         }
         using (batch)
@@ -470,9 +470,9 @@ public sealed class LeashRenderer : IDisposable
             var finite = true;
             for (var i = 0; i < count; i++)
                 finite &= float.IsFinite(visible[i].X) && float.IsFinite(visible[i].Y) && float.IsFinite(visible[i].Z);
-            Report($"drawn: {(asModel ? "as 3D model" : chain ? "chain" : "rope")}, detail {detail}, {count} points " +
-                $"({(finite ? "all finite" : "NOT FINITE")}), {faces.LastFlushed} faces, physics {(entry.Rope.Failed ? "failed" : "on")}, " +
-                $"from {start:F2} to {grip:F2}");
+            Report($"绘制：{(asModel ? "3D 模型" : chain ? "链条" : "绳索")}，细节 {detail}，{count} 个点" +
+                $"（{(finite ? "均为有限值" : "存在非有限值")}），{faces.LastFlushed} 个面，物理模拟{(entry.Rope.Failed ? "失败" : "已启用")}，" +
+                $"从 {start:F2} 到 {grip:F2}");
 #endif
 #if DEBUG
             if (DebugShowBones)

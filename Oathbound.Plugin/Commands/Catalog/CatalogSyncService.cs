@@ -100,9 +100,9 @@ public sealed class CatalogSyncService
         if (ReadPreamble(exportText) is { DeviceKeyId: { Length: > 0 } device })
         {
             if (config.FindActivePairingWithDevice(device, PairingDirection.OwnerSide) is not { PairIdHash: { Length: > 0 } fromHash } from)
-                return new CatalogSnapshotResult(0, 0, 0, 0, "This file is from a Sub you aren't paired with as their Owner - nothing was imported.");
+                return new CatalogSnapshotResult(0, 0, 0, 0, "你未以主人身份与文件所属的服从者配对，未导入任何内容。");
             if (sections.Count == 0)
-                return new CatalogSnapshotResult(0, 0, 0, 0, "That file isn't an Oathbound export - nothing was imported.");
+                return new CatalogSnapshotResult(0, 0, 0, 0, "该文件不是 Oathbound 导出文件，未导入。");
             if (!ValidateRelaySnapshot(sections, out var fileError))
                 return new CatalogSnapshotResult(0, 0, 0, 0, fileError);
             return ApplyRelaySnapshot(exportText, fromHash) with { From = from };
@@ -117,11 +117,11 @@ public sealed class CatalogSyncService
     public CatalogSnapshotResult ApplyRelaySnapshot(string exportText, string sourcePairIdHash)
     {
         if (string.IsNullOrWhiteSpace(exportText))
-            return new CatalogSnapshotResult(0, 0, 0, 0, "Snapshot is empty - nothing imported.");
+            return new CatalogSnapshotResult(0, 0, 0, 0, "快照为空，未导入。");
 
         var sections = SplitSections(exportText);
         if (sections.Count == 0)
-            return new CatalogSnapshotResult(0, 0, 0, 0, "Snapshot doesn't look like an Oathbound export (no recognized sections) - nothing imported.");
+            return new CatalogSnapshotResult(0, 0, 0, 0, "快照中没有可识别的分区，无法确认为 Oathbound 导出数据，未导入。");
         if (!ValidateRelaySnapshot(sections, out var validationError))
             return new CatalogSnapshotResult(0, 0, 0, 0, validationError);
 
@@ -239,7 +239,7 @@ public sealed class CatalogSyncService
                 pairing.LastAppliedCatalogCreatedAt = previousMadeAt;
                 pairing.PeerCollars = previousCollars;
             }
-            return new CatalogSnapshotResult(0, 0, 0, duplicates, $"Could not save the imported snapshot: {ex.Message}");
+            return new CatalogSnapshotResult(0, 0, 0, duplicates, $"无法保存导入的快照：{ex.Message}");
         }
         // Only once saved, so a failed save that puts the old list back still finds its pictures.
         UI.ImageTile.DeleteUnusedShared(quick.AllRows(l => l.Restraints).Select(c => c.SharedImageFile));
@@ -443,7 +443,7 @@ public sealed class CatalogSyncService
             return true;
         }
         export = "";
-        error = "Catalog exceeds the local plaintext limit and was not uploaded.";
+        error = "目录明文超过本地大小限制，未上传。";
         return false;
     }
 
@@ -491,21 +491,21 @@ public sealed class CatalogSyncService
             .OrderBy(e => e.Alias, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    private static string DescribeTitleAlias(TitleAliasDefinition a) => $"Title: \"{a.Text}\" ({(a.IsPrefix ? "prefix" : "suffix")})";
-    private static string DescribeOutfitAlias(OutfitAliasDefinition a) => $"Outfit: {a.DesignName}{(a.Locked ? " (locks its slots)" : "")}";
-    private static string DescribeGestureAlias(GestureAliasDefinition a) => $"Gesture: {(a.AnimationName.Length > 0 ? a.AnimationName : a.EmoteName)}";
+    private static string DescribeTitleAlias(TitleAliasDefinition a) => $"称号：「{a.Text}」（{(a.IsPrefix ? "前缀" : "后缀")}）";
+    private static string DescribeOutfitAlias(OutfitAliasDefinition a) => $"套装：{a.DesignName}{(a.Locked ? " （锁定装备栏）" : "")}";
+    private static string DescribeGestureAlias(GestureAliasDefinition a) => $"动作：{(a.AnimationName.Length > 0 ? a.AnimationName : a.EmoteName)}";
 
     /// The Sub's rules-only restraints, shared as self-contained `restraint wear` copies. Mod restraints travel in the RESTRAINTS section.
     private IEnumerable<AliasExportEntry> RestraintWordEntries() =>
         config.RestraintMapping.Devices.Values
             .Where(d => d.Name.Trim().Length > 0 && d.Rules.Count > 0)
-            .Select(d => new AliasExportEntry(d.Name.Trim(), $"Restraint: {d.Name.Trim()} ({string.Join(", ", d.Rules.Select(r => r.Kind))})")
+            .Select(d => new AliasExportEntry(d.Name.Trim(), $"束缚：{d.Name.Trim()}（{string.Join(", ", d.Rules.Select(r => r.Kind))}）")
             {
                 Command = SharedPresetCommands.RulesOnlyRestraint(d),
                 Moodle = SharedPresetCommands.MoodleName(d.AttachedMoodle),
             });
-    private static string DescribeMoodleAlias(MoodlesAliasDefinition a) => $"Moodle: {MoodlesTextFormat.StripMarkup(a.StatusName)}";
-    private static string DescribeCustomTrigger(CustomTriggerDefinition a) => $"Custom Trigger: {string.Join(", ", a.Actions.Select(CustomTriggerCommand.Summarize))}";
+    private static string DescribeMoodleAlias(MoodlesAliasDefinition a) => $"状态：{MoodlesTextFormat.StripMarkup(a.StatusName)}";
+    private static string DescribeCustomTrigger(CustomTriggerDefinition a) => $"自定义触发器：{string.Join(", ", a.Actions.Select(CustomTriggerCommand.Summarize))}";
 
     private IEnumerable<string> ExportCollarLines(PairingState? forPairing)
     {
@@ -571,11 +571,11 @@ public sealed class CatalogSyncService
     public CatalogImportResult ParseImport(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
-            return new CatalogImportResult(0, 0, 0, 0, 0, 0, 0, "File is empty - nothing to import.");
+            return new CatalogImportResult(0, 0, 0, 0, 0, 0, 0, "文件为空，未导入。");
 
         var sections = SplitSections(text);
         if (sections.Count == 0)
-            return new CatalogImportResult(0, 0, 0, 0, 0, 0, 0, "File doesn't look like an Oathbound export (no recognized sections) - nothing imported.");
+            return new CatalogImportResult(0, 0, 0, 0, 0, 0, 0, "文件中没有可识别的 Oathbound 数据分区，未导入。");
 
         var quick = config.QuickCommands;
         var stagedTitles = CloneQuickList(quick.Titles);
@@ -676,7 +676,7 @@ public sealed class CatalogSyncService
                 quick.Moodles = oldMoodles; quick.Restraints = oldRestraints; quick.Aliases = oldAliases;
                 Restore(config.GestureMapping.PeerCatalogs, catalogKey, oldGestureCatalog);
                 Restore(config.RestraintMapping.PeerCatalogs, catalogKey, oldRestraintCatalog);
-                return new CatalogImportResult(0, 0, 0, 0, 0, 0, duplicates, $"Import could not be saved: {ex.Message}");
+                return new CatalogImportResult(0, 0, 0, 0, 0, 0, duplicates, $"无法保存导入内容：{ex.Message}");
             }
             UI.ImageTile.DeleteUnusedShared(quick.AllRows(l => l.Restraints).Select(c => c.SharedImageFile));
         }
@@ -718,7 +718,7 @@ public sealed class CatalogSyncService
         {
             if (!sections.ContainsKey(header))
             {
-                error = $"Snapshot was incomplete (missing {header}) - existing imports were left unchanged.";
+                error = $"快照不完整（缺少 {header}），原有导入内容保持不变。";
                 return false;
             }
         }
@@ -727,27 +727,27 @@ public sealed class CatalogSyncService
         {
             if (sections[header].Any(line => !TryParseAliasEntry(line, out _)))
             {
-                error = $"Snapshot contained a malformed entry in {header} - existing imports were left unchanged.";
+                error = $"快照中 {header} 的条目格式有误，原有导入内容保持不变。";
                 return false;
             }
         }
 
         if (sections[GestureHeader].Any(line => !GestureCommand.TryParseExport(line, out var entry) || entry is null))
         {
-            error = "Snapshot contained a malformed gesture entry - existing imports were left unchanged.";
+            error = "快照中的动作条目格式有误，原有导入内容保持不变。";
             return false;
         }
 
         if (sections[RestraintsHeader].Any(line => line.StartsWith("OATHBOUND-RESTRAINT-CONFIG-", StringComparison.Ordinal) &&
             (!RestraintCommand.TryParseConfiguredExport(line, out var configured) || configured is null)))
         {
-            error = "Snapshot contained a malformed configured restraint - existing imports were left unchanged.";
+            error = "快照中的束缚配置格式有误，原有导入内容保持不变。";
             return false;
         }
         if (sections[RestraintsHeader].Any(line => line.StartsWith("OATHBOUND-RESTRAINT-V1|", StringComparison.Ordinal) &&
             (!RestraintCommand.TryParseExport(line, out var entry) || entry is null)))
         {
-            error = "Snapshot contained a malformed restraint entry - existing imports were left unchanged.";
+            error = "快照中的束缚条目格式有误，原有导入内容保持不变。";
             return false;
         }
 
@@ -756,7 +756,7 @@ public sealed class CatalogSyncService
             if (sections[header].Any(line => line.Length > 80 || line.IndexOfAny(['{', '}', ';', '<', '>', '\t']) >= 0 ||
                 line.Contains("http://", StringComparison.OrdinalIgnoreCase) || line.Contains("https://", StringComparison.OrdinalIgnoreCase)))
             {
-                error = $"Snapshot contained an unsafe entry in {header} - existing imports were left unchanged.";
+                error = $"快照的 {header} 中包含不安全条目，原有导入内容保持不变。";
                 return false;
             }
         }
@@ -766,7 +766,7 @@ public sealed class CatalogSyncService
             (line.Length > 80 || line.IndexOfAny(['{', '}', ';', '<', '>', '\t']) >= 0 ||
              line.Contains("http://", StringComparison.OrdinalIgnoreCase) || line.Contains("https://", StringComparison.OrdinalIgnoreCase))))
         {
-            error = "Snapshot contained an unsafe legacy restraint entry - existing imports were left unchanged.";
+            error = "快照中包含不安全的旧版束缚条目，原有导入内容保持不变。";
             return false;
         }
 

@@ -53,8 +53,8 @@ public sealed class ChatService : IDisposable
             {
                 entry.State = ChatEntryState.NotDelivered;
                 entry.Reason = entry.Image == ChatImageState.Preparing
-                    ? "Oathbound closed before the picture was sent"
-                    : "Oathbound closed before the relay answered";
+                    ? "图片发出前 Oathbound 已关闭"
+                    : "中继服务器回应前 Oathbound 已关闭";
                 if (entry.Image == ChatImageState.Preparing) entry.Image = ChatImageState.Unavailable;
                 History.MarkDirty(conversation);
             }
@@ -129,7 +129,7 @@ public sealed class ChatService : IDisposable
         text = text.Trim();
         if (text.Length == 0) return null;
         if (text.Length > PeerMessageCrypto.MaxChatChars)
-            return $"That message is too long - chat messages can be at most {PeerMessageCrypto.MaxChatChars} characters.";
+            return $"消息过长，聊天消息最多 {PeerMessageCrypto.MaxChatChars} 个字符。";
         var sent = gag.RewriteRelayChat(text);
         SendMatchMessage(match, new MatchPlaintext { Text = sent }, sent, null);
         return null;
@@ -138,9 +138,9 @@ public sealed class ChatService : IDisposable
     /// Shares the character currently logged in, sealed for this match only. Main thread (reads the object table).
     public string? ShareCharacter(LfpMatchState match)
     {
-        if (CodePairingService.CurrentCharacter(null) is not { } me) return "Log in to a character first.";
+        if (CodePairingService.CurrentCharacter(null) is not { } me) return "请先登录角色。";
         SendMatchMessage(match, new MatchPlaintext { Kind = MatchPlaintext.CharacterKind, Name = me.Name, World = me.World },
-            $"You shared your character: {me.Name} @ {me.World}", MatchPlaintext.CharacterKind);
+            $"你分享了角色：{me.Name} @ {me.World}", MatchPlaintext.CharacterKind);
         match.SharedMyCharacter = true;
         config.Save();
         return null;
@@ -150,7 +150,7 @@ public sealed class ChatService : IDisposable
     public void SendMatchInvite(LfpMatchState match, string code, string receiverRole)
     {
         var entry = SendMatchMessage(match, new MatchPlaintext { Kind = MatchPlaintext.InviteKind, Code = code, Role = receiverRole },
-            $"You sent a pairing invite: they'd be your {(receiverRole == "sub" ? "Sub" : "Owner")}. Code {code}", MatchPlaintext.InviteKind);
+            $"已发送配对邀请，对方将成为你的{(receiverRole == "sub" ? "服从者" : "主人")}。配对码为 {code}", MatchPlaintext.InviteKind);
         entry.InviteCode = code;
         entry.InviteRole = receiverRole;
     }
@@ -185,13 +185,13 @@ public sealed class ChatService : IDisposable
                 match.PeerCharacterWorld = message.World;
                 config.Save();
                 entry.Special = MatchPlaintext.CharacterKind;
-                entry.Text = $"{match.Peer.DisplayName} shared their character: {message.Name} @ {message.World}";
+                entry.Text = $"{match.Peer.DisplayName} 分享了角色：{message.Name} @ {message.World}";
                 break;
             case MatchPlaintext.InviteKind:
                 entry.Special = MatchPlaintext.InviteKind;
                 entry.InviteCode = message.Code;
                 entry.InviteRole = message.Role;
-                entry.Text = $"{match.Peer.DisplayName} sent you a pairing invite: you'd be their {(message.Role == "sub" ? "Sub" : "Owner")}.";
+                entry.Text = $"{match.Peer.DisplayName} 邀请你成为对方的{(message.Role == "sub" ? "服从者" : "主人")}。";
                 break;
             default:
                 entry.Text = message.Text!;
@@ -237,7 +237,7 @@ public sealed class ChatService : IDisposable
         text = text.Trim();
         if (text.Length == 0) return null;
         if (text.Length > PeerMessageCrypto.MaxChatChars)
-            return $"That message is too long - chat messages can be at most {PeerMessageCrypto.MaxChatChars} characters.";
+            return $"消息过长，聊天消息最多 {PeerMessageCrypto.MaxChatChars} 个字符。";
 
         var sent = gag.RewriteRelayChat(text);
         var conversation = History.For(pairing);
@@ -296,7 +296,7 @@ public sealed class ChatService : IDisposable
                     entry.Image = ChatImageState.Ready;
                     if (config.FindPairingById(pairingId) is not { IsPaired: true } live)
                     {
-                        FailWith(conversation, entry, "the pairing ended before it was sent");
+                        FailWith(conversation, entry, "发送前配对已结束");
                         return;
                     }
                     var message = new ChatPlaintext
@@ -316,7 +316,7 @@ public sealed class ChatService : IDisposable
             }
             catch (Exception ex)
             {
-                var reason = ex is InvalidOperationException ? ex.Message : "the picture couldn't be sent";
+                var reason = ex is InvalidOperationException ? ex.Message : "图片发送失败";
                 if (ex is not InvalidOperationException) Plugin.Log.Warning(ex, "Chat picture send failed.");
                 // The prepared copy stays when the upload is what failed, so Retry can send it again.
                 var kept = prepared is null ? null : ChatImageService.FileNameFor(imageId, prepared);
@@ -369,9 +369,9 @@ public sealed class ChatService : IDisposable
     public string? Retry(ChatConversation conversation, ChatEntry entry, IReadOnlyList<PairingState> pairings)
     {
         if (conversation.IsMatch)
-            return CanRetry(conversation, entry, pairings) && MatchFor(conversation) is { } match ? SendMatch(match, entry.Text) : "That message can't be sent again.";
+            return CanRetry(conversation, entry, pairings) && MatchFor(conversation) is { } match ? SendMatch(match, entry.Text) : "无法重新发送此消息。";
         if (!CanRetry(conversation, entry, pairings) || SendPairing(pairings) is not { } pairing)
-            return "That message can't be sent again.";
+            return "无法重新发送此消息。";
         if (entry.Image == ChatImageState.None)
             return Send(pairing, entry.Text);
 
@@ -433,7 +433,7 @@ public sealed class ChatService : IDisposable
                 foreach (var entry in conversation.Messages.Where(e => e.State is ChatEntryState.Waiting or ChatEntryState.Sending && e.At < cutoff))
                 {
                     entry.State = ChatEntryState.NotDelivered;
-                    entry.Reason = "it waited 7 days without being picked up";
+                    entry.Reason = "等待 7 天后仍未被接收";
                     History.MarkDirty(conversation);
                 }
         }
@@ -474,7 +474,7 @@ public sealed class ChatService : IDisposable
         if (FocusedPairingId == conversation.PairingId) return;
 
         conversation.Unread++;
-        Notify(conversation, message.Image is null ? message.Text : message.Text.Length > 0 ? $"[Picture] {message.Text}" : "Sent you a picture");
+        Notify(conversation, message.Image is null ? message.Text : message.Text.Length > 0 ? $"[图片] {message.Text}" : "向你发送了一张图片");
     }
 
     private void Notify(ChatConversation conversation, string text)
@@ -482,7 +482,7 @@ public sealed class ChatService : IDisposable
         var preview = text.Length > 120 ? text[..120] + "..." : text;
         var notification = Plugin.NotificationManager.AddNotification(new Notification
         {
-            Title = $"Chat from {conversation.PeerName}",
+            Title = $"来自 {conversation.PeerName} 的消息",
             Content = preview,
             Type = NotificationType.Info,
             Minimized = false,
@@ -534,13 +534,13 @@ public sealed class ChatService : IDisposable
         if (delivery == ChatDelivery.NeedsUpdate) conversation.PeerNeedsUpdate = true;
         entry.Reason = delivery switch
         {
-            ChatDelivery.Expired => "it waited 7 days without being picked up",
-            ChatDelivery.MailboxFull => $"{conversation.PeerName}'s mailbox is full - 200 of your messages are already waiting",
-            ChatDelivery.NeedsUpdate => $"{conversation.PeerName} needs to update Oathbound to chat",
-            ChatDelivery.OverLimit => "you're sending too fast - wait a moment",
-            ChatDelivery.OverBudget => "the relay's chat budget for today is spent - try again tomorrow",
-            ChatDelivery.RelayUnreachable => "the relay couldn't be reached",
-            _ => "the relay refused it",
+            ChatDelivery.Expired => "等待 7 天后仍未被接收",
+            ChatDelivery.MailboxFull => $"{conversation.PeerName} 的收件箱已满，你已有 200 条消息等待接收",
+            ChatDelivery.NeedsUpdate => $"{conversation.PeerName} 需要更新 Oathbound 才能聊天",
+            ChatDelivery.OverLimit => "发送过快，请稍候",
+            ChatDelivery.OverBudget => "中继服务器今日聊天额度已用完，请明天重试",
+            ChatDelivery.RelayUnreachable => "无法连接中继服务器",
+            _ => "中继服务器拒绝了此消息",
         };
     }
 }

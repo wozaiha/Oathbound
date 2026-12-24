@@ -23,9 +23,9 @@ public sealed partial class ModuleWindow
     private void DrawMoodlesModule()
     {
         var config = plugin.Configuration;
-        IconGlyph.WrappedDisabled("Scan your own registered Moodles statuses in the Sync module, then pick one to give it an alias.");
-        DrawFixedWordRow("moodleFixed", new FixedWordInfo("Clear moodles", ControlWords.ClearMoodle,
-            "Clears your Moodles, except ones attached to something active. It can't be renamed."));
+        IconGlyph.WrappedDisabled("在「同步」模块扫描自己注册的 Moodles 状态，然后选择一个设置别名。");
+        DrawFixedWordRow("moodleFixed", new FixedWordInfo("清除状态", ControlWords.ClearMoodle,
+            "清除 Moodles 状态，仍在生效的项目所附带的状态除外。此指令不能重命名。"));
 
         var moodleAliases = config.Aliases.Moodles;
         var statuses = config.MoodlesMapping.LocalCatalog.Values.OrderBy(s => MoodlesTextFormat.StripMarkup(s.Name), StringComparer.OrdinalIgnoreCase).ToList();
@@ -36,15 +36,15 @@ public sealed partial class ModuleWindow
         }).ToList();
         items.AddRange(moodleAliases.Select((m, i) => (m, i))
             .Where(x => string.IsNullOrEmpty(x.m.StatusId) || !config.MoodlesMapping.LocalCatalog.ContainsKey(x.m.StatusId))
-            .Select(x => new ListDetailItem($"stale:{x.i}", x.m.Alias, "needs rescan", Group: "Needs rescan")));
+            .Select(x => new ListDetailItem($"stale:{x.i}", x.m.Alias, "需重新扫描", Group: "需要重新扫描")));
 
-        using (Section.Begin("moodleAliases", "Your moodles"))
+        using (Section.Begin("moodleAliases", "你的状态效果"))
         {
             if (statuses.Count == 0)
-                DrawGoToSyncTabPrompt("No scanned Moodles statuses yet.");
+                DrawGoToSyncTabPrompt("尚未扫描到 Moodles 状态。");
             moodleList.Draw("moodles", items, null, item => DrawMoodleStatusDetail(config, moodleAliases, item),
                 () => newMoodleAlias.Trim().Length > 0, _ => newMoodleAlias = "",
-                "Nothing scanned yet.");
+                "尚未扫描。");
         }
     }
 
@@ -52,14 +52,14 @@ public sealed partial class ModuleWindow
     {
         if (item is null)
         {
-            IconGlyph.WrappedDisabled("Choose a status.");
+            IconGlyph.WrappedDisabled("请选择状态。");
             return;
         }
         if (item.Key.StartsWith("stale:") && int.TryParse(item.Key["stale:".Length..], out var staleIndex) && staleIndex < moodleAliases.Count)
         {
             var stale = moodleAliases[staleIndex];
             ImGui.TextColored(Theme.AccentHover, stale.Alias);
-            Status.Line(StatusKind.Caution, $"{MoodlesTextFormat.StripMarkup(stale.StatusName)} isn't in the latest scan. Rescan, or delete this alias and make it again.");
+            Status.Line(StatusKind.Caution, $"最新扫描中没有 {MoodlesTextFormat.StripMarkup(stale.StatusName)}。请重新扫描，或删除别名后重建。");
             if (ConfirmDelete.Button("deleteStaleMoodle", stale.Alias))
             {
                 moodleAliases.RemoveAt(staleIndex);
@@ -74,10 +74,10 @@ public sealed partial class ModuleWindow
         ImGui.PushID($"moodleStatus_{status.StatusId}");
         ImGui.TextColored(Theme.AccentHover, MoodlesTextFormat.StripMarkup(status.Name));
 
-        Section.SubHeading("Aliases");
+        Section.SubHeading("别名");
         var bound = moodleAliases.Select((m, i) => (m, i)).Where(x => x.m.StatusId == status.StatusId).ToList();
         if (bound.Count == 0)
-            IconGlyph.WrappedDisabled("No alias applies this yet.");
+            IconGlyph.WrappedDisabled("此状态尚无别名。");
         foreach (var (alias, index) in bound)
         {
             ImGui.PushID($"moodleAlias_{index}");
@@ -97,14 +97,14 @@ public sealed partial class ModuleWindow
             ImGui.PopID();
         }
 
-        Section.SubHeading("Add an alias");
+        Section.SubHeading("添加别名");
         ItemWidth(160);
-        ImGui.InputTextWithHint("##newMoodle", "word", ref newMoodleAlias, 32);
-        IconGlyph.HelpMarker("Short word your Owner sends to apply this status. With the Moodles permission on, it applies right away.");
+        ImGui.InputTextWithHint("##newMoodle", "别名", ref newMoodleAlias, 32);
+        IconGlyph.HelpMarker("主人发送此短语即可应用状态。开启 Moodles 权限后立即生效。");
         DrawReservedWordWarning(newMoodleAlias);
         using (ImRaii.Disabled(newMoodleAlias.Trim().Length == 0 || IsReserved(newMoodleAlias)))
         {
-            if (ImGui.Button("Add alias##newMoodle"))
+            if (ImGui.Button("添加别名##newMoodle"))
             {
                 moodleAliases.Add(new MoodlesAliasDefinition { Alias = newMoodleAlias.Trim(), StatusId = status.StatusId, StatusName = status.Name });
                 config.Save();
@@ -121,27 +121,27 @@ public sealed partial class ModuleWindow
     {
         var quick = plugin.Configuration.QuickCommands.Moodles;
         var own = plugin.Configuration.QuickCommands.CustomMoodles;
-        DrawCommandRow("moodlesQuickFixed", canSend, new RowCommand("Clear moodles", "moodle clear", FixedActionIds.ClearMoodle,
-            "Clears your Sub's moodles, except ones attached to something active."));
+        DrawCommandRow("moodlesQuickFixed", canSend, new RowCommand("清除状态", "moodle clear", FixedActionIds.ClearMoodle,
+            "清除服从者的状态效果，仍在生效的项目附带的状态除外。"));
         if (quick.Count == 0)
-            DrawGoToSyncTabPrompt("No Moodles statuses imported yet.");
+            DrawGoToSyncTabPrompt("尚未导入 Moodles 状态。");
 
         var rows = quick.Select((c, i) => new ListDetailItem($"sub:{i}", MoodlesTextFormat.StripMarkup(c.Label), Group: ListGroups.Of(c))).ToList();
         rows.AddRange(own.Select((c, i) => new ListDetailItem($"own:{i}", c.Label, Group: ListGroups.WrittenByYou,
             Tooltip: c.CustomMoodle?.Description is { Length: > 0 } description ? description : null)));
         if (ownerMoodleList.Selected == NewOwnMoodleKey)
-            rows.Add(new ListDetailItem(NewOwnMoodleKey, "New moodle", Group: ListGroups.WrittenByYou));
+            rows.Add(new ListDetailItem(NewOwnMoodleKey, "新建状态", Group: ListGroups.WrittenByYou));
         var items = ListGroups.Finish(rows);
 
         QuickCommand? FindSub(string? key) => key is not null && key.StartsWith("sub:") && int.TryParse(key[4..], out var i) && i < quick.Count ? quick[i] : null;
         QuickCommand? FindOwn(string? key) => key is not null && key != NewOwnMoodleKey && key.StartsWith("own:") && int.TryParse(key[4..], out var i) && i < own.Count ? own[i] : null;
 
         using var section = Section.Begin("customMoodles", "Moodles");
-        IconGlyph.WrappedDisabled("Your Sub's moodles, and moodles you write yourself. Your Sub has to allow \"moodles my Owner writes\" for yours.");
+        IconGlyph.WrappedDisabled("包括服从者的状态及你编写的状态。使用后者需对方开启「允许主人自定义状态效果」。");
         ownerMoodleList.Draw("ownerMoodles", items,
             () =>
             {
-                if (!ImGui.Button("+ New moodle"))
+                if (!ImGui.Button("+ 新建状态"))
                     return;
                 CancelQuickCommandEdit();
                 ResetCustomMoodleBuilder();
@@ -151,13 +151,13 @@ public sealed partial class ModuleWindow
             {
                 if (item is null)
                 {
-                    IconGlyph.WrappedDisabled("Choose a moodle, or use + New moodle to write one.");
+                    IconGlyph.WrappedDisabled("选择状态，或点击「+ 新建状态」自行编写。");
                     return;
                 }
                 if (item.Key == NewOwnMoodleKey)
                 {
                     var before = own.Count;
-                    using (Section.Begin("customMoodleBuilder", "Write a moodle"))
+                    using (Section.Begin("customMoodleBuilder", "编写状态"))
                         DrawCustomMoodleBuilder(own);
                     if (own.Count > before)
                         ownerMoodleList.Select($"own:{own.Count - 1}");
@@ -178,7 +178,7 @@ public sealed partial class ModuleWindow
                 if (FindSub(item?.Key) is { } subMoodle)
                     BeginQuickCommandEdit(subMoodle, quick);
             },
-            "No moodles yet. Your Sub's arrive when their catalog syncs; use + New moodle to write your own.");
+            "暂无状态。服从者同步目录后会显示其状态，也可点击「+ 新建状态」自行编写。");
     }
 
     private void DrawOwnMoodleDetail(QuickCommand cmd, List<QuickCommand> own, bool canSend)
@@ -194,7 +194,7 @@ public sealed partial class ModuleWindow
         ImGui.TextColored(Theme.AccentHover, cmd.Label);
         ContinueRowOrWrap(StarWidth);
         DrawFavoriteToggle(cmd, id);
-        ContinueRowOrWrap(ButtonWidth("Delete"));
+        ContinueRowOrWrap(ButtonWidth("删除"));
         if (ConfirmDelete.Button("delete", cmd.Label))
         {
             own.Remove(cmd);
@@ -209,13 +209,13 @@ public sealed partial class ModuleWindow
             IconGlyph.WrappedDisabled(moodle.Description);
         ImGui.EndGroup();
 
-        Section.SubHeading("Send");
-        SendButton.Draw(plugin, new SendSpec(id, "Send") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, cmd), AnchorQuickSend = true });
+        Section.SubHeading("发送");
+        SendButton.Draw(plugin, new SendSpec(id, "发送") { Command = OwnerMoodleOverride.ForSend(plugin.Configuration, cmd), AnchorQuickSend = true });
         OwnerLockOption.DrawInline(id, cmd, plugin.Configuration);
-        ContinueRowOrWrap(ButtonWidth("Take off"));
-        SendButton.Draw(plugin, new SendSpec(id + "_remove", "Take off") { Command = moodle.RemoveCommand(), AnchorQuickSend = true });
+        ContinueRowOrWrap(ButtonWidth("取下"));
+        SendButton.Draw(plugin, new SendSpec(id + "_remove", "取下") { Command = moodle.RemoveCommand(), AnchorQuickSend = true });
 
-        Section.SubHeading("Edit");
+        Section.SubHeading("编辑");
         // The builder's Save and Cancel end the edit; reopen it so the detail pane always shows it.
         if (!ReferenceEquals(cmEditing, cmd))
         {

@@ -95,7 +95,7 @@ public sealed class OwnerToyStatusTracker : IDisposable
         {
             var name = rest["pattern:".Length..].Trim();
             int? intensity = ToyControlCommand.BuiltInIntensity(name);
-            return new OwnerToyEstimate($"Pattern \"{name}\"", intensity, now, now + defaultCeilingMs, false);
+            return new OwnerToyEstimate($"模式「{name}」", intensity, now, now + defaultCeilingMs, false);
         }
 
         if (rest.StartsWith("vibrate ", StringComparison.OrdinalIgnoreCase) &&
@@ -104,9 +104,9 @@ public sealed class OwnerToyStatusTracker : IDisposable
             var clamped = Math.Clamp(percent, 0, 100);
             return duration.Type switch
             {
-                ToyDuration.Kind.Bounded => new OwnerToyEstimate($"Vibrate {clamped}%", clamped, now, now + Math.Clamp(duration.Seconds, 0, ToyControlCommand.MaxDurationSeconds) * 1000L, true),
-                ToyDuration.Kind.Permanent => new OwnerToyEstimate($"Vibrate {clamped}% (permanent)", clamped, now, null, false),
-                _ => new OwnerToyEstimate($"Vibrate {clamped}%", clamped, now, now + defaultCeilingMs, false),
+                ToyDuration.Kind.Bounded => new OwnerToyEstimate($"振动 {clamped}%", clamped, now, now + Math.Clamp(duration.Seconds, 0, ToyControlCommand.MaxDurationSeconds) * 1000L, true),
+                ToyDuration.Kind.Permanent => new OwnerToyEstimate($"振动 {clamped}%（永久）", clamped, now, null, false),
+                _ => new OwnerToyEstimate($"振动 {clamped}%", clamped, now, now + defaultCeilingMs, false),
             };
         }
 
@@ -116,7 +116,7 @@ public sealed class OwnerToyStatusTracker : IDisposable
             // A non-looping sequence with every step timed ends on its own; anything else runs to the ceiling.
             var natural = !loop && steps.All(s => s.DurationMs > 0);
             var endMs = natural ? Math.Min(steps.Sum(s => (long)s.DurationMs), defaultCeilingMs) : defaultCeilingMs;
-            return new OwnerToyEstimate($"Custom sequence ({steps.Count} steps)", steps.Max(s => s.IntensityPercent), now, now + endMs, natural);
+            return new OwnerToyEstimate($"自定义序列（{steps.Count} 步）", steps.Max(s => s.IntensityPercent), now, now + endMs, natural);
         }
 
         return null;

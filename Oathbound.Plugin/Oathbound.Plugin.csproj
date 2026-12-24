@@ -12,8 +12,8 @@
     <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
     <Author>Rayla Petal</Author>
     <Name>Oathbound</Name>
-    <Punchline>Consent-based All-in-One D/s plugin, dozens of modules. Outfit, title, gesture, restraints and leash.</Punchline>
-    <Description>A consent-based D/s control plugin. Gives full control over sub including restraints, movement, leashes and much more.</Description>
+    <Punchline>基于双方同意的主从互动插件，支持换装、称号、动作、束缚和牵引。</Punchline>
+    <Description>Oathbound 让配对双方在授权范围内进行主从互动。支持套装、称号、束缚、移动和牵引等功能。命令通过中继服务器端到端加密传输，不经过游戏聊天。配对与加密目录同步也由中继服务器处理，游戏操作由服从者的客户端在本地执行。</Description>
     <RepoUrl>https://github.com/RaylaPetal/Oathbound</RepoUrl>
     <Tags>roleplay;collar;glamourer;penumbra;honorific</Tags>
     <IconUrl>https://raw.githubusercontent.com/RaylaPetal/Oathbound/master/Oathbound.Plugin/images/icon.png</IconUrl>
