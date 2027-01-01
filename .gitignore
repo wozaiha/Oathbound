@@ -18,3 +18,5 @@ openspec/
 
 # graphify output - local knowledge graph cache
 graphify-out/
+
+.idea/*
